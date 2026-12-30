@@ -1,0 +1,57 @@
+<header>
+  <h1>How a course starts</h1>
+  <p class="dek">What occurs between your first message and lesson one?</p>
+</header>
+<main>
+  <div class="tldr"><p>You send a topic. The agent asks why you learn it, then shows a map of the whole topic. It writes the first lesson only after your yes.</p></div>
+  <p>You are at <a href="../reference/concepts.html#mission">Mission</a> on the map, beside the <a href="#first-message">first message</a> and the <a href="#sources">sources</a>.</p>
+  <doc-machine name="begin" label="The chat before lesson one: walk through it" caption="Select the next box to say your part. The agent moves when you do.">
+<script type="text/plain">
+machine begin initial topic
+state topic      # You think of a topic.
+state questions  # The agent asks why you learn it, where to keep the files and if you want a self-check.
+state map        # The agent shows the map of the whole topic. It waits for you.
+state lesson final  # The agent writes lesson one.
+| topic | questions | map | lesson |
+topic -send-> questions : you send it
+questions -answer-> map : you answer
+map -agree-> lesson : you agree
+</script>
+  </doc-machine>
+  <div class="try" data-step="walk" data-comment="Step: walk to lesson one"><div><p class="todo"><b>Try it.</b> Go from <b>topic</b> to <b>lesson</b>, box by box.</p><p class="after"><b>Done.</b> You spoke three times before the lesson. If the map is wrong, say so: the agent changes it and shows it again.</p></div></div>
+
+  <h2>What you say and what it reads</h2>
+  <div class="try" data-step="open" data-comment="Step: open a row"><div><p class="todo"><b>Try it.</b> Select a row to open it.</p><p class="after"><b>Done.</b> A lesson keeps its details closed. You open only what you need.</p></div></div>
+  <doc-plan open="0">
+    <doc-claim id="first-message" data-group="start">
+      <p><b>First message</b> names what you want to learn.</p>
+      <doc-example label="Three first messages" invented>
+        <doc-mock frame="none"><template><div style="padding:12px 16px;display:grid;gap:8px"><div>use unbox concepts to learn Kubernetes</div><div>use unbox concepts, explain the code in this folder</div><div>use unbox concepts on this link</div></div></template></doc-mock>
+      </doc-example>
+    </doc-claim>
+    <doc-claim id="mission" data-group="start">
+      <p><b>Mission</b> keeps why you learn and which questions you have.</p>
+      <doc-example label="A mission for Kubernetes" invented>
+      <doc-code title="MISSION.md" lang="markdown">
+<script type="text/plain">
+# Mission: Kubernetes
+## Why
+My team moves to Kubernetes. I know Docker.
+## Questions
+- What restarts a failed Pod?
+## Self-check
+yes: 2027-01-12, “yes, please”
+</script>
+      <doc-pin line="3" title="Known">The lessons start from Docker.</doc-pin>
+      <doc-pin line="5" title="Questions">The map shows the parts that answer them.</doc-pin>
+      </doc-code>
+      </doc-example>
+      <ul><li>“I want to understand it” is a complete reason.</li></ul>
+    </doc-claim>
+    <doc-claim id="sources" data-group="start">
+      <p><b>Sources</b> are the texts that support each statement of a <a href="0002-pages.html#lesson">lesson</a>.</p>
+      <ul><li>If you give a link or a folder, it is the primary source.</li><li>Else, the agent finds trusted sources and names the main ones in the chat before it draws the map.</li></ul>
+    </doc-claim>
+  </doc-plan>
+  <p>Source: <a href="{{repo}}/SKILL.md">SKILL.md</a> and <a href="{{repo}}/MISSION-FORMAT.md">MISSION-FORMAT.md</a>. Next: <a href="0002-pages.html">how to move between the pages</a>.</p>
+</main>

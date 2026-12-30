@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Service</title>
+<link rel="stylesheet" href="../assets/page.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>How a Service finds your Pod</h1>
+  <p class="dek">Which fields decide where a request goes? What changes if a Pod fails?</p>
+</header>
+<main>
+  <div class="tldr"><p>A typical Service gives clients a stable address. Kubernetes tracks the changing list of backend addresses separately. For a new connection, network rules can translate the Service address into the address of one ready Pod.</p></div>
+  <p>On the <a href="../reference/concepts.html#service">map</a> a Service sits in Networking, ahead of the Pod. See <a href="0001-pod.html">lesson 01</a>.</p>
+  <figure class="draw mid">
+<p class="mk-label">How a connection inside the cluster reaches a backend</p>
+<svg viewBox="0 0 760 430" role="img" aria-label="Service and EndpointSlice records above. Below, kube-proxy on the client Node builds network rules that direct traffic to a Pod."><defs><marker id="s1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-comment="Records in etcd"><rect class="fr" x="10" y="10" width="550" height="170" rx="12"/><text class="h" x="24" y="31">Records in etcd</text></g>
+<g data-group="net" data-comment="Service fields"><rect class="fr" x="24" y="42" width="212" height="126" rx="9"/><text class="h" x="36" y="61">Service</text></g>
+<g data-comment="Client Node"><rect class="fr" x="10" y="246" width="416" height="174" rx="12"/><text class="h" x="24" y="267">Client Node at runtime</text></g>
+<a class="bx" data-group="net" href="#service-type" data-comment="type"><rect x="36" y="72" width="90" height="38" rx="6"/><text class="m" x="81" y="95" text-anchor="middle">type</text></a>
+<a class="bx" data-group="net" href="#cluster-ip" data-comment="clusterIP"><rect x="36" y="118" width="90" height="38" rx="6"/><text class="m" x="81" y="141" text-anchor="middle">clusterIP</text></a>
+<a class="bx" data-group="net" href="#ports" data-comment="ports"><rect x="134" y="72" width="90" height="38" rx="6"/><text class="m" x="179" y="95" text-anchor="middle">ports</text></a>
+<a class="bx" data-group="net" href="#selector" data-comment="selector"><rect x="134" y="118" width="90" height="38" rx="6"/><text class="m" x="179" y="141" text-anchor="middle">selector</text></a>
+<a class="bx" data-group="net" href="#endpoint-slice" data-comment="EndpointSlice"><rect x="410" y="110" width="136" height="54" rx="7"/><text class="h" x="478" y="133" text-anchor="middle">EndpointSlice</text><text class="s" x="478" y="149" text-anchor="middle">Pod addresses</text></a>
+<a class="bx" data-group="node" href="../reference/glossary.html#kube-proxy" data-comment="kube-proxy"><rect x="270" y="278" width="140" height="42" rx="7"/><text class="h" x="340" y="304" text-anchor="middle">kube-proxy</text></a>
+<a class="bx" data-group="app" href="0001-pod.html" data-comment="Client Pod"><rect x="24" y="358" width="110" height="48" rx="7"/><text class="h" x="79" y="387" text-anchor="middle">Client Pod</text></a>
+<a class="bx" data-group="net" href="#cluster-ip" data-comment="Network rules"><rect x="270" y="358" width="140" height="48" rx="7"/><text class="h" x="340" y="379" text-anchor="middle">Network rules</text><text class="s" x="340" y="395" text-anchor="middle">in Linux</text></a>
+<a class="bx" data-group="app" href="0001-pod.html" data-comment="Backend Pod"><rect x="600" y="358" width="150" height="48" rx="7"/><text class="h" x="675" y="379" text-anchor="middle">Backend Pod</text><text class="s" x="675" y="395" text-anchor="middle">on any Node</text></a>
+<path class="ln" d="M226 137 H408" marker-end="url(#s1)"/>
+<text class="v" x="317" y="131" text-anchor="middle">selects Pods</text><text class="v" x="317" y="154" text-anchor="middle">for the list</text>
+<path class="ln" d="M340 276 V182" marker-end="url(#s1)"/>
+<text class="v" x="348" y="217" text-anchor="start">watches records</text>
+<path class="ln" d="M340 322 V356" marker-end="url(#s1)"/>
+<text class="v" x="348" y="343" text-anchor="start">builds</text>
+<path class="ln" d="M136 382 H268" marker-end="url(#s1)"/>
+<text class="v" x="202" y="376" text-anchor="middle">connects to</text><text class="v" x="202" y="398" text-anchor="middle">clusterIP</text>
+<path class="ln" d="M412 382 H598" marker-end="url(#s1)"/>
+<text class="v" x="505" y="376" text-anchor="middle">forward to</text><text class="v" x="505" y="398" text-anchor="middle">the Pod IP and port</text>
+<path class="ln" d="M548 137 H675 V356" marker-end="url(#s1)"/>
+<text class="v" x="667" y="260" text-anchor="end">stores address</text>
+<g data-comment="Counts at line ends"><text class="v n" x="242" y="154" text-anchor="start">1</text><text class="v n" x="404" y="154" text-anchor="end">N</text><text class="v n" x="334" y="273" text-anchor="end">1</text><text class="v n" x="334" y="197" text-anchor="end">N</text><text class="v n" x="140" y="398" text-anchor="start">N</text><text class="v n" x="264" y="398" text-anchor="end">1</text><text class="v n" x="418" y="398" text-anchor="start">1</text><text class="v n" x="594" y="398" text-anchor="end">N</text><text class="v n" x="554" y="152" text-anchor="start">1</text><text class="v n" x="681" y="351" text-anchor="start">N</text></g>
+</svg>
+  <figcaption>The client uses the Service address. When a Pod is replaced, the list changes while that address stays the same. Select a box to explore it.</figcaption>
+  </figure>
+
+  <h2 id="parts">Parts of a Service</h2>
+  <doc-plan>
+    <doc-claim id="cluster-ip" data-group="net">
+      <p><b>clusterIP</b> keeps the Service address stable when Pods change.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>An IP address in the Service record and network rules on each <a href="../reference/glossary.html#node">Node</a>. The IP is virtual. A backend answers the request.</dd></dl>
+      <doc-seq label="How a client reaches a Service by name" caption="DNS resolves the name to a clusterIP. Network rules translate the destination to a Pod IP.">
+<script type="text/plain">
+participants: cli "Client Pod" @app, dns "DNS" @addons, net "Network rules" @net, pod "Backend Pod" @app
+cli -> dns : Service address?
+dns -> cli : clusterIP
+cli -> net : request to clusterIP
+net -> pod : request to Pod IP
+pod -> cli : reply
+</script>
+      </doc-seq>
+      <ul>
+        <li>Kubernetes normally assigns this address when you create the Service.</li>
+        <li>Use the name in your code. <a href="../reference/glossary.html#dns">DNS</a> resolves it. Within the same <a href="../reference/glossary.html#namespace">Namespace</a> the Service name is enough. From another namespace use <code>name.namespace</code>.</li>
+        <li>The rules come from <a href="../reference/glossary.html#kube-proxy">kube-proxy</a> or its replacement. In the usual Linux iptables setup a new connection picks a backend at random.</li>
+      </ul>
+      <details><summary>Why use a virtual IP instead of returning Pod addresses directly?</summary>
+        <p>Some clients cache a DNS answer indefinitely. If that answer contained a Pod IP, they can keep contacting a Pod that no longer exists. A stable address lets the network rules change underneath the client.</p>
+        <p>One exception is a Service with <code>clusterIP: None</code>. This is a headless Service. DNS can return individual Pod addresses instead.</p>
+      </details>
+      <p>Sources <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/">Virtual IPs and Service Proxies</a>, <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="selector" data-group="net">
+      <p><b>selector</b> matches Pod labels to select the backends of this Service.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>Key-value pairs in the Service record. The controller compares them with the <code>metadata.labels</code> of Pods in that namespace.</dd></dl>
+      <figure class="draw mid">
+<p class="mk-label">Which Pods match the selector?</p>
+<svg viewBox="0 0 640 210" role="img" aria-label="Two Pods have the required label. A third has a different value."><defs><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g class="bx" data-group="net" data-comment="selector"><rect x="10" y="78" width="150" height="54" rx="7"/><text class="h" x="85" y="100" text-anchor="middle">selector</text><text class="m eg" x="85" y="119" text-anchor="middle">app: orders</text></g>
+<g class="bx" data-group="app" data-comment="Pod with the matching label"><rect x="350" y="10" width="280" height="50" rx="7"/><text class="h" x="490" y="31" text-anchor="middle">Pod with the matching label</text><text class="m eg" x="490" y="49" text-anchor="middle">app: orders</text></g>
+<g class="bx" data-group="app" data-comment="Pod with an extra label"><rect x="350" y="80" width="280" height="50" rx="7"/><text class="h" x="490" y="101" text-anchor="middle">Pod with a match and an extra label</text><text class="m eg" x="490" y="119" text-anchor="middle">app: orders, version: v2</text></g>
+<g class="bx" data-group="app" data-comment="Pod with a different value"><rect x="350" y="150" width="280" height="50" rx="7"/><text class="h" x="490" y="171" text-anchor="middle">Pod with a different value</text><text class="m eg" x="490" y="189" text-anchor="middle">app: payments</text></g>
+<path class="ln" d="M162 98 H250 V35 H348" marker-end="url(#s2)"/>
+<text class="v" x="299" y="29" text-anchor="middle">matches</text>
+<path class="ln" d="M162 105 H348" marker-end="url(#s2)"/>
+<text class="v" x="299" y="99" text-anchor="middle">matches</text>
+</svg>
+      <figcaption>A Pod must have every label in the selector. Extra labels are fine. The third Pod gets no traffic from this Service.</figcaption></figure>
+      <ul>
+        <li>The controller keeps looking for matching Pods. It adds a new matching Pod to the <a href="#endpoint-slice">list</a> automatically.</li>
+        <li>The Service can select a Pod created by you or by a <a href="../reference/glossary.html#deployment">Deployment</a>. The labels determine the match.</li>
+      </ul>
+      <doc-note tone="warn"><strong>Common mistake</strong> A typo in a selector value can leave you with a valid Service address but a <a href="#endpoint-slice">list</a> with no matching backends.</doc-note>
+      <p>Sources <a href="https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service">Defining a Service</a>, <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#label-selectors">Label selectors</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="endpoint-slice" data-group="net">
+      <p><b>EndpointSlice</b> holds backend addresses and their conditions for a Service.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>A separate record in <a href="../reference/glossary.html#etcd">etcd</a>. The controller normally groups up to 100 endpoints per slice and creates more slices as needed.</dd></dl>
+      <doc-machine name="ep" label="How a Pod address changes state" caption="Select a state. Ordinary traffic goes to ready endpoints. A Pod can also be deleted while it is not ready.">
+<script type="text/plain">
+machine ep initial notReady
+state notReady     # No ordinary traffic.
+state ready        # Eligible for traffic.
+state terminating  # No ordinary traffic.
+state removed final  # Address removed from the list.
+| notReady | ready |
+| removed | terminating |
+notReady -pass-> ready : probe passes
+ready -fail-> notReady : fails
+ready -delete-> terminating : delete Pod
+terminating -gone-> removed : Pod stops
+</script>
+      </doc-machine>
+      <ul>
+        <li>A failed <a href="0001-pod.html#probes">readinessProbe</a> can stop new traffic to a Pod while its container keeps running.</li>
+        <li>When a container <a href="0001-pod.html#restart">restarts</a>, the Pod normally keeps its IP. If the Pod is replaced, the list gets the replacement address.</li>
+        <li>The client keeps using the Service. Its <a href="#cluster-ip">clusterIP</a> stays the same.</li>
+      </ul>
+      <doc-example label="Three backends for the hostnames Service">
+        <doc-mock frame="terminal" title="kubectl get endpointslices" w="560"><template><span class="dim">$</span> kubectl get endpointslices -l kubernetes.io/service-name=hostnames
+NAME              ADDRESSTYPE   PORTS   ENDPOINTS
+hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b></template></doc-mock>
+        <p>If ENDPOINTS shows <code>&lt;none&gt;</code>, compare the <a href="#selector">selector</a> with the Pod labels. See <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices">Debug Services</a>.</p>
+      </doc-example>
+      <details><summary>What if all the Pods are terminating at once?</summary>
+        <p>A proxy can still route to terminating endpoints that can serve traffic if no other backends are available. This can reduce dropped connections during a rollout.</p>
+      </details>
+      <p>Sources <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a>, <a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/#readiness-probe">Readiness probe</a>, <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/">Termination of Pods</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="ports" data-group="net">
+      <p><b>Service and target ports</b> connect the client to the listening process.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>Two fields in the Service record. The network rules translate the port along with the address.</dd></dl>
+      <figure class="draw mid">
+<p class="mk-label">The destination port before and after translation</p>
+<svg viewBox="0 0 640 90" role="img" aria-label="The client uses port on the Service. The Pod receives traffic on targetPort."><defs><marker id="s3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g class="bx" data-group="app" data-comment="Client Pod"><rect x="10" y="20" width="120" height="50" rx="7"/><text class="h" x="70" y="49" text-anchor="middle">Client Pod</text></g>
+<g class="bx" data-group="net" data-comment="Service"><rect x="260" y="20" width="120" height="50" rx="7"/><text class="h" x="320" y="49" text-anchor="middle">Service</text></g>
+<g class="bx" data-group="app" data-comment="Process in Pod"><rect x="510" y="20" width="120" height="50" rx="7"/><text class="h" x="570" y="49" text-anchor="middle">Process in Pod</text></g>
+<path class="ln" d="M132 45 H258" marker-end="url(#s3)"/><text class="v" x="195" y="39" text-anchor="middle">to port</text><text class="m eg" x="195" y="62" text-anchor="middle">80</text>
+<path class="ln" d="M382 45 H508" marker-end="url(#s3)"/><text class="v" x="445" y="39" text-anchor="middle">to targetPort</text><text class="m eg" x="445" y="62" text-anchor="middle">8080</text>
+</svg>
+      <figcaption>This resembles <code>docker run -p 80:8080</code>, but port 80 belongs to the Service address rather than to the host.</figcaption></figure>
+      <ul>
+        <li>If you omit <code>targetPort</code> it defaults to <code>port</code>.</li>
+        <li>When you specify several ports, name each one.</li>
+      </ul>
+      <details><summary>How can the process change ports without a change to the Service?</summary>
+        <p>Name the port in the Pod manifest and put that name in <code>targetPort</code>. A new version can use the same name for a different number.</p>
+      </details>
+      <p>Source <a href="https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports">Port definitions</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="service-type" data-group="net">
+      <p><b>type</b> determines how clients can reach the Service.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>A field in the Service record. Kubernetes can expose a port on Nodes or request a load balancer from the <a href="../reference/glossary.html#cloud">cloud provider</a>.</dd></dl>
+      <figure class="draw mid">
+<p class="mk-label">How three common Service types build on each other</p>
+<svg viewBox="0 0 640 220" role="img" aria-label="The usual LoadBalancer setup includes a NodePort. NodePort normally includes a ClusterIP.">
+<g data-group="net" data-comment="LoadBalancer"><rect class="fr" x="10" y="10" width="620" height="200" rx="12"/><text class="h" x="26" y="32">LoadBalancer <tspan class="n">load balancer address</tspan></text></g>
+<g data-group="net" data-comment="NodePort"><rect class="fr" x="40" y="48" width="560" height="146" rx="10"/><text class="h" x="56" y="70">NodePort <tspan class="n">same port on each Node, normally in the range 30000–32767</tspan></text></g>
+<g class="bx" data-group="net" data-comment="ClusterIP"><rect x="70" y="88" width="500" height="88" rx="8"/><text class="h" x="320" y="127" text-anchor="middle">ClusterIP</text><text class="s" x="320" y="146" text-anchor="middle">internal address, the default</text></g>
+</svg>
+      <figcaption>A LoadBalancer Service normally has a clusterIP. Some implementations can skip the NodePort allocation.</figcaption></figure>
+      <ul>
+        <li>ClusterIP is enough when only other Pods need to reach a service.</li>
+        <li>A cloud provider or another implementation must supply the load balancer.</li>
+        <li>For external HTTP traffic, a common choice is <a href="../reference/glossary.html#ingress">Ingress or Gateway</a>. The Service can then keep its ClusterIP type.</li>
+      </ul>
+      <details><summary>Is there a fourth type?</summary>
+        <p>Yes, <code>ExternalName</code>. DNS returns an alias for an external name. There are no proxy rules or backend Pods for this Service.</p>
+      </details>
+      <p>Source <a href="https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types">Service type</a>.</p>
+    </doc-claim>
+  </doc-plan>
+
+  <h2 id="manifest">Read the whole manifest</h2>
+  <doc-example label="Service for the orders Pod from lesson 01" invented>
+  <doc-code title="orders-service.yaml" lang="yaml">
+<script type="text/plain">
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+spec:
+  type: ClusterIP
+  selector:
+    app: orders
+  ports:
+  - port: 80
+    targetPort: 8080
+</script>
+    <doc-pin line="4" tone="info" title="Name">A Pod in this namespace can use http://orders.</doc-pin>
+    <doc-pin line="6" tone="info" title="Access">Internal to the cluster.</doc-pin>
+    <doc-pin line="8" tone="warn" title="Label">Matches the label on the Pod.</doc-pin>
+    <doc-pin line="11" tone="info" title="Application port">The orders container listens here.</doc-pin>
+  </doc-code>
+  </doc-example>
+
+  <h2 id="closed">Still to explore</h2>
+  <table data-not-covered>
+    <thead><tr><th>Map area</th><th>Question it answers</th></tr></thead>
+    <tbody>
+      <tr><td><a href="../reference/glossary.html#deployment">Deployment</a></td><td>What manages replicas, rollouts and rollbacks?</td></tr>
+      <tr><td><a href="../reference/glossary.html#other-workloads">StatefulSet, DaemonSet, Job, CronJob</a></td><td>How do I run a database, an agent on every Node, a migration or a scheduled task?</td></tr>
+      <tr><td><a href="../reference/glossary.html#manifest">Manifest</a>, <a href="../reference/glossary.html#kubectl">kubectl</a></td><td>How does a file become a cluster object?</td></tr>
+      <tr><td><a href="../reference/glossary.html#cluster">Cluster</a>, <a href="../reference/glossary.html#namespace">Namespace</a></td><td>What makes up the cluster and how are teams and environments separated?</td></tr>
+      <tr><td><a href="../reference/concepts.html#map-network">Networking</a>: <a href="../reference/glossary.html#ingress">Ingress, Gateway</a>, <a href="../reference/glossary.html#client">client</a></td><td>How does external HTTP traffic reach a Service?</td></tr>
+      <tr><td><a href="../reference/concepts.html#map-config">Config and storage</a>: <a href="../reference/glossary.html#configmap">ConfigMap</a>, <a href="../reference/glossary.html#secret">Secret</a>, <a href="../reference/glossary.html#pvc">PersistentVolumeClaim</a>, <a href="../reference/glossary.html#pv">PersistentVolume</a></td><td>Where do settings and credentials come from? What storage survives a Pod?</td></tr>
+      <tr><td><a href="../reference/concepts.html#map-control-plane">Control plane</a>: <a href="../reference/glossary.html#kube-apiserver">kube-apiserver</a>, <a href="../reference/glossary.html#etcd">etcd</a>, <a href="../reference/glossary.html#kube-scheduler">kube-scheduler</a>, <a href="../reference/glossary.html#kube-controller-manager">kube-controller-manager</a>, <a href="../reference/glossary.html#cloud-controller-manager">cloud-controller-manager</a>, <a href="../reference/glossary.html#cloud">Cloud API</a></td><td>Which components act on the manifest and what if one fails?</td></tr>
+      <tr><td><a href="../reference/concepts.html#map-node">Node</a>: <a href="../reference/glossary.html#kubelet">kubelet</a>, <a href="../reference/glossary.html#container-runtime">container runtime</a>, <a href="../reference/glossary.html#kube-proxy">kube-proxy</a>, <a href="../reference/glossary.html#registry">image registry</a></td><td>What happens on the machine when a Pod starts and where does the image come from?</td></tr>
+      <tr><td><a href="../reference/concepts.html#map-addons">Addons</a>: <a href="../reference/glossary.html#network-plugin">network plugin</a>, <a href="../reference/glossary.html#dns">DNS</a>, <a href="../reference/glossary.html#observability">metrics, logs, UI</a></td><td>How do Pods get IPs, how do applications find each other and where do logs go?</td></tr>
+    </tbody>
+  </table>
+  <doc-ask id="next" role="radiogroup" aria-labelledby="next-q"><p id="next-q">What would you like to explore next?</p>
+    <div class="opts-row">
+      <label><input type="radio" name="next" value="deployment" checked> Deployment</label>
+      <label><input type="radio" name="next" value="other-workloads"> Other workloads</label>
+      <label><input type="radio" name="next" value="manifest"> Manifest and kubectl</label>
+      <label><input type="radio" name="next" value="cluster"> Cluster and Namespace</label>
+      <label><input type="radio" name="next" value="map-network"> Networking</label>
+      <label><input type="radio" name="next" value="map-config"> Config and storage</label>
+      <label><input type="radio" name="next" value="map-control-plane"> Control plane</label>
+      <label><input type="radio" name="next" value="map-node"> Node</label>
+      <label><input type="radio" name="next" value="map-addons"> Addons</label>
+    </div>
+    <label><input type="radio" name="next" value="own"> My own topic</label>
+    <textarea name="next.own" rows="1" aria-label="My topic for the next lesson" placeholder="For example, how to read container logs"></textarea>
+  </doc-ask>
+
+  <h2 id="more">Next</h2>
+  <ul>
+    <li><a href="0002-service-check.html">Self-check 02</a>, about five minutes.</li>
+    <li>Primary source <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services in the Kubernetes documentation</a>, under “Defining a Service”.</li>
+    <li>Ask in chat or comment on the line that needs a clearer explanation.</li>
+  </ul>
+</main>
+</body>
+</html>

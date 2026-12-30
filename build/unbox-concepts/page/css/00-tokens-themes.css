@@ -1,0 +1,77 @@
+/* page.css: the stylesheet of every page of unbox-concepts. Do not read it to write a page: see PAGE-BLOCKS.md of the skill.
+   Adapted from the html-plan stylesheet (htmlplan.css, Apache-2.0): the colour tokens and the type scale are ours, and the rules for learning pages stand after "ubc:".
+   page.css is built from the parts in build/productivity/unbox-concepts/page/css/ by build.mjs of that folder: a change goes into a part, not into page.css.
+   htmlplan — one stylesheet for every coding artifact.
+   Tokens first; everything else reads from them. Light + dark.
+   Type: the scale is in 02-type-scale.css, each size, weight and line height with its role (12 · 14 · 16 · 18 · 20 · 24 · 28 to 38 px; 430 · 500 · 550 · 600). A title is never smaller than the text that it names. Sentence case. One accent. Borders, not shadows. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#faf9f5, #2b2b2b);
+  --card: light-dark(#ffffff, #313335);
+  --panel: light-dark(#f3f1ea, #313335);
+  --sunk: light-dark(#f0eee6, #3c3f41);
+  --ink: light-dark(#141413, #d0d8e1);
+  --ink-2: light-dark(#3d3d3a, #b8bec5);
+  --ink-3: light-dark(#676660, #a6abb1);
+  --line: light-dark(rgba(31,30,29,.15), rgba(208,216,225,.16));
+  --line-2: light-dark(rgba(31,30,29,.08), rgba(208,216,225,.09));
+  --field-line: light-dark(#898881, #878a8c);
+  --accent: light-dark(#ae4b29, #eb9551);
+  --blue: light-dark(#2867b6, #7fafd4);
+  --purple: light-dark(#6f4bb8, #c09dd3);
+  --green: light-dark(#2b7938, #81b774);
+  --amber: light-dark(#906008, #e8bf6a);
+  --red: light-dark(#b3261e, #ff867e);
+  --accent-soft: light-dark(#f7e8e0, color-mix(in srgb, var(--accent) 14%, var(--paper)));
+  --blue-soft: light-dark(#e1ecf9, color-mix(in srgb, var(--blue) 14%, var(--paper)));
+  --purple-soft: light-dark(#efe8fc, color-mix(in srgb, var(--purple) 14%, var(--paper)));
+  --green-soft: light-dark(#e2efdf, color-mix(in srgb, var(--green) 14%, var(--paper)));
+  --amber-soft: light-dark(#f4ead2, color-mix(in srgb, var(--amber) 10%, var(--paper)));
+  --red-soft: light-dark(#fee6e3, color-mix(in srgb, var(--red) 14%, var(--paper)));
+  --on-fill: light-dark(#ffffff, var(--paper));
+  --focus: var(--blue);
+  --nw-tint: light-dark(#285cde, #91b8ff);
+  --nw-on-ink: light-dark(#91b8ff, #285cde);
+  --icon-shade: #000000;
+  --icon-light: #ffffff;
+  --bezel: light-dark(#1b1a18, #5e6163);
+  --code-bg: light-dark(#ffffff, #2b2b2b);
+  --code-ink: light-dark(var(--ink), #a9b7c6);
+  --syn-comment: var(--ink-3);
+  --syn-string: var(--green);
+  --syn-number: light-dark(var(--amber), var(--blue));
+  --syn-keyword: light-dark(var(--purple), var(--accent));
+  --syn-function: light-dark(var(--blue), var(--amber));
+  --syn-type: light-dark(var(--accent), var(--purple));
+  --syn-punct: light-dark(var(--ink-2), var(--code-ink));
+  --term: light-dark(#17161a, #2b2b2b);
+  --term-bar: light-dark(#232128, #3c3f41);
+  --term-edge: light-dark(#4a4750, #5e6163);
+  --term-ink: light-dark(#e6e3dc, #bbbbbb);
+  --term-strong: light-dark(#ffffff, #e6e9ed);
+  --term-dim: light-dark(#827e8b, #929292);
+  --term-bar-ink: light-dark(#8a8790, #a6abb1);
+  --term-green: #7fd39a;
+  --term-red: #f38b7b;
+  --term-yellow: #e9c46a;
+  --term-blue: #8ab4f8;
+  --term-magenta: #c79bf2;
+  --term-orange: #f4a261;
+  --scrim: light-dark(rgba(20,18,14,.35), rgba(0,0,0,.5));
+  --shade: light-dark(rgba(0,0,0,.08), rgba(0,0,0,.3));
+  --shade-deep: light-dark(rgba(0,0,0,.2), rgba(0,0,0,.45));
+  --sans: "Anthropic Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Anthropic Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --mono: "Anthropic Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --col: 740px; --wide: 1080px; --beside: 40px; --r: 12px; --r-sm: 8px;
+  --shadow: none; --float: 0 2px 8px var(--shade);
+}
+[data-group] {
+  --tone: light-dark(oklch(calc(.45 + .12 * var(--shade, 0)) calc(.15 * var(--chroma, 0)) var(--hue, 0)), oklch(calc(.7 + .12 * var(--shade, 0)) calc(.12 * var(--chroma, 0)) var(--hue, 0)));
+  --tone-soft: color-mix(in srgb, var(--tone) 12%, var(--card));
+  --tone-ink: color-mix(in srgb, var(--tone) 60%, var(--ink));
+  --dots-of-tone: radial-gradient(circle, color-mix(in srgb, var(--tone) 60%, transparent) 1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media print { :root:root { color-scheme: light; } }

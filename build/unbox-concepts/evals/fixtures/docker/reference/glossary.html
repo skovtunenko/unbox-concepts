@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker: glossary</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header><h1>Docker: glossary</h1></header>
+<main>
+<h2 data-group="build"></h2>
+<table>
+<thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>
+<tbody>
+<tr id="dockerfile"><td><a href="../lessons/0001-image-and-container.html#dockerfile">Dockerfile</a> <a href="concepts.html#dockerfile">on the map</a></td><td>The recipe that builds an image</td><td>A text file in the repository</td></tr>
+<tr id="image"><td><a href="../lessons/0001-image-and-container.html#image">Image</a> <a href="concepts.html#image">on the map</a></td><td>A read-only template of the file system and the start settings</td><td>Archives of the layers and a JSON file on the disk</td></tr>
+<tr id="layer"><td><a href="../lessons/0001-image-and-container.html#layer">Layer</a></td><td>The file changes of one build step</td><td>A folder on the disk; a tar archive during a transfer</td></tr>
+<tr id="image-tag"><td><a href="../lessons/0001-image-and-container.html#image-tag">Tag</a></td><td>A label that points at an image and can move to another one</td><td>A name in the records of Docker or of the registry</td></tr>
+</tbody>
+</table>
+<h2 data-group="run"></h2>
+<table>
+<thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>
+<tbody>
+<tr id="container"><td><a href="../lessons/0001-image-and-container.html#container">Container</a> <a href="concepts.html#container">on the map</a></td><td>A process that starts from an image</td><td>A Linux process and the folder of the write layer</td></tr>
+<tr id="volume"><td>Volume <a href="concepts.html#volume">on the map</a></td><td>Storage that stays when the container is removed</td><td>A folder on the disk that Docker manages</td></tr>
+<tr id="network"><td>Network <a href="concepts.html#network">on the map</a></td><td>The connection between containers</td><td>A virtual switch in the Linux kernel, in the default bridge network</td></tr>
+</tbody>
+</table>
+<h2 data-group="ship"></h2>
+<table>
+<thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>
+<tbody>
+<tr id="registry"><td><a href="../lessons/0001-image-and-container.html#registry">Registry</a> <a href="concepts.html#registry">on the map</a></td><td>Stores images and gives them out</td><td>An HTTP server with a store of archives</td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

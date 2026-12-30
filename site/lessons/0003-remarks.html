@@ -1,0 +1,51 @@
+<header>
+  <h1>How your remarks change a lesson</h1>
+  <p class="dek">What do you do when a part is not clear?</p>
+</header>
+<main>
+  <div class="tldr"><p>You mark the place and choose an action. The page puts all your remarks into one text. You paste it into the chat, and the agent corrects your course.</p></div>
+  <p>You are at <a href="../reference/concepts.html#remark">Remark</a> on the map.</p>
+  <doc-seq label="From a remark to a better page" caption="The agent sees nothing until you paste the text.">
+<script type="text/plain">
+participants: you "You", page "Lesson", agent "Agent"
+you -> page : remark, action
+page -> you : response
+you -> agent : paste
+agent -> page : correct
+</script>
+  </doc-seq>
+  <div class="cols"><div class="card"><h4>On this website</h4><p>All readers see the same page, and your remarks do not change it. The new texts below were written before. If you have the skill, paste your response into your own chat: your agent answers there and offers a course of your own.</p></div><div class="card"><h4>In your own course</h4><p>The page is a file on your computer. Your agent changes it for you, and the new text starts from what you know.</p></div></div>
+
+  <h2>Mark a place</h2>
+  <p>This paragraph is too dense on purpose:</p>
+  <p id="practice">A learning record is persistent evidence of demonstrated understanding, from which the agent derives the zone of proximal development for later sessions.</p>
+  <div class="try" data-step="remark" data-comment="Step: leave a remark"><div><p class="todo"><b>Try it.</b> Point at the dense paragraph and select <b>+</b> at its left. On a phone, tap the paragraph two times. Choose <b>{{unclear}}</b>, <b>{{example}}</b> or another action. With a mouse, point at a sign to see its name.</p><p class="after"><b>Done.</b> The mark stays beside the paragraph. Select it to change the remark or to write a comment.</p></div></div>
+  <div class="try" data-step="respond" data-comment="Step: open the response"><div><p class="todo"><b>Try it.</b> Select <b>{{respond}}</b> and read the text.</p><p class="after"><b>Done.</b> The text names the place, the action and your comment.</p></div></div>
+  <section data-comment="The new paragraph">
+    <p id="no-answer">The new paragraph appears here after both steps.</p>
+    {{answers}}
+  </section>
+
+  <h2>Say it exactly</h2>
+  <doc-plan open="0">
+    <doc-claim id="remark" data-group="remarks">
+      <p><b>Remark</b> is about one place: a block, a section or some words.</p>
+      <div class="try" data-step="phrase" data-comment="Step: mark some words"><div><p class="todo"><b>Try it.</b> Select one word of the <a href="#practice">dense paragraph</a> with the mouse. Then select <b>{{addPhrase}}</b>. On a phone, the button is <b>{{markPhrase}}</b>.</p><p class="after"><b>Done.</b> The remark is only about these words.</p></div></div>
+      <ul><li>To write one remark for several blocks, select <b>{{gather}}</b> in the remark window.</li></ul>
+    </doc-claim>
+    <doc-claim id="action" data-group="remarks">
+      <p><b>Action</b> tells the agent what to do with the place.</p>
+      {{actions}}
+      <ul><li>Choose several, or write a comment.</li></ul>
+    </doc-claim>
+    <doc-claim id="response" data-group="remarks">
+      <p><b>Response</b> is one text with all <a href="#remark">remarks</a> of the page.</p>
+      <ul><li>Select <b>{{copy}}</b> and paste it into the chat.</li><li>The agent corrects the page, answers in the chat or uses your remark in the next lesson.</li></ul>
+    </doc-claim>
+    <doc-claim id="learning-record" data-group="memory">
+      <p><b>Learning record</b> tells the next session what you understood.</p>
+      <ul><li>If you remove a block with the reason <b>{{known}}</b>, the agent writes a record and does not teach it again.</li><li>A lesson that you only read makes no record.</li></ul>
+    </doc-claim>
+  </doc-plan>
+  <p>Source: <a href="{{repo}}/RESPONSE-FORMAT.md">RESPONSE-FORMAT.md</a> and <a href="{{repo}}/LEARNING-RECORD-FORMAT.md">LEARNING-RECORD-FORMAT.md</a>. Now <a href="../index.html#install">install the skill</a> and start your own course.</p>
+</main>

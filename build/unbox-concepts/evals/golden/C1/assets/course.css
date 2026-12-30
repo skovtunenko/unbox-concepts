@@ -1,0 +1,16 @@
+.draw { overflow-x: auto; }
+.draw svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.draw.mid svg { min-width: 560px; }
+.draw text { fill: var(--ink); font-size: calc(var(--fs-draw) + 1px); }
+.draw text.s { fill: var(--ink-2); font-size: var(--fs-draw); }
+.draw text.v { fill: var(--ink-2); font-size: var(--fs-draw); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.draw text .n, .draw text.n { fill: var(--ink-2); font-size: var(--fs-draw); font-weight: var(--fw-text); font-family: var(--sans); }
+.draw text.m { font-family: var(--mono); font-size: var(--fs-draw); }
+.draw text.h { font-weight: var(--fw-title); }
+.draw .fr { fill: none; stroke: var(--tone, var(--ink-3)); stroke-width: 1.5; }
+.draw [data-group] > .fr + text.h { fill: var(--tone-ink); }
+.draw .out { stroke-dasharray: 5 4; }
+.draw .ln { fill: none; stroke: var(--ink-3); stroke-width: 1.4; }
+.draw .hd { fill: var(--ink-3); }
+.draw .bx:not([data-group]) rect { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.4; }
+.draw a:hover rect, .draw a:focus-visible rect { stroke-width: 2.6; }

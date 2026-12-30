@@ -1,0 +1,13 @@
+[
+ ["start", "first-message", "First message", "0001-start", "Your request with a topic, a link or a folder with code.", "A message in the chat."],
+ ["start", "mission", "Mission", "0001-start", "Why you learn the topic, and your questions about it.", "The file <code>MISSION.md</code>."],
+ ["start", "sources", "Sources", "0001-start", "The texts that the agent reads and cites.", "A list in the file <code>RESOURCES.md</code>."],
+ ["pages", "concept-map", "Concept map", "0002-pages", "The drawing of the whole topic: its parts and their relations.", "The page <code>concepts.html</code>."],
+ ["pages", "glossary", "Glossary", "0002-pages", "The list that says what each concept is.", "The page <code>glossary.html</code>."],
+ ["pages", "lesson", "Lesson", "0002-pages", "A short page that shows how one concept works.", "One HTML file in <code>lessons</code>."],
+ ["pages", "self-check", "Self-check", "0002-pages", "Questions about one lesson, if you want them.", "One HTML file beside the lesson."],
+ ["remarks", "remark", "Remark", "0003-remarks", "Your note on one place of a page.", "A record in the storage of your browser."],
+ ["remarks", "action", "Action", "0003-remarks", "What the agent must do with the place that you marked.", "A button in the remark window."],
+ ["remarks", "response", "Response", "0003-remarks", "One text with all your remarks on a page.", "Text that you copy into the chat."],
+ ["memory", "learning-record", "Learning record", "0003-remarks", "A note about what you understood or knew before.", "One Markdown file in <code>learning-records</code>."]
+]

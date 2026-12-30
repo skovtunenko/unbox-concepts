@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-check: Image and Container</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header><h1>Self-check: Image and Container</h1></header>
+<main>
+<doc-ask test id="q-run">
+  <p>What do you get when you run an image?</p>
+  <label><input type="radio" name="q-run" value="a"> A new layer in the image</label>
+  <label><input type="radio" name="q-run" value="b" data-ok> A process with a layer</label>
+  <div class="why">A run makes a <a href="0001-image.html#container">container</a>.</div>
+</doc-ask>
+<doc-ask test id="q-layer">
+  <p>What is true for a layer?</p>
+  <label><input type="checkbox" name="q-layer" value="a" data-ok> Many images share one layer</label>
+  <label><input type="checkbox" name="q-layer" value="b"> A container writes into it</label>
+  <div class="why">See <a href="0001-image.html#image-layers">layers</a>.</div>
+</doc-ask>
+<doc-ask test id="q-order">
+  <p>Put the steps in order.</p>
+  <ol class="rank" data-name="q-order"><li data-pos="2">docker build</li><li data-pos="1">Write the Dockerfile</li><li data-pos="3">docker run</li></ol>
+  <div class="why"><ul><li>A build comes before a run.</li><li>See the <a href="../reference/concepts.html">map</a>.</li></ul></div>
+</doc-ask>
+<doc-ask test id="q-form">
+  <p>What is each concept physically?</p>
+  <ul class="match" data-options="A text file|A process|A server"><li data-ok="A process">Container</li><li data-ok="A server">Registry</li></ul>
+  <div class="why">See <a href="0001-image.html#registry">registry</a>.</div>
+</doc-ask>
+<doc-ask test id="q-predict">
+  <p>You change one line of main.go. Which steps run again?</p>
+  <textarea name="q-predict"></textarea>
+  <div class="reveal">The steps after the copy of the code. See <a href="0001-image.html#dockerfile">Dockerfile</a>.</div>
+</doc-ask>
+<doc-ask test id="q-own">
+  <p>Say in your own words how a container differs from a virtual machine.</p>
+  <textarea name="q-own"></textarea>
+</doc-ask>
+</main>
+</body>
+</html>

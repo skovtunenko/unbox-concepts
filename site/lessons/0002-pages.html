@@ -1,0 +1,51 @@
+<header>
+  <h1>How to move between the pages</h1>
+  <p class="dek">Where do you find a concept, and how do you not get lost?</p>
+</header>
+<main>
+  <div class="tldr"><p>Each concept has three places: on the map, in the glossary and in a lesson. Links join them in both directions, so you can start at any of them.</p></div>
+  <p>You are at <a href="../reference/concepts.html#concept-map">Concept map</a> on the map. If you want it, a lesson also has a <a href="#self-check">self-check</a>.</p>
+  <table data-comment="One concept in three places">
+    <thead><tr><th>Place</th><th>The question that it answers</th><th>For the concept “Pod”</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#concept-map">Concept map</a></td><td>Where does it stand?</td><td>Between a Service and a Node</td></tr>
+      <tr><td><a href="#glossary">Glossary</a></td><td>What is it?</td><td>One or more containers that run together</td></tr>
+      <tr><td><a href="#lesson">Lesson</a></td><td>How does it work?</td><td>Which program starts its containers, checks them and restarts them</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Find your place</h2>
+  <div class="try by-small-map" data-step="light" data-comment="Step: the small map"><div><p class="todo"><b>Try it.</b> Look at the small map at the bottom left. Now point at this link: <a id="try-light" href="../reference/concepts.html#learning-record">Learning record</a>.</p><p class="after"><b>Done.</b> The small map lights the box of the link: <a href="../reference/concepts.html#learning-record">Learning record</a>. Select a box there to see it on the full map.</p></div></div>
+  <div class="try" data-step="peek" data-comment="Step: look at another page"><div><p class="todo"><b>Try it.</b> Select this link: <a id="try-peek" href="../reference/glossary.html#mission">Mission</a>.</p><p class="after"><b>Done.</b> The term opens in a window over the lesson. Close it, and you are at the same place.</p></div></div>
+
+  <h2>The four pages</h2>
+  <doc-plan open="0">
+    <doc-claim id="concept-map" data-group="pages">
+      <p><b>Concept map</b> shows the whole topic on one screen.</p>
+      <doc-flow id="signs" label="How to read a map" caption="A relation has a verb. A number at the end of a line says how many." dash="not always">
+<script type="text/plain">
+a = One concept / a box [@pages]
+b = Another concept / a colour is a group [@start]
+| a | b |
+a -> b : a verb [1:N]
+b --> a : sometimes
+</script>
+      </doc-flow>
+      <div class="try" data-step="expand" data-comment="Step: enlarge a drawing"><div><p class="todo"><b>Try it.</b> Select the button with two arrows on the drawing.</p><p class="after"><b>Done.</b> You can move, enlarge and save each drawing.</p></div></div>
+      <ul><li>A box with a double frame opens the map of that part.</li></ul>
+    </doc-claim>
+    <doc-claim id="glossary" data-group="pages">
+      <p><b>Glossary</b> says what each concept is, in one row.</p>
+      <ul><li>Each row links to the <a href="#concept-map">map</a>. After a lesson, it also links to the <a href="#lesson">lesson</a>.</li></ul>
+    </doc-claim>
+    <doc-claim id="lesson" data-group="pages">
+      <p><b>Lesson</b> opens one concept and shows how it works.</p>
+      <ul><li>The answer comes first. The details stay closed.</li><li>The newest lesson lists what is not covered yet, and you choose the next concept.</li></ul>
+    </doc-claim>
+    <doc-claim id="self-check" data-group="pages">
+      <p><b>Self-check</b> asks you questions about one <a href="#lesson">lesson</a>.</p>
+      <ul><li>The agent makes it if you said yes at the start, or when you ask for a test.</li><li>The page checks your choices. The agent judges the answers in your own words.</li></ul>
+    </doc-claim>
+  </doc-plan>
+  <p>Source: <a href="{{repo}}/CONCEPT-FORMAT.md">CONCEPT-FORMAT.md</a> and <a href="{{repo}}/MAP-FORMAT.md">MAP-FORMAT.md</a>. Next: <a href="0003-remarks.html">how your remarks change a lesson</a>.</p>
+</main>

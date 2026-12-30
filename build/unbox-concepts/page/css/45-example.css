@@ -1,0 +1,205 @@
+/* ubc: an example (Editorial Specimen). Built on the native warm neutral and terracotta accent palette — no foreign hue. Double top hairline and dot-grid title band distinguish an example from a drawing card without colour; "invented" is a dashed mono stamp; an example value carries an accent dashed outline everywhere, repeated as the key in its drawing header. */
+doc-example {
+  display: block;
+  margin: 0 0 22px;
+  padding: 0 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-top: 3px double color-mix(in srgb, var(--ink) 45%, transparent);
+  border-radius: var(--r);
+  background: var(--card);
+  overflow: clip;
+  break-inside: avoid;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+doc-example > :last-child {
+  margin-bottom: 0;
+}
+.eg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 44px;
+  margin: 0 -14px 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(color-mix(in srgb, var(--ink) 11%, transparent) 1px, transparent 1px) 0 0 / 10px 10px,
+    var(--panel);
+}
+.eg-tag,
+.eg-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--card);
+  font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono);
+  white-space: nowrap;
+}
+.eg-tag {
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent);
+  font-weight: var(--fw-title);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.eg-chip {
+  max-width: 100%;
+  border: 1px dashed color-mix(in srgb, var(--ink-2) 55%, transparent);
+  color: var(--ink-2);
+}
+.eg-chip.real {
+  border-style: solid;
+  border-color: var(--line);
+}
+a.eg-chip.real {
+  border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) 11%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+a.eg-chip.real .nw-i {
+  color: var(--ink-2);
+}
+a.eg-chip.real .nw-view-i.go {
+  width: 11px;
+  height: 11px;
+  color: var(--ink-3);
+}
+a.eg-chip.real:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.eg-chip.real {
+    transition: transform .12s ease;
+  }
+  a.eg-chip.real .nw-view-i.go {
+    transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+  }
+  a.eg-chip.real:active {
+    transform: translateY(1px);
+    box-shadow: 0 0 0 transparent;
+  }
+}
+@media (hover: hover) {
+  a.eg-chip.real:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+    color: var(--ink);
+    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--accent) 28%, transparent), 0 2px 4px var(--shade);
+  }
+  a.eg-chip.real:hover :is(.nw-i, .nw-view-i.go) {
+    color: var(--accent);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.eg-chip.real:hover .nw-view-i.go {
+    transform: translate(1px, -1px);
+  }
+}
+.eg-chip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.eg-tag, .eg-chip) .nw-i {
+  width: 13px;
+  height: 13px;
+}
+.eg-title {
+  flex: 1 1 20ch;
+  min-width: 0;
+  color: var(--ink);
+  font: var(--fw-title) var(--fs-title)/var(--lh-title) var(--sans);
+  overflow-wrap: anywhere;
+}
+span.eg,
+b.eg,
+code.eg,
+.eg-key i {
+  padding: 0 5px;
+  border: 1px dashed var(--accent);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: var(--fw-title);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+svg :is(text, tspan).eg.eg,
+svg .eg.eg text {
+  fill: var(--accent);
+  font-weight: var(--fw-title);
+}
+svg .eg :is(rect, path, ellipse, circle) {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+svg .eg-mark {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.eg-key {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font: var(--fw-strong) var(--fs-small)/var(--lh-title) var(--sans);
+  white-space: nowrap;
+}
+.eg-key i {
+  box-sizing: border-box;
+  width: 22px;
+  height: 14px;
+  padding: 0;
+}
+.mk-label:has(.eg-key) {
+  flex-wrap: wrap;
+}
+.mk-label > .eg-key ~ button {
+  margin-inline-start: 0;
+}
+@media (max-width: 640px) {
+  doc-example {
+    padding: 0 10px 10px;
+  }
+  .eg-head {
+    margin: 0 -10px 10px;
+    padding: 8px 10px;
+  }
+  .eg-title {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .eg-key {
+    margin-inline-start: 0;
+  }
+}
+@media (forced-colors: active) {
+  doc-example,
+  .eg-head,
+  .eg-tag,
+  .eg-chip {
+    border-color: CanvasText;
+  }
+  a.eg-chip.real {
+    border-color: LinkText;
+  }
+  svg .eg-mark {
+    stroke: CanvasText;
+  }
+}

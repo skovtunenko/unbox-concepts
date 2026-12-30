@@ -1,0 +1,12 @@
+.try{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:14px 16px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--card)}
+.try::before{content:"";flex:none;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--ink-3);border-radius:50%}
+.try p{margin:0}
+.try .after{display:none}
+.try.did{border-style:solid;border-color:var(--ink-2)}
+.try.did::before{content:"✓";border-color:var(--ink);background:var(--ink);color:var(--paper);font:var(--fw-title) var(--fs-small)/18px var(--sans);text-align:center}
+.try.did .after{display:block}
+.try.did .todo{display:none}
+.recorded [data-answer]:not([hidden]){margin-top:12px}
+@media not all and (min-width: 1180px) and (min-height: 700px) { .by-small-map { display: none } }
+.try b, .try kbd { white-space: nowrap }
+.example { display: block; color: inherit; text-decoration: none }

@@ -1,0 +1,24 @@
+/* ubc: a link to another site is a box that never breaks at the end of a line, with the host inside when it is the first link to that host in its text; a link inside the course is underlined text */
+.nw-held { white-space: nowrap; } .nw-held > * { white-space: normal; } .nw-held:not(td *) :is(a.nw-ext, code) { max-width: calc(100% - .6em); }
+a.nw-ext { display: inline-block; max-width: 100%; line-height: var(--lh-head); padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 6px; background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
+@media (hover: hover) { a.nw-ext:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--ink)); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 26%, transparent); } }
+a.nw-ext[data-host] { padding-right: 2px; } a.nw-ext[data-host]::after { content: attr(data-host); margin-left: 6px; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); color: var(--ink-2); font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--sans); vertical-align: 1px; }
+.pl-back { font-size: var(--fs-small); color: var(--ink-3); margin: 12px 0 0; }
+doc-ask.changed::after { content: attr(data-ch); }
+doc-ask[test]:not(.checked) > .why, doc-ask[test]:not(.checked) > .reveal { display: none; }
+doc-ask > .why, doc-ask > .reveal { margin: 12px 0 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--sunk); } doc-ask > .why > :last-child, doc-ask > .reveal > :last-child { margin-bottom: 0; }
+doc-ask.right { border-color: var(--green); } doc-ask.wrong { border-color: var(--red); } doc-ask.checked::before { color: var(--ink-3); }
+doc-ask.checked label.ok, doc-ask li.ok { border-color: var(--green); background: var(--green-soft); } doc-ask.checked label.bad, doc-ask li.bad { border-color: var(--red); background: var(--red-soft); }
+doc-ask label.ok::after { content: "✓"; color: var(--green); font-weight: var(--fw-title); } doc-ask label.bad::after { content: "✗"; color: var(--red); font-weight: var(--fw-title); }
+doc-ask label:has(> input:disabled) { cursor: default; }
+doc-ask ol.rank.locked li { cursor: default; } doc-ask ol.rank.locked li button, doc-ask ol.rank.locked li .grip { display: none; }
+doc-ask ol.rank li.bad::after { content: "→ " attr(data-pos); margin-left: auto; font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--mono); color: var(--red); }
+doc-ask ul.match { list-style: none; padding: 0; margin: 0 0 6px; }
+doc-ask ul.match li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 220px); gap: 4px 12px; align-items: center; padding: 8px 11px; margin: 0 0 5px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--paper); }
+@media (max-width: 640px) { doc-ask ul.match li { grid-template-columns: minmax(0, 1fr); } }
+doc-ask ul.match select { margin: 0; } doc-ask ul.match li.bad::after { content: "→ " attr(data-fix); grid-column: 1 / -1; font: var(--fw-strong) var(--fs-small)/var(--lh-small) var(--sans); color: var(--red); }
+.t-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; } .t-verdict { font: var(--fw-strong) var(--fs-small)/var(--lh-solid) var(--sans); color: var(--ink-2); }
+doc-ask.right .t-verdict { color: var(--green); } doc-ask.wrong .t-verdict { color: var(--red); }
+main figure > .fig-frame > svg { max-width: none; }
+:is(doc-flow, doc-seq, doc-machine.clean, figure:has(> .fig-frame)) > :is(.fig-cap, figcaption), .tr-cap { max-width: none; padding-right: max(14px, 100% - 80ch - 14px); }
+@media print { .pl-tools, .t-check { display: none !important; } details > * { display: block !important; } }

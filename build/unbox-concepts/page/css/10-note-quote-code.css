@@ -1,0 +1,182 @@
+/* ── doc-note ─────────────────────────────────────── */
+doc-note { display: block; margin: 0 0 18px; padding: 11px max(14px, 100% - 72ch - 40px) 11px 40px; border-radius: var(--r); background: var(--blue-soft); color: var(--ink); position: relative; }
+doc-note::before { content: "i"; position: absolute; left: 13px; top: 12px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: var(--paper); font: var(--fw-title) var(--fs-micro)/var(--lh-small) var(--mono); text-align: center; }
+doc-note[tone="warn"] { background: var(--amber-soft); } doc-note[tone="warn"]::before { content: "!"; background: var(--amber); }
+doc-note[tone="risk"] { background: var(--red-soft); }  doc-note[tone="risk"]::before { content: "×"; background: var(--red); }
+doc-note[tone="ok"]   { background: var(--green-soft); } doc-note[tone="ok"]::before { content: "✓"; background: var(--green); }
+doc-note[tone="idea"] { background: var(--purple-soft); } doc-note[tone="idea"]::before { content: "✦"; background: var(--purple); }
+doc-note > :last-child { margin-bottom: 0; }
+doc-note > strong:first-child { font-family: var(--sans); font-weight: var(--fw-title); margin-right: 6px; }
+/* ubc: a rule or invariant note — Folio concentric pocket with an inner crisp sheet and an ink section sign. */
+doc-note[tone="rule"] {
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sunk);
+  break-inside: avoid;
+}
+doc-note[tone="rule"]::before { content: none; }
+doc-note[tone="rule"] > .note-sheet {
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: var(--r-sm);
+  background: var(--card);
+}
+doc-note[tone="rule"] > .note-sheet > :last-child { margin-bottom: 0; }
+doc-note[tone="rule"] .note-rule-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--ink);
+  font: var(--fw-title) var(--fs-title)/var(--lh-title) var(--sans);
+}
+doc-note[tone="rule"] .note-rule-head strong {
+  margin: 0;
+  font-weight: inherit;
+}
+doc-note[tone="rule"] .note-rule-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--mono);
+}
+
+/* ubc: doc-aside — Folio editorial footnote / marginalia without breaking the main flow. */
+doc-aside {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--panel) 65%, var(--paper));
+  color: var(--ink-2);
+  font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans);
+  break-inside: avoid;
+}
+doc-aside > .as-mark {
+  color: var(--accent);
+  font: var(--fw-title) var(--fs-small)/var(--lh-small) var(--serif);
+  text-align: center;
+}
+doc-aside > .as-body {
+  min-width: 0;
+  max-width: 72ch;
+}
+doc-aside > .as-body > :last-child { margin-bottom: 0; }
+doc-aside > .as-body p,
+doc-aside > .as-body li {
+  font-size: inherit;
+  line-height: inherit;
+}
+doc-aside .as-title,
+doc-aside > .as-body > strong:first-child {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: var(--fw-title);
+}
+
+/* ubc: doc-contrast — two-column misconception vs reality block; stacks cleanly in narrow spaces. */
+doc-contrast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1px;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--line);
+  overflow: clip;
+  break-inside: avoid;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+doc-contrast > .ct-col {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--card);
+  color: var(--ink);
+}
+doc-contrast > .ct-col.bad { background: color-mix(in srgb, var(--red-soft) 45%, var(--card)); }
+doc-contrast > .ct-col.good { background: color-mix(in srgb, var(--green-soft) 40%, var(--card)); }
+doc-contrast > .ct-col > :last-child { margin-bottom: 0; }
+doc-contrast .ct-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font: var(--fw-title) var(--fs-title)/var(--lh-title) var(--sans);
+}
+doc-contrast > .ct-col.bad .ct-head { color: var(--red); }
+doc-contrast > .ct-col.good .ct-head { color: var(--green); }
+doc-contrast .ct-mark {
+  flex: none;
+  font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--mono);
+}
+doc-contrast .ct-label {
+  font-weight: inherit;
+}
+@media (max-width: 640px) {
+  doc-aside { padding: 10px 12px; }
+  doc-contrast > .ct-col { padding: 10px 12px; }
+}
+@media (forced-colors: active) {
+  doc-note[tone="rule"],
+  doc-note[tone="rule"] > .note-sheet,
+  doc-aside,
+  doc-contrast { border-color: CanvasText; }
+}
+
+/* ── doc-quote (provenance) ───────────────────────── */
+doc-quote { display: block; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; }
+doc-quote .q-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); }
+doc-quote .q-via { font-weight: var(--fw-title); font-size: var(--fs-micro); padding: 2px 6px; border-radius: 4px; background: var(--ink); color: var(--paper); }
+doc-quote[via="prompt"] .q-via { background: var(--accent); } doc-quote[via="slack"] .q-via { background: var(--purple); }
+doc-quote[via="github"] .q-via, doc-quote[via="pr"] .q-via { background: var(--ink); } doc-quote[via="transcript"] .q-via { background: var(--blue); }
+doc-quote[via="doc"] .q-via { background: var(--amber); }
+doc-quote .q-from { color: var(--ink); font-weight: var(--fw-title); min-width: 0; overflow-wrap: anywhere; } doc-quote .q-at { margin-left: auto; color: var(--ink-3); }
+doc-quote .q-head a { color: inherit; }
+doc-quote .q-body { padding: 10px 14px; font-size: var(--fs-small); } doc-quote .q-body > :last-child { margin-bottom: 0; }
+doc-quote[via="prompt"] .q-body, doc-quote[via="transcript"] .q-body { font-family: var(--mono); font-size: var(--fs-code); white-space: pre-wrap; } doc-quote .q-body { overflow-wrap: anywhere; }
+
+/* ── doc-code ─────────────────────────────────────── */
+doc-code { display: block; margin: 0 0 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--code-bg); overflow: hidden; container-type: inline-size; }
+doc-code > script { display: none; }
+.c-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); min-height: 32px; }
+.c-file { min-width: 0; color: var(--ink); font-weight: var(--fw-title); overflow-wrap: anywhere; }
+.c-lines { color: var(--ink-3); } .c-lang { flex: none; margin-left: auto; font-size: var(--fs-micro); color: var(--ink-3); }
+.c-cap { padding: 8px 14px; font-size: var(--fs-small); color: var(--ink-2); border-bottom: 1px solid var(--line-2); background: var(--card); }
+.c-body { overflow-x: auto; color: var(--code-ink); font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); padding: 8px 0; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
+.c-body table { width: auto; min-width: 100%; margin: 0; font-size: inherit; border-collapse: collapse; }
+.c-body td { padding: 0; border: 0; vertical-align: top; white-space: pre; }
+.c-body td.ln { user-select: none; text-align: right; color: var(--ink-3); padding: 0 12px 0 12px; width: 1%; cursor: pointer; position: sticky; left: 0; background: var(--code-bg); }
+@media (hover: hover) { .c-body td.ln:hover { color: var(--accent); } }
+.c-body td.src { padding-right: 16px; } .c-body.wrap td.src { white-space: pre-wrap; word-break: break-word; }
+.c-body tr.hl td { background: var(--amber-soft); } .c-body tr.hl td.ln { color: var(--amber); }
+.c-body tr.add td { background: var(--green-soft); } .c-body tr.add td.ln { color: var(--green); }
+.c-body tr.rem td { background: var(--red-soft); } .c-body tr.rem td.ln { color: var(--red); }
+.c-body tr.hunk td { color: var(--ink-3); background: var(--sunk); padding-top: 2px; padding-bottom: 2px; }
+.c-body tr.pin-row td { white-space: normal; padding: 9px 16px 6px 0; }
+.c-pin, .cl-det { --pin: var(--accent); --pin-line: color-mix(in srgb, var(--pin) 55%, var(--card)); --pin-soft: color-mix(in srgb, var(--pin) 7%, var(--paper)); }
+.c-pin::before, .cl-det::before { content: ""; position: absolute; top: -6px; width: 10px; height: 10px; transform: rotate(45deg); border: solid var(--pin-line); border-width: 1px 0 0 1px; background: var(--pin-soft); left: 14px; }
+.c-pin { font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); background: var(--pin-soft); border: 1px solid var(--pin-line); border-radius: var(--r-sm); padding: 7px 11px; max-width: min(620px, calc(100cqi - 64px)); color: var(--ink); position: sticky; left: 48px; box-sizing: border-box; }
+.c-pin b.t { font-family: var(--mono); font-weight: var(--fw-title); color: var(--accent); margin-right: 6px; }
+.c-pin[data-tone="warn"] { --pin: var(--amber); } .c-pin[data-tone="warn"] b.t { color: var(--amber); }
+.c-pin[data-tone="risk"] { --pin: var(--red); } .c-pin[data-tone="risk"] b.t { color: var(--red); }
+.c-pin[data-tone="ok"] { --pin: var(--green); } .c-pin[data-tone="ok"] b.t { color: var(--green); }
+.c-pin[data-tone="info"] { --pin: var(--blue); } .c-pin[data-tone="info"] b.t { color: var(--blue); }
+doc-code[collapsed] .c-body { display: none; } doc-code[collapsed] .c-head { cursor: pointer; border-bottom: 0; }
+doc-code[collapsed] .c-head::after { content: var(--l-show, "show ▾"); margin-left: 10px; color: var(--accent); }
+doc-code .c-edit { width: 100%; min-height: 180px; border: 0; outline: 0; resize: vertical; background: var(--code-bg); color: var(--code-ink); font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); padding: 8px 14px; display: block; }
+doc-code .c-edited { color: var(--accent); margin-left: 8px; }
+/* tokens */
+.tk-c { color: var(--syn-comment); font-style: italic; } .tk-s { color: var(--syn-string); } .tk-n { color: var(--syn-number); }
+.tk-k { color: var(--syn-keyword); font-weight: var(--fw-medium); } .tk-f { color: var(--syn-function); } .tk-t { color: var(--syn-type); } .tk-p { color: var(--syn-punct); }
+

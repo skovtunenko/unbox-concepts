@@ -1,0 +1,4 @@
+# Tasks live in .mise/tasks/. List them: mise tasks
+[tools]
+node = "24"
+uv = "0.14"
