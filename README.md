@@ -112,8 +112,8 @@ mise run check   # compare the plugin versions and run the tests
 mise run site    # build the website into _site/
 ```
 
-The browser tests need Chrome. Without Chrome they are skipped, or they fail
-when `CI=true` is set.
+The browser tests need Chrome. Without Chrome they are skipped, except in
+CI or with `BROWSER_TESTS=required`.
 
 ## Credits and licenses
 
