@@ -1,0 +1,20 @@
+{
+  "name": "unbox-concepts",
+  "version": "2026.1230.24",
+  "description": "Unpacks a topic concept by concept, from the whole map down into each black box, with visuals, so that you learn it over many sessions.",
+  "author": {
+    "name": "skovtunenko",
+    "url": "https://github.com/skovtunenko"
+  },
+  "homepage": "https://skovtunenko.github.io/unbox-concepts/",
+  "repository": "https://github.com/skovtunenko/unbox-concepts",
+  "license": "MIT AND Apache-2.0",
+  "skills": "./unbox-concepts",
+  "interface": {
+    "displayName": "Unbox Concepts",
+    "shortDescription": "Learn a topic from its map, one part at a time, in drawings.",
+    "developerName": "skovtunenko",
+    "category": "Productivity",
+    "websiteURL": "https://skovtunenko.github.io/unbox-concepts/"
+  }
+}

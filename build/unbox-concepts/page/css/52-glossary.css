@@ -1,0 +1,167 @@
+/* ubc: the glossary. The heading of each group has one look: the name and a strong line that starts its table. The heading shows a small box of the colour of its group and says that it is its colour on the map. The header row stays in view while its table scrolls. A column that only this group has has a faint ground of the tone. A fact that only one concept has stands in its row as a small dl.kv. When the columns do not fit, each row is a card: the name is its title and each other cell is a fact under the title of its column. The window over the page shows the same card. */
+@media (min-width: 901px) {
+  .nw-glossary body {
+    --col: min(900px, 100vw - 132px);
+  }
+}
+.gl-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans);
+  color: var(--ink-2);
+}
+.nw-glossary td a.nw-onmap > svg {
+  color: var(--tone-ink);
+}
+.nw-glossary main h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-bottom: 0;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.nw-glossary .table-wrap {
+  --own-ground: color-mix(in srgb, var(--tone-soft) 55%, var(--paper));
+  overflow: visible;
+  margin-bottom: 28px;
+}
+.nw-glossary .table-wrap > table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.nw-glossary thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  vertical-align: bottom;
+  background: var(--paper);
+  color: var(--ink);
+  text-wrap: balance;
+}
+.nw-glossary thead th[data-own],
+.nw-glossary tbody td[data-own] {
+  background: var(--own-ground);
+}
+.nw-glossary tbody tr {
+  scroll-margin-top: 84px;
+}
+.nw-glossary tbody td:first-child {
+  min-width: 7.5em;
+}
+.nw-glossary td a.nw-onmap {
+  display: flex;
+  width: fit-content;
+  margin-top: 6px;
+}
+.nw-glossary td dl.kv {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
+.nw-glossary td dl.kv :is(dt, dd) {
+  max-width: none;
+  padding: 0;
+  border: 0;
+}
+.nw-glossary td dl.kv dt,
+.nw-cards td[data-label]::before {
+  font-family: var(--sans);
+  font-weight: var(--fw-title);
+  line-height: var(--lh-title);
+  color: var(--ink-2);
+}
+.nw-glossary td dl.kv dd + dt {
+  margin-top: 8px;
+}
+.nw-cards .table-wrap > table,
+.nw-cards .table-wrap tbody,
+.nw-cards .table-wrap tbody tr,
+.nw-cards .table-wrap td {
+  display: block;
+}
+.nw-cards .table-wrap thead {
+  display: none;
+}
+.nw-cards .table-wrap tbody tr {
+  margin-top: 12px;
+  padding: 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  scroll-margin-top: 12px;
+  break-inside: avoid;
+}
+.nw-cards .table-wrap td {
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+}
+.nw-cards .table-wrap td + td,
+.nw-cards .table-wrap td dl.kv {
+  border-top: 1px solid var(--line-2);
+}
+.nw-cards .table-wrap td:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 12px 0;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-title);
+}
+.nw-cards .table-wrap td a.nw-onmap {
+  margin-top: 0;
+}
+.nw-cards td[data-label]::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: 2px;
+}
+.nw-cards .table-wrap td dl.kv {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.nw-cards .table-wrap td dl.kv dt {
+  margin-bottom: 2px;
+}
+.nw-cards .table-wrap td dl.kv dd + dt {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+.nw-cards .table-wrap td[data-own] {
+  position: relative;
+  margin: 0 -8px 8px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.nw-cards .table-wrap td[data-own] + td[data-own] {
+  margin-top: -4px;
+}
+@media (pointer: coarse) {
+  .nw-glossary a.nw-onmap {
+    position: relative;
+  }
+  .nw-glossary a.nw-onmap::after {
+    content: "";
+    position: absolute;
+    inset: -11px -4px;
+  }
+}
+@media (forced-colors: active) {
+  .nw-glossary main h2 {
+    border-bottom-color: CanvasText;
+  }
+}

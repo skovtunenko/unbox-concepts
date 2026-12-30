@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-check: image and container</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Self-check: image and container</h1>
+  <p class="dek">Six questions. Answer, press "Check", and copy the response to the agent at the end.</p>
+</header>
+<main>
+<doc-ask test id="q-what">
+  <p>What do you get when you run an image?</p>
+  <label><input type="radio" name="q-what" value="a"> A new layer in the image</label>
+  <label><input type="radio" name="q-what" value="b"> A copy of the image on the disk</label>
+  <label><input type="radio" name="q-what" value="c" data-ok> A process with a write layer</label>
+  <label><input type="radio" name="q-what" value="d"> A record in the image registry</label>
+  <div class="why">The run gives a <a href="0001-image-and-container.html#container">container</a>: a process and its write layer. The image does not change.</div>
+</doc-ask>
+
+<doc-ask test id="q-layer">
+  <p>What is true about a layer? Mark all that is true.</p>
+  <label><input type="checkbox" name="q-layer" value="a" data-ok> One layer is a part of several images</label>
+  <label><input type="checkbox" name="q-layer" value="b"> The container writes into a layer of the image</label>
+  <label><input type="checkbox" name="q-layer" value="c" data-ok> The name of a layer is the hash of its content</label>
+  <label><input type="checkbox" name="q-layer" value="d"> The removal of a file makes the old layer smaller</label>
+  <div class="why">A <a href="0001-image-and-container.html#layer">layer</a> is read-only and shared. A removed file stays in the earlier layer.</div>
+</doc-ask>
+
+<doc-ask test id="q-order">
+  <p>Put in order the way from the code to a running service on another machine.</p>
+  <ol class="rank" data-name="q-order">
+    <li data-pos="3">docker push</li>
+    <li data-pos="1">Write the Dockerfile</li>
+    <li data-pos="5">docker run</li>
+    <li data-pos="2">docker build</li>
+    <li data-pos="4">docker pull</li>
+  </ol>
+  <div class="why">The build gives an image, the <a href="0001-image-and-container.html#registry">registry</a> moves it, and the run gives a container.</div>
+</doc-ask>
+
+<doc-ask test id="q-phys">
+  <p>What is each concept physically?</p>
+  <ul class="match" data-options="Text file|Linux process|Folder or tar archive|HTTP server">
+    <li data-ok="Linux process">Container</li>
+    <li data-ok="HTTP server">Registry</li>
+    <li data-ok="Text file">Dockerfile</li>
+    <li data-ok="Folder or tar archive">Layer</li>
+  </ul>
+  <div class="why">The <a href="../reference/glossary.html">glossary</a> has the physical form of each concept.</div>
+</doc-ask>
+
+<doc-ask test id="q-predict">
+  <p>You changed one line in main.go and started the build. Which steps of the Dockerfile from the lesson run again, and why?</p>
+  <textarea name="q-predict" placeholder="Your prediction…"></textarea>
+  <div class="reveal"><code>COPY . .</code> and <code>RUN go build</code> run again. The step <code>RUN go mod download</code> comes from the cache, because go.mod and go.sum did not change. See <a href="0001-image-and-container.html#dockerfile">Dockerfile</a>.</div>
+</doc-ask>
+
+<doc-ask test id="q-own">
+  <p>Explain in your own words how a container differs from a virtual machine.</p>
+  <textarea name="q-own" placeholder="Two or three sentences…"></textarea>
+</doc-ask>
+</main>
+</body>
+</html>

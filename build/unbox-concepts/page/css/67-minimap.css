@@ -1,0 +1,29 @@
+/* ubc: the small map of the course at the bottom of the menu, and the map page inside its frame (?peek=mini): only the drawing, with the lit boxes bright and the rest dim. */
+.nw-mini { display: none; }
+@media (min-width: 1180px) and (min-height: 700px) {
+  .nw-toc.rail .nw-mini { position: relative; display: block; flex: none; margin-top: auto; padding-top: 33px; }
+  .nw-toc.rail .nw-mini::before { content: ""; position: absolute; top: 16px; left: 0; right: 0; border-top: 1px solid var(--line); }
+}
+.nw-mini-away { position: absolute !important; left: 0; width: 100%; visibility: hidden; pointer-events: none; }
+.nw-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.nw-toc .nw-mini-fold { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.nw-mini-fold::after { content: ""; box-sizing: border-box; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(1px) rotate(225deg); } .nw-mini-fold[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); }
+.nw-mini-open { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) 12%, transparent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nw-mini-fold:focus-visible, .nw-mini-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .nw-mini-open { transition: transform .12s ease; } .nw-mini-open:active { transform: translateY(1px); box-shadow: 0 0 0 transparent; } }
+@media (hover: hover) { .nw-mini-fold:hover { color: var(--ink); } .nw-mini-open:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--ink)); color: var(--accent); box-shadow: 0 1.5px 0 color-mix(in srgb, var(--accent) 28%, transparent); } }
+.nw-mini-name { min-height: calc(var(--lh-title) * 1em); margin: 2px 0 8px; padding: 0 10px; overflow: hidden; font: var(--fw-title) var(--fs-small)/var(--lh-title) var(--sans); color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+.nw-mini-view { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+.nw-mini-frame { display: block; width: 100%; height: auto; max-height: min(240px, 25vh, var(--room, 240px)); aspect-ratio: 4 / 3; border: 0; }
+.nw-mini-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nw-found, tr.nw-found > td { animation: pl-flash 1.2s; }
+@media (prefers-reduced-motion: reduce) { .nw-found, tr.nw-found > td { animation: none; background: var(--accent-soft); } }
+
+html.nw-mini-page, .nw-mini-page body { height: 100%; margin: 0; overflow: hidden; background: var(--card); cursor: pointer; }
+.nw-mini-page body > main { position: relative; box-sizing: border-box; height: 100%; padding: 6px; }
+.nw-mini-page .nw-mini-off, .nw-mini-page svg.nw-mini-map text { display: none !important; }
+.nw-mini-page .nw-mini-wrap { all: unset !important; display: block !important; width: 100% !important; height: 100% !important; }
+.nw-mini-page svg.nw-mini-map { display: block !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: 100% !important; margin: 0 !important; } .nw-mini-page svg.nw-mini-map * { vector-effect: non-scaling-stroke; marker: none !important; }
+.nw-mini-page .nw-keep > :not(.nw-keep, .nw-on) { opacity: .3; }
+.nw-mini-ring { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 5px; pointer-events: none; }
+@media (forced-colors: active) { .nw-mini-ring { border-color: Highlight; } }

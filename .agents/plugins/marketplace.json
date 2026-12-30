@@ -1,0 +1,20 @@
+{
+  "name": "unbox-concepts",
+  "interface": {
+    "displayName": "Unbox Concepts"
+  },
+  "plugins": [
+    {
+      "name": "unbox-concepts",
+      "source": {
+        "source": "local",
+        "path": "./skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

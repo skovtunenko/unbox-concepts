@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-check 01 · Pod</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Self-check 01 · Pod</h1>
+  <p class="dek">Seven questions about <a href="0001-pod.html">Pod</a>. Answer from memory. Then copy your response into the chat.</p>
+</header>
+<main>
+<doc-ask test id="q-db">
+  <p>The database is down for five minutes. Each replica checks it with its <code>livenessProbe</code>. What will the kubelet do under the default restart policy?</p>
+  <label><input type="radio" name="q-db" value="a"> Stop directing Service traffic to this Pod without restarting it</label>
+  <label><input type="radio" name="q-db" value="b"> Replace the Pod</label>
+  <label><input type="radio" name="q-db" value="c" data-ok> Restart the container inside the Pod</label>
+  <label><input type="radio" name="q-db" value="d"> Wait indefinitely for the database</label>
+  <div class="why">A failed <a href="0001-pod.html#probes">livenessProbe</a> can restart the process without fixing the database. If the service needs the database to serve requests, use a <code>readinessProbe</code>. Its failure stops ordinary new Service traffic.</div>
+</doc-ask>
+
+<doc-ask test id="q-who">
+  <p>Which program acts on each field?</p>
+  <ul class="match" data-options="kubelet|Linux kernel|kube-scheduler|container runtime"><li data-ok="kube-scheduler"><code>resources.requests</code></li><li data-ok="container runtime"><code>image</code></li><li data-ok="Linux kernel"><code>resources.limits</code></li><li data-ok="kubelet"><code>readinessProbe</code></li></ul>
+  <div class="why"><ul><li>The <a href="0001-pod.html#resources">requests</a> guide placement by kube-scheduler. The Linux kernel enforces limits.</li><li><a href="0001-pod.html#container">Container runtime</a> uses the image to create the container.</li><li><a href="0001-pod.html#probes">Probes</a> run through the kubelet.</li></ul></div>
+</doc-ask>
+
+<doc-ask test id="q-two">
+  <p>Two containers in a Pod mount the same volume. Which statements are true?</p>
+  <label><input type="checkbox" name="q-two" value="a" data-ok> They can use localhost to communicate</label>
+  <label><input type="checkbox" name="q-two" value="b"> Each gets a separate IP address</label>
+  <label><input type="checkbox" name="q-two" value="c"> Both can bind the same TCP address and port 8080 with ordinary listeners</label>
+  <label><input type="checkbox" name="q-two" value="d" data-ok> Both can read files in the volume</label>
+  <div class="why">The containers in a Pod share <a href="0001-pod.html#shared">the IP address, ports and mounted volume</a>. They can use localhost, but the second listener cannot take the same socket.</div>
+</doc-ask>
+
+<doc-ask test id="q-order">
+  <p>A process crashes for the second time in a row with <code>restartPolicy: Always</code>. Put the events in order.</p>
+  <ol class="rank" data-name="q-order"><li data-pos="3">The container waits in the Waiting state</li><li data-pos="1">The process exits with an error</li><li data-pos="4">A new process starts in the same Pod</li><li data-pos="2">The container enters the Terminated state</li></ol>
+  <div class="why">After a repeated crash, the container goes from Terminated to Waiting. See the <a href="0001-pod.html#crash-loop">restart timeline</a>. The Pod <a href="0001-pod.html#restart">stays the same</a>.</div>
+</doc-ask>
+
+<doc-ask test id="q-units">
+  <p>A manifest specifies <code>limits: { cpu: 500m, memory: 400m }</code>. Which value needs a correction and why?</p>
+  <textarea name="q-units"></textarea>
+</doc-ask>
+
+<doc-ask test id="q-ip">
+  <p>Another application stores the IP address of a single Pod. Explain why this can break.</p>
+  <textarea name="q-ip"></textarea>
+</doc-ask>
+
+<doc-ask test id="q-pending">
+  <p>Why can a Pod wait on an idle Node? Which manifest field matters?</p><p><code>Pending</code> with <code>FailedScheduling: insufficient cpu</code>.</p>
+  <textarea name="q-pending"></textarea>
+</doc-ask>
+</main>
+</body>
+</html>

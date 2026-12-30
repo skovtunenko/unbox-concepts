@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Pod</title>
+<link rel="stylesheet" href="../assets/page.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>How a Pod runs your container</h1>
+  <p class="dek">Which fields influence where a container runs, when it gets traffic and when it restarts?</p>
+</header>
+<main>
+  <div class="tldr"><p>A Pod groups one or more containers on one machine. Its API record describes them. The kubelet asks the runtime to start their processes on that machine.</p></div>
+  <p>On the <a href="../reference/concepts.html#pod">map</a> the Pod connects the application objects.</p>
+  <figure class="draw mid">
+<p class="mk-label">Which programs act on the fields of a Pod manifest?</p>
+<svg viewBox="0 0 720 420" role="img" aria-label="Pod manifest fields on the left and the programs that act on them on the right"><defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="app" data-comment="Pod manifest fields"><rect class="fr" x="10" y="10" width="296" height="400" rx="12"/><text class="h" x="24" y="32">Pod manifest fields</text></g>
+<g data-comment="Cluster programs"><rect class="fr" x="526" y="10" width="184" height="400" rx="12"/><text class="h" x="540" y="32">Cluster programs</text></g>
+<a class="bx" data-group="app" href="#container" data-comment="containers"><rect x="24" y="44" width="268" height="256" rx="9"/><text class="m" x="36" y="65">containers</text><text class="n" x="280" y="65" text-anchor="end">one or more</text></a>
+<a class="bx" data-group="app" href="#container" data-comment="image"><rect x="36" y="78" width="244" height="36" rx="6"/><text class="m" x="46" y="100">image</text></a>
+<a class="bx" data-group="app" href="#resources" data-comment="resources.requests"><rect x="36" y="122" width="244" height="36" rx="6"/><text class="m" x="46" y="144">resources.requests</text></a>
+<a class="bx" data-group="app" href="#resources" data-comment="resources.limits"><rect x="36" y="166" width="244" height="36" rx="6"/><text class="m" x="46" y="188">resources.limits</text></a>
+<a class="bx" data-group="app" href="#probes" data-comment="readinessProbe"><rect x="36" y="210" width="244" height="36" rx="6"/><text class="m" x="46" y="232">readinessProbe</text></a>
+<a class="bx" data-group="app" href="#probes" data-comment="livenessProbe"><rect x="36" y="254" width="244" height="36" rx="6"/><text class="m" x="46" y="276">livenessProbe</text></a>
+<a class="bx" data-group="app" href="#shared" data-comment="volumes"><rect x="36" y="314" width="244" height="36" rx="6"/><text class="m" x="46" y="336">volumes</text></a>
+<a class="bx" data-group="app" href="#restart" data-comment="restartPolicy"><rect x="36" y="358" width="244" height="36" rx="6"/><text class="m" x="46" y="380">restartPolicy</text></a>
+<a class="bx" data-group="node" href="../reference/glossary.html#container-runtime" data-comment="container runtime"><rect x="540" y="78" width="156" height="36" rx="7"/><text class="h" x="618" y="94" text-anchor="middle">container runtime</text><text class="s" x="618" y="108" text-anchor="middle">on each Node</text></a>
+<a class="bx" data-group="control" href="../reference/glossary.html#kube-scheduler" data-comment="kube-scheduler"><rect x="540" y="122" width="156" height="36" rx="7"/><text class="h" x="618" y="138" text-anchor="middle">kube-scheduler</text><text class="s" x="618" y="152" text-anchor="middle">in the control plane</text></a>
+<g class="bx" data-group="node" data-comment="Linux kernel"><rect x="540" y="166" width="156" height="36" rx="7"/><text class="h" x="618" y="182" text-anchor="middle">Linux kernel</text><text class="s" x="618" y="196" text-anchor="middle">on each Node</text></g>
+<a class="bx" data-group="node" href="../reference/glossary.html#kubelet" data-comment="kubelet"><rect x="540" y="210" width="156" height="184" rx="7"/><text class="h" x="618" y="300" text-anchor="middle">kubelet</text><text class="s" x="618" y="314" text-anchor="middle">one per Node</text></a>
+<path class="ln" d="M538 96 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="90" text-anchor="middle">pulls the image</text>
+<path class="ln" d="M538 140 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="134" text-anchor="middle">checks Node capacity</text>
+<path class="ln" d="M538 184 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="178" text-anchor="middle">enforces CPU and RAM limits</text>
+<path class="ln" d="M538 228 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="222" text-anchor="middle">tests readiness for traffic</text>
+<path class="ln" d="M538 272 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="266" text-anchor="middle">checks for a hang</text>
+<path class="ln" d="M538 332 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="326" text-anchor="middle">sets up volumes</text>
+<path class="ln" d="M538 376 H284" marker-end="url(#a2)"/>
+<text class="v" x="416" y="370" text-anchor="middle">applies restart policy</text>
+<g data-comment="Counts at line ends"><text class="v n" x="311" y="153" text-anchor="start">0..1</text><text class="v n" x="521" y="153" text-anchor="end">1</text>
+<text class="v n" x="311" y="197" text-anchor="start">0..1</text><text class="v n" x="521" y="197" text-anchor="end">1</text>
+<text class="v n" x="311" y="241" text-anchor="start">0..1</text><text class="v n" x="521" y="241" text-anchor="end">1</text>
+<text class="v n" x="311" y="285" text-anchor="start">0..1</text><text class="v n" x="521" y="285" text-anchor="end">1</text>
+<text class="v n" x="311" y="345" text-anchor="start">N</text><text class="v n" x="521" y="345" text-anchor="end">1</text>
+<text class="v n" x="311" y="389" text-anchor="start">0..1</text><text class="v n" x="521" y="389" text-anchor="end">1</text></g>
+</svg>
+  <figcaption>Fields are on the left. Programs that act on them are on the right. Counts assume one container. <b>0..1</b> marks an optional field. See how the Pod runs in <a href="#shared">Shared network and volumes</a>. Select a field.</figcaption>
+  </figure>
+
+  <h2 id="parts">Five parts of a Pod</h2>
+  <doc-plan>
+    <doc-claim id="container" data-group="app">
+      <p><b>Container</b> settings in <code>containers</code> describe how to run an image.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>A process on a <a href="../reference/glossary.html#node">Node</a> with an isolated filesystem. The <a href="../reference/glossary.html#container-runtime">container runtime</a> starts it for the <a href="../reference/glossary.html#kubelet">kubelet</a>.</dd></dl>
+      <table>
+        <thead><tr><th>docker run</th><th>Container field in a manifest</th></tr></thead>
+        <tbody>
+          <tr><td>image name</td><td><code>image</code></td></tr>
+          <tr><td><code>-e LOG_LEVEL=info</code></td><td><code>env</code></td></tr>
+          <tr><td><code>--entrypoint</code></td><td><code>command</code></td></tr>
+          <tr><td>arguments after the image name</td><td><code>args</code></td></tr>
+          <tr><td><code>--memory</code>, <code>--cpus</code></td><td><code>resources.limits</code></td></tr>
+          <tr><td><code>--restart</code>, default <code>no</code></td><td><code>restartPolicy</code> for the whole Pod, default <code>Always</code></td></tr>
+          <tr><td><code>-p 8080:8080</code></td><td>For network access, use a <a href="0002-service.html">Service</a></td></tr>
+        </tbody>
+      </table>
+      <doc-note tone="warn"><strong>Port visibility</strong> <code>containerPort</code> does not publish a host port like <code>-p</code>. A listener on <code>0.0.0.0</code> can use the Pod IP without this field.</doc-note>
+      <doc-claim id="image-pull">
+        <p><b>Image pulling</b> depends on <code>imagePullPolicy</code> and the image tag.</p>
+        <ul>
+          <li>With <code>:latest</code> or no tag, the default is to resolve the image through the <a href="../reference/glossary.html#registry">registry</a> each time the container starts (<code>Always</code>).</li>
+          <li>For other tags the default is to pull only if the Node lacks the image (<code>IfNotPresent</code>).</li>
+          <li>If you reuse a tag, a Node can run the old build from its cache. A new tag for each build avoids this ambiguity.</li>
+        </ul>
+        <p>Source <a href="https://kubernetes.io/docs/concepts/containers/images/#updating-images">Images, Updating images</a>.</p>
+      </doc-claim>
+      <p>Sources <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods</a>, <a href="https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/">Command and Arguments</a>, <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker container run</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="shared" data-group="app">
+      <p><b>Shared network and volumes</b> let containers share an IP and files.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>The network is a Linux network namespace. An <code>emptyDir</code> volume starts empty and normally uses storage on the Node.</dd></dl>
+      <figure class="draw mid">
+<p class="mk-label">How containers in a running Pod communicate and share files</p>
+<svg viewBox="0 0 690 250" role="img" aria-label="Two containers share localhost and a volume. A different Pod uses the Pod IP."><defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="app" data-comment="Running Pod"><rect class="fr" x="10" y="10" width="460" height="230" rx="12"/><text class="h" x="24" y="32">Pod on one Node <tspan class="n">one IP address, one or more containers</tspan></text></g>
+<g class="bx" data-group="app" data-comment="First container"><rect x="24" y="54" width="164" height="50" rx="7"/><text class="h" x="106" y="76" text-anchor="middle"><tspan>Log writer</tspan></text><text class="s eg" x="106" y="92" text-anchor="middle">app</text></g>
+<g class="bx" data-group="app" data-comment="Second container"><rect x="292" y="54" width="164" height="50" rx="7"/><text class="h" x="374" y="76" text-anchor="middle">Log reader</text><text class="s eg" x="374" y="92" text-anchor="middle">log-aggregator</text></g>
+<g class="bx" data-group="app" data-comment="Shared volume"><rect x="64" y="176" width="352" height="50" rx="7"/><text class="h" x="240" y="198" text-anchor="middle">Shared volume</text><text class="s" x="240" y="214" text-anchor="middle">files on the Node by default</text></g>
+<g class="bx" data-comment="Another Pod"><rect x="562" y="54" width="118" height="50" rx="7"/><text class="h" x="621" y="76" text-anchor="middle">Another Pod</text><text class="s" x="621" y="92" text-anchor="middle">its own IP</text></g>
+<path class="ln" d="M190 79 H290"/>
+<text class="v" x="240" y="72" text-anchor="middle">localhost</text>
+<path class="ln" d="M106 106 V174" marker-end="url(#a3)"/>
+<text class="v" x="114" y="144">writes</text>
+<path class="ln" d="M374 106 V174" marker-end="url(#a3)"/>
+<text class="v" x="366" y="144" text-anchor="end">reads</text>
+<path class="ln" d="M560 79 H458" marker-end="url(#a3)"/>
+<text class="v" x="516" y="72" text-anchor="middle">via Pod IP</text><text class="v n" x="555" y="93" text-anchor="end">N</text><text class="v n" x="476" y="93" text-anchor="start">1</text></svg>
+<figcaption>The collector reads the file the app writes. Other Pods use the Pod IP. Container names come from the <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#example-1">documentation example</a>.</figcaption></figure>
+      <p>The app only logs to a local file. Its collector forwards each line to a server. They share one <code>emptyDir</code>. In another Pod, the same path on a separate <code>emptyDir</code> would be empty.</p>
+      <ul>
+        <li>Containers in the same Pod can connect to each other on localhost.</li>
+        <li>A dual-stack Pod can have IPv4 and IPv6 addresses.</li>
+        <li>Two ordinary listeners cannot share an address, protocol and port.</li>
+        <li>Each additional Pod gets its own address.</li>
+        <li>Clients reach changing Pods through a <a href="0002-service.html#cluster-ip">Service</a>.</li>
+        <li>Files in the writable layer disappear on <a href="#restart">container restart</a>. <code>emptyDir</code> survives until Pod deletion. For longer storage see <a href="../reference/glossary.html#pvc">PersistentVolumeClaim</a>.</li>
+      </ul>
+      <doc-example label="One Pod with an IPv4 address and an IPv6 address">
+        <doc-mock frame="terminal" title="Addresses for pod01" w="560"><template><span class="dim">$</span> kubectl get pods pod01 -o go-template --template=<span class="g">'{{range .status.podIPs}}{{printf "%s\n" .ip}}{{end}}'</span>
+<b>10.244.1.4</b>     <span class="dim"># IPv4</span>
+<b>2001:db8::4</b>    <span class="dim"># IPv6</span></template></doc-mock>
+        <p>Source <a href="https://kubernetes.io/docs/tasks/network/validate-dual-stack/#validate-pod-addressing">Validate Pod addressing</a>.</p>
+      </doc-example>
+      <p>Sources <a href="https://kubernetes.io/docs/concepts/workloads/pods/#pod-networking">Pod networking</a>, <a href="https://kubernetes.io/docs/concepts/storage/volumes/">Volumes</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="resources" data-group="app">
+      <p><b>Requests and limits</b> govern placement and resource use.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>Numbers in the manifest. On a Linux Node the limits become cgroup settings, as with <code>docker run --memory</code>.</dd></dl>
+      <figure class="draw mid"><p class="mk-label">What happens as a container uses more memory?</p><svg viewBox="0 0 640 170" role="img" aria-label="Memory use below the request, between request and limit, and above the limit">
+        <g data-group="app" data-comment="up to request"><rect x="20" y="60" width="200" height="40"/><text x="120" y="85" text-anchor="middle">counted at placement</text></g>
+        <g data-comment="request to limit"><rect x="220" y="60" width="220" height="40" style="fill:var(--card);stroke:var(--ink-3)"/><text x="330" y="85" text-anchor="middle">if memory is available</text></g>
+        <g data-comment="over limit"><rect x="440" y="60" width="180" height="40" style="fill:var(--red-soft);stroke:var(--red)"/><text x="530" y="85" text-anchor="middle">kernel can kill process</text></g>
+        <path class="ln" d="M220 44 V112 M440 44 V112"/>
+        <text class="m" x="220" y="34" text-anchor="middle">requests: <tspan class="eg">64Mi</tspan></text><text class="m" x="440" y="34" text-anchor="middle">limits: <tspan class="eg">128Mi</tspan></text>
+        <text class="s" x="220" y="130" text-anchor="middle">kube-scheduler uses this</text><text class="s" x="220" y="145" text-anchor="middle">to select a Node</text>
+        <text class="s" x="440" y="130" text-anchor="middle">Linux kernel</text><text class="s" x="440" y="145" text-anchor="middle">enforces this limit</text>
+      </svg><figcaption>Usage rises from left to right. Between <code>requests</code> and <code>limits</code> memory depends on availability. Values come from the <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#example-1">documentation example</a>.</figcaption></figure>
+      <ul>
+        <li><a href="../reference/glossary.html#kube-scheduler">kube-scheduler</a> adds up <code>requests</code> to assess capacity. Even idle Nodes can be fully allocated. Then the Pod stays <code>Pending</code> with a <code>FailedScheduling</code> event.</li>
+        <li>Above the <code>limits</code> for CPU, the kernel throttles execution. <code>100m</code> means one tenth of a CPU.</li>
+        <li>Above the <code>limits</code> for memory, the kernel can kill the process. Look for <code>OOMKilled</code>.</li>
+      </ul>
+      <doc-note tone="warn"><strong>Common mistake</strong> <code>memory: 400m</code> means 0.4 bytes. The suffix <code>m</code> means one thousandth. For 400 mebibytes use <code>400Mi</code>.</doc-note>
+      <doc-claim id="go-cpu">
+        <p><b>Go and CPU limits</b> interact. With Go 1.25 defaults on Linux the runtime considers <code>limits.cpu</code>.</p>
+        <ul>
+          <li>On Linux, <code>GOMAXPROCS</code> normally takes the cgroup CPU quota into account unless you override it.</li>
+          <li>Older defaults used the number of logical CPUs available at startup. This could let too many goroutines run in parallel for the quota.</li>
+          <li><code>requests.cpu</code> does not determine this setting.</li>
+        </ul>
+        <p>Source <a href="https://go.dev/doc/go1.25#container-aware-gomaxprocs">Go 1.25 Release Notes</a>.</p>
+      </doc-claim>
+      <p>Source <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource Management for Pods and Containers</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="probes" data-group="app">
+      <p><b>Readiness and liveness probes</b> let the kubelet check a container.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>For HTTP probes, the <a href="../reference/glossary.html#kubelet">kubelet</a> sends a GET request to the Pod IP. Codes 200 through 399 show success.</dd></dl>
+      <div class="cols">
+        <div class="card"><h4>readinessProbe</h4><ul><li>Can this process serve a request?</li><li>Failure normally stops new traffic from the <a href="0002-service.html#endpoint-slice">Service</a>. The process keeps running.</li><li>Include only dependencies essential for serving requests.</li></ul></div>
+        <div class="card"><h4>livenessProbe</h4><ul><li>Is this process stuck?</li><li>On repeated failure the kubelet <a href="#restart">restarts the container</a>.</li><li>Check the process itself.</li></ul></div>
+      </div>
+      <ul>
+        <li>Defaults are a 10-second interval, a one-second timeout and three consecutive failures.</li>
+        <li>Without readiness checks, traffic can arrive too early.</li>
+      </ul>
+      <doc-note tone="warn"><strong>Common mistake</strong> Keep a shared database out of the <code>livenessProbe</code>. An outage could restart every copy of your service without fixing the database.</doc-note>
+      <doc-claim id="startup-probe">
+        <p><b>startupProbe</b> gives a slow process time to start.</p>
+        <ul>
+          <li>Until it succeeds, the other two probes wait.</li>
+          <li>After success it stops for that container instance.</li>
+          <li>If it reaches its failure threshold, the kubelet stops the container and applies <code>restartPolicy</code>.</li>
+        </ul>
+      </doc-claim>
+      <p>Source <a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/">Liveness, Readiness, and Startup Probes</a>.</p>
+    </doc-claim>
+
+    <doc-claim id="restart" data-group="app">
+      <p><b>Restart and replacement</b> differ in what survives.</p>
+      <dl class="kv"><dt>Physical form</dt><dd>A restart creates a new process. A replacement creates a new Pod record in <a href="../reference/glossary.html#etcd">etcd</a> and starts new processes.</dd></dl>
+      <table>
+        <thead><tr><th></th><th>Container restart</th><th>Pod replacement</th></tr></thead>
+        <tbody>
+          <tr><td>Trigger</td><td>Process exits or repeatedly fails the <a href="#probes">livenessProbe</a></td><td>Node failure, Pod deletion or eviction</td></tr>
+          <tr><td>Who acts</td><td><a href="../reference/glossary.html#kubelet">kubelet</a> applies <code>restartPolicy</code></td><td>A controller such as the ReplicaSet that belongs to a <a href="../reference/glossary.html#deployment">Deployment</a></td></tr>
+          <tr><td>What stays</td><td>Same Pod, IP and volumes</td><td>New Pod with a new <code>uid</code>, its own IP and possibly a different Node</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>A Pod never moves between Nodes.</li>
+        <li>A Deployment maintains replicas. Nothing replaces a standalone Pod automatically.</li>
+      </ul>
+      <doc-claim id="crash-loop">
+        <p><b>Repeated crashes</b> make the kubelet wait longer between attempts.</p>
+        <doc-machine name="ctr" label="Container states over time" caption="Select a state. With restartPolicy set to Always, the first crash triggers an immediate restart. Repeated crashes introduce a delay.">
+<script type="text/plain">
+machine ctr initial Waiting
+state Waiting     # Pulling the image or waiting to retry.
+state Running     # The process is running.
+state Terminated  # The process has exited.
+| . | . | . |
+| Waiting | . | Running |
+| . | Terminated | . |
+Waiting -start-> Running : start
+Running -exit-> Terminated : crash
+Terminated -restart-> Running : retry
+Terminated -backoff-> Waiting : delay
+</script>
+        </doc-machine>
+        <ul>
+          <li>The default delays double from 10 to 20 to 40 seconds, up to 5 minutes.</li>
+          <li>Common causes include a bug, a missing setting, too little memory or a probe that fails too soon.</li>
+          <li>Start with <code>kubectl logs &lt;pod-name&gt;</code>, then use <code>kubectl describe pod &lt;pod-name&gt;</code>.</li>
+        </ul>
+      </doc-claim>
+      <doc-claim id="sigterm">
+        <p><b>Pod shutdown</b> normally gives a service 30 seconds to finish its work.</p>
+        <ul>
+          <li>The main process usually receives SIGTERM. After the grace period the runtime kills any remaining processes.</li>
+          <li>In Go, handle SIGTERM and call <code>http.Server.Shutdown</code> to finish requests in progress.</li>
+          <li>Adjust the grace period with <code>terminationGracePeriodSeconds</code>.</li>
+        </ul>
+        <p>Source <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/">Termination of Pods</a>, <a href="https://pkg.go.dev/net/http#Server.Shutdown">net/http, Server.Shutdown</a>.</p>
+      </doc-claim>
+      <p>Source <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod Lifecycle</a>.</p>
+    </doc-claim>
+  </doc-plan>
+
+  <h2 id="manifest">Read the whole manifest</h2>
+  <doc-example label="Pod for the Go service orders" invented>
+  <doc-code title="orders-pod.yaml" lang="yaml">
+<script type="text/plain">
+apiVersion: v1
+kind: Pod
+metadata:
+  name: orders
+  labels:
+    app: orders
+spec:
+  containers:
+  - name: orders
+    image: registry.example.com/orders:1.4.0
+    ports:
+    - containerPort: 8080
+    env:
+    - name: LOG_LEVEL
+      value: info
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { memory: 256Mi }
+    readinessProbe:
+      httpGet: { path: /ready, port: 8080 }
+    livenessProbe:
+      httpGet: { path: /live, port: 8080 }
+  restartPolicy: Always
+</script>
+    <doc-pin line="2" tone="info" title="Object kind">Determines which fields belong in spec.</doc-pin>
+    <doc-pin line="6" tone="info" title="Label">A Service can select this Pod by its label.</doc-pin>
+    <doc-pin line="12" tone="warn" title="Port declaration">This does not publish a host port.</doc-pin>
+    <doc-pin line="17" tone="info" title="Placement">The scheduler uses these numbers to select a Node.</doc-pin>
+    <doc-pin line="18" tone="info" title="Limit">There is no CPU limit here to throttle this container.</doc-pin>
+    <doc-pin line="20" tone="ok" title="Traffic">Failure stops ordinary new Service traffic.</doc-pin>
+    <doc-pin line="22" tone="warn" title="Restart">Repeated failure triggers a restart.</doc-pin>
+  </doc-code>
+  </doc-example>
+  <p>In a Deployment, <code>spec.template</code> contains the Pod labels and Pod spec.</p>
+
+  <h2 id="more">Next</h2>
+  <ul>
+    <li><a href="0001-pod-check.html">Self-check 01</a>, about five minutes.</li>
+    <li>Next lesson <a href="0002-service.html">Service</a>. It shows how a request finds this Pod.</li>
+    <li>Primary source <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods in the Kubernetes documentation</a>, under “What is a Pod?”.</li>
+    <li>Ask in chat or comment on a line.</li>
+  </ul>
+</main>
+</body>
+</html>

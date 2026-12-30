@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image and Container</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Image and Container</h1>
+  <p class="dek">The four concepts that Docker stands on.</p>
+  <p><a href="../reference/concepts.html#image">Image on the map</a></p>
+</header>
+<main>
+<div class="tldr"><p>A Dockerfile makes an image. An image starts containers. A registry stores images.</p></div>
+<doc-flow label="Docker: from a text file to a process" caption="Tap a box to go to the concept.">
+<script type="text/plain">
+df  = Dockerfile / text file [note @build #dockerfile]
+img = Image / layers and settings [@build #image]
+ctr = Container / process [@run #container]
+reg = Registry / image server [db @ship #registry]
+| df | img | ctr |
+| .  | .   | reg |
+df -> img : docker build
+img -> ctr : docker run
+img -> reg : docker push
+reg -> img : docker pull
+</script>
+</doc-flow>
+<doc-plan>
+<doc-claim id="dockerfile" data-group="build">
+  <p><b>Dockerfile</b> is the recipe that builds an image.</p>
+  <dl class="kv"><dt>What it is physically</dt><dd>A text file in the repository.</dd></dl>
+  <doc-code title="Dockerfile" lang="dockerfile" hl="3">
+<script type="text/plain">
+FROM golang:1.23
+COPY go.mod go.sum ./
+RUN go mod download
+</script>
+    <doc-pin line="3" tone="ok" title="Cache">Runs again only when go.mod changes.</doc-pin>
+  </doc-code>
+</doc-claim>
+<doc-claim id="image" data-group="build">
+  <p><b>Image</b> is a read-only template: a file system and the start settings.</p>
+  <dl class="kv"><dt>What it is physically</dt><dd>Layer archives and one JSON file on the disk.</dd></dl>
+  <doc-mock frame="terminal" title="docker image ls" w="470"><template><span class="dim">$</span> docker image ls
+api   1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">24.1MB</span></template></doc-mock>
+  <ul><li>One image starts many <a href="#container">containers</a>.</li></ul>
+  <doc-claim id="image-layers">
+    <p>An image is a stack of layers on the disk.</p>
+    <doc-tree label="Layers: the files on the host" caption="One layer is stored one time.">
+<script type="text/plain">
+/var/lib/docker/overlay2/
+  4c1f…/diff/     # layer: the base system
+  + e93d…/diff/   # layer: your binary
+</script>
+    </doc-tree>
+  </doc-claim>
+  <doc-claim id="image-config">
+    <p>The start settings are one JSON file.</p>
+    <doc-schema lang="json" title="image config" caption="The start settings of an image.">
+<script type="text/plain">
+{ "Cmd": ["/app"], "Env": ["PORT=8080"], "WorkingDir": "/src" }
+</script>
+    </doc-schema>
+  </doc-claim>
+</doc-claim>
+<doc-claim id="container" data-group="run">
+  <p><b>Container</b> is a process that starts from an <a href="#image">image</a>.</p>
+  <dl class="kv"><dt>What it is physically</dt><dd>A Linux process and a folder for its data.</dd></dl>
+  <doc-machine name="ctr" label="One container: its life in time" caption="Tap a state.">
+<script type="text/plain">
+machine ctr initial created
+state created  # No process yet.
+state running  # The process runs.
+state exited   # The process ended. Its data stay.
+state removed final  # The data are gone.
+| created | running |
+| removed | exited  |
+created -start-> running : start
+running -stop->  exited  : stop
+exited  -rm->    removed : rm
+</script>
+  </doc-machine>
+  <doc-note tone="warn"><strong>Trap</strong> A stopped container keeps its data until you remove it.</doc-note>
+</doc-claim>
+<doc-claim id="registry" data-group="ship">
+  <p><b>Registry</b> is a server that stores images.</p>
+  <dl class="kv"><dt>What it is physically</dt><dd>An HTTP server with a store of archives.</dd></dl>
+  <doc-seq label="docker pull: the calls in order" caption="Only the missing layers come down.">
+<script type="text/plain">
+participants: cli "docker", reg "Registry", disk "Disk"
+cli -> reg : manifest of api:1.4.0?
+reg --> cli : list of layers
+note over cli: compares with the disk
+cli -> disk : which layers are here?
+</script>
+  </doc-seq>
+</doc-claim>
+</doc-plan>
+<doc-ask id="next"><p>Which box do we open next?</p>
+  <label><input type="radio" name="next" value="volumes" checked> Volumes <small>the mission needs them first</small></label>
+  <label><input type="radio" name="next" value="networks"> Networks</label>
+  <label><input type="radio" name="next" value="own"> My own subject</label>
+  <textarea name="next.own" rows="1" aria-label="My own subject" placeholder="For example: how to read the logs of a container"></textarea>
+</doc-ask>
+<p>Four questions on this lesson: <a href="0001-image-check.html">Self-check</a>.</p>
+</main>
+</body>
+</html>

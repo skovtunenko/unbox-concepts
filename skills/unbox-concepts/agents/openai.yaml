@@ -1,0 +1,6 @@
+interface:
+  display_name: "Unbox Concepts"
+  short_description: "Unpack a topic through its concepts, relations and interactive visuals"
+  default_prompt: "Use unbox concepts to teach me this topic from what I already know."
+policy:
+  allow_implicit_invocation: true

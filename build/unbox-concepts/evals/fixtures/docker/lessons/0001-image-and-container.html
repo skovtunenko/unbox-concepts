@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image and container</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Image and container</h1>
+  <p class="dek">Lesson 1. Five concepts that all of Docker stands on, and the relations between them. They start at <a href="../reference/concepts.html#image">Image on the map</a>.</p>
+</header>
+<main>
+<div class="tldr"><p>A <b>Dockerfile</b> describes the build. The build makes an <b>image</b> from <b>layers</b>. The run of an image gives a <b>container</b>. A <b>registry</b> stores images and gives them out.</p></div>
+
+<doc-flow label="From the Dockerfile to the container: what comes from what" caption="An arrow shows what the command makes or where the data go. A layer can be a part of several images.">
+<script type="text/plain">
+df  = Dockerfile / text file [note @build #dockerfile]
+img = Image / layers and settings [@build #image]
+lay = Layer / archive of changes [@build #layer]
+ctr = Container / process [@run #container]
+reg = Registry / server of images [db @ship #registry]
+| df | img | reg |
+| .  | lay | ctr |
+group "Files on the disk": df img lay
+df -> img : docker build
+img -> ctr : docker run [1:N]
+img -> lay : consists of [N:N]
+img -> reg : docker push
+reg -> img : docker pull
+</script>
+</doc-flow>
+
+<doc-plan>
+<doc-claim id="dockerfile" data-group="build">
+  <p><b>Dockerfile</b> is the recipe that builds an image, step by step.</p>
+  <doc-example label="A service in Go" invented>
+  <doc-code title="Dockerfile" lang="dockerfile">
+<script type="text/plain">
+FROM golang:1.23
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN go build -o /app ./cmd/api
+CMD ["/app"]
+</script>
+    <doc-pin line="1" title="Base">A ready <a href="#image">image</a> of another author. Your steps go on top of it.</doc-pin>
+    <doc-pin line="4" tone="ok" title="Cache">Docker builds this <a href="#layer">layer</a> again only if go.mod or go.sum changed.</doc-pin>
+  </doc-code>
+  </doc-example>
+  <dl class="kv"><dt>What it is physically</dt><dd>A text file in the repository, beside the code.</dd><dt>How many a service needs</dt><dd>Usually one for each service.</dd></dl>
+  <ul>
+    <li>Each <code>RUN</code>, <code>COPY</code> and <code>ADD</code> instruction makes one layer.</li>
+    <li>The order of the lines decides how often the build starts from zero.</li>
+  </ul>
+  <doc-note tone="warn"><strong>Trap</strong> <code>COPY . .</code> at the start of the file breaks the cache at each change of the code.</doc-note>
+</doc-claim>
+
+<doc-claim id="image" data-group="build">
+  <p><b>Image</b> is a read-only template: a file system and the start settings.</p>
+  <doc-example label="Two images on one computer" invented>
+  <doc-mock frame="terminal" title="docker image ls"><template><span class="dim">$</span> docker image ls
+REPOSITORY   TAG     IMAGE ID       SIZE
+api          1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">912MB</span>
+golang       1.23    9b1e55ac02f4   <span class="y">837MB</span></template></doc-mock>
+  </doc-example>
+  <dl class="kv"><dt>What it is physically</dt><dd>A set of archives of <a href="#layer">layers</a> and a JSON settings file on the disk of the machine.</dd><dt>How you name an image</dt><dd><code>repository:tag</code>, for example <span class="eg">api:1.4.0</span>.</dd></dl>
+  <ul>
+    <li>An image does not change. A new build gives a new image.</li>
+    <li>You run many <a href="#container">containers</a> from one image.</li>
+    <li>It is like a class and an object in Go or Python: the image is the class, the container is the object.</li>
+  </ul>
+  <doc-claim id="image-tag" data-group="build">
+    <p><b>Tag</b> is a label that moves, not a version.</p>
+    <ul><li>The tag <code>latest</code> points at the image that somebody pushed last with this tag.</li><li>The exact reference to an image is its hash: <code>api@sha256:…</code>.</li></ul>
+  </doc-claim>
+</doc-claim>
+
+<doc-claim id="layer" data-group="build">
+  <p><b>Layer</b> is an archive of the file changes that one build step made.</p>
+  <doc-example label="The layers of the service in Go" invented>
+  <doc-tree label="Layers: files on the disk of the host" caption="Linux, the overlay2 driver. The disk holds a layer once, even if the layer is a part of ten images.">
+<script type="text/plain">
+/var/lib/docker/overlay2/
+  4c1f…/diff/     # layer: files of the base system
+  a07b…/diff/     # layer: downloaded Go modules
+  e93d…/diff/     # layer: your built file /app
+</script>
+  </doc-tree>
+  </doc-example>
+  <dl class="kv"><dt>What it is physically</dt><dd>A folder with files on the disk; during a transfer it is a tar archive.</dd><dt>What its name is made from</dt><dd>The hash of the content. The same content gives the same layer.</dd></dl>
+  <ul>
+    <li>Layers are read-only. All images that contain a layer share it.</li>
+    <li>A step runs again if the step or any step above it changed.</li>
+  </ul>
+  <doc-note tone="warn"><strong>Trap</strong> A file that a later step removes stays in the earlier layer. The image does not become smaller.</doc-note>
+</doc-claim>
+
+<doc-claim id="container" data-group="run">
+  <p><b>Container</b> is a process that starts from an image, with its own thin write layer.</p>
+  <doc-machine name="ctr" label="One container: its states in time" caption="Tap the states. A stopped container still exists and uses space.">
+<script type="text/plain">
+machine ctr initial created
+state created  # The write layer exists, the process does not exist yet.
+state running  # The process works.
+state paused   # The process is frozen, the memory is in use.
+state exited   # The process ended. The write layer stayed.
+state removed final  # The write layer is gone, together with the data.
+| created | running | paused |
+| removed | exited  | .      |
+created -start->   running : start
+running -pause->   paused  : pause
+paused  -unpause-> running : unpause
+running -stop->    exited  : stop
+exited  -restart-> running : start
+exited  -rm->      removed : rm
+created -discard-> removed : rm
+</script>
+  </doc-machine>
+  <dl class="kv"><dt>What it is physically</dt><dd>A usual Linux process in isolation, plus the folder of the write layer on the disk.</dd><dt>How many one image can start</dt><dd>As many as you want from one <a href="#image">image</a>.</dd></dl>
+  <ul>
+    <li>The container reads the <a href="#layer">layers</a> of the image and writes only into its own layer.</li>
+    <li>The container lives while its main process lives.</li>
+  </ul>
+  <doc-note tone="risk"><strong>Trap</strong> <code>docker rm</code> removes the write layer. Put data that you need longer than the container into a volume.</doc-note>
+  <doc-claim id="container-not-vm">
+    <p>A container is not a virtual machine.</p>
+    <table><tr><th></th><th>Container</th><th>Virtual machine</th></tr>
+      <tr><td>Kernel</td><td>Shared with the host</td><td>Its own</td></tr>
+      <tr><td>Start</td><td>Parts of a second</td><td>Tens of seconds</td></tr>
+      <tr><td>Isolation</td><td>Namespaces and cgroups</td><td>Hypervisor</td></tr></table>
+  </doc-claim>
+</doc-claim>
+
+<doc-claim id="registry" data-group="ship">
+  <p><b>Registry</b> is a server that stores images and gives them out by name.</p>
+  <doc-example label="A pull of api:1.4.0" invented>
+  <doc-seq dash="an answer" label="docker pull: the requests in order" caption="Docker downloads only the layers that the machine does not have yet.">
+<script type="text/plain">
+participants: cli "docker", reg "Registry", disk "Disk"
+cli -> reg : manifest of api:1.4.0?
+reg --> cli : list of layers
+cli -> disk : which layers are here?
+disk --> cli : 1 of 3 is missing
+cli -> reg : layer e93d…
+reg --> cli : archive of the layer
+</script>
+  </doc-seq>
+  </doc-example>
+  <dl class="kv"><dt>What it is physically</dt><dd>An HTTP server with a store of archives: Docker Hub, GHCR, your own.</dd><dt>What you pay for in a registry</dt><dd>The storage and the traffic of private <a href="#image">images</a>.</dd></dl>
+  <ul><li><code>docker push</code> sends an image, <code>docker pull</code> downloads it.</li></ul>
+</doc-claim>
+</doc-plan>
+
+<h2>What is next</h2>
+<p>Six questions on this lesson: <a href="0001-image-and-container-check.html">Self-check</a>.</p>
+<p>The boxes that this lesson left closed: volumes, networks. Press "Go deeper" on the concept that you want to open, choose here, or write to the agent.</p>
+<table data-not-covered>
+  <thead><tr><th>Part</th><th>The question that it answers</th></tr></thead>
+  <tbody>
+    <tr><td><a href="../reference/glossary.html#volume">Volume</a></td><td>Where do the data live longer than the container?</td></tr>
+    <tr><td><a href="../reference/glossary.html#network">Network</a></td><td>How do containers find each other?</td></tr>
+  </tbody>
+</table>
+<doc-ask id="next" role="radiogroup" aria-labelledby="next-q"><p id="next-q">What would you like to explore next?</p>
+  <div class="opts-row">
+    <label><input type="radio" name="next" value="volume" checked> Volume</label>
+    <label><input type="radio" name="next" value="network"> Network</label>
+  </div>
+  <label><input type="radio" name="next" value="own"> My own subject</label>
+  <textarea name="next.own" rows="1" aria-label="My own subject" placeholder="For example: how to make an image small"></textarea>
+</doc-ask>
+<p>Primary source: <a href="https://docs.docker.com/get-started/docker-overview/">Docker overview</a>. Is a part not clear? Ask the agent: it is your teacher.</p>
+</main>
+</body>
+</html>

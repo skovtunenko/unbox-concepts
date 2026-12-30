@@ -1,0 +1,29 @@
+/* ubc: a drawing or a mock that is wider than its frame at a readable size. It keeps that size and scrolls sideways inside the frame, and the frame fades at each side where the drawing goes on. page.js sets more-before and more-after. */
+:is(.fig-frame, .mc-fig, .mk-port):is(.more-before, .more-after) {
+  --before: 0px;
+  --after: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+}
+:is(.fig-frame, .mc-fig, .mk-port).more-before {
+  --before: 28px;
+}
+:is(.fig-frame, .mc-fig, .mk-port).more-after {
+  --after: 28px;
+}
+.mk-port {
+  position: relative;
+}
+.mk-port.scrolls {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.mc-scr doc-mock > .mk-label {
+  margin-inline: auto;
+}
+.mc-fig > svg {
+  max-width: none;
+}
+doc-mock > .mk-label:empty {
+  display: none;
+}
