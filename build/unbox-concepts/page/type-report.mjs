@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { open } from '../../d2-workbench/tests/chrome-page.mjs';
+import { open } from '../chrome/chrome-page.mjs';
 import { shippedFile } from './build.mjs';
 
 const READY = 'document.documentElement.dataset.nwReady';
