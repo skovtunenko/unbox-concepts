@@ -8,7 +8,7 @@ import {pathToFileURL} from "node:url";
 
 const ROOT = [join(import.meta.dirname, ".."), join(import.meta.dirname, "../../..")].find((folder) => existsSync(join(folder, "skills")));
 const inEitherLayout = (path) => [join(ROOT, path), join(ROOT, path.replace("/", "/productivity/"))].find((one) => existsSync(one));
-const {skip} = await import(pathToFileURL(inEitherLayout("build/d2-workbench/tests/chrome-page.mjs")).href);
+const {skip} = await import(pathToFileURL(inEitherLayout("build/unbox-concepts/chrome/chrome-page.mjs")).href);
 const {centreOf, clickOn, errorsOf, inPage, mouseAt, open, smallMapSettled, still, TEXTS_WITH_LOW_CONTRAST, until, visit, watchErrors} = await import(pathToFileURL(inEitherLayout("build/unbox-concepts/tests/browser.mjs")).href);
 
 const HERE = import.meta.dirname, BUILD = join(HERE, "build.mjs"), SKILL = inEitherLayout("skills/unbox-concepts");

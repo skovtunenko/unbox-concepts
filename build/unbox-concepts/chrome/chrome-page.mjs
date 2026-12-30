@@ -1,7 +1,7 @@
 // Chrome for the tests, the parts of the skill's page, and one page in headless Chrome that real keys drive over the DevTools protocol.
 // The page has a clock that a test moves: `passes(ms)` takes the page `ms` ahead at once, `until(condition)` moves it until the condition holds, and `comes(condition)` leaves the clock alone.
-// D2_WORKBENCH_BROWSER=required (the default when CI is set) runs the tests in Chrome also where Chrome cannot start, and they fail there;
-// D2_WORKBENCH_BROWSER=optional (the default elsewhere) skips them and says why.
+// BROWSER_TESTS=required (the default when CI is set) runs the tests in Chrome also where Chrome cannot start, and they fail there;
+// BROWSER_TESTS=optional (the default elsewhere) skips them and says why.
 import {spawn, spawnSync} from "node:child_process";
 import {mkdtempSync, readFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -15,7 +15,7 @@ function starts() {
   const folder = mkdtempSync(join(tmpdir(), "d2-chrome-test-"));
   try { return spawnSync(chrome, ["--headless=new", "--disable-gpu", "--no-first-run", `--user-data-dir=${folder}`, "--dump-dom", "data:text/html,<p>up"], {encoding: "utf8", timeout: 30_000, killSignal: "SIGKILL"}).stdout?.includes("<p>up"); } finally { rmSync(folder, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); }
 }
-const REQUIRED = (process.env.D2_WORKBENCH_BROWSER ?? (process.env.CI ? "required" : "optional")) === "required";
+const REQUIRED = (process.env.BROWSER_TESTS ?? (process.env.CI ? "required" : "optional")) === "required";
 export const missing = !chrome ? "no Chrome found; set CHROME_BIN to its path" : starts() ? false : "Chrome does not start here, as in a sandbox";
 export const skip = REQUIRED ? false : missing;
 export const fileOf = (file) => new URL(skillUrl(`${file.startsWith("vendor/") ? "scripts/_" : "assets/"}${file}`));

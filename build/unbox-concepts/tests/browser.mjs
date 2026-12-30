@@ -1,6 +1,6 @@
 // What a test file of unbox-concepts does with its page in Chrome: open it with no scroll bars, which some systems draw 15 px wide, and with a clock that a test moves, wait for a condition, wait for the small map in the menu, go to a page of the course at a window size, empty the saved state so that the page that it leaves cannot write it again, click an element, run code in a frame of the page, collect the errors of a page, and list the texts with too little contrast.
 import assert from 'node:assert/strict';
-import { open as openInChrome } from '../../d2-workbench/tests/chrome-page.mjs';
+import { open as openInChrome } from '../chrome/chrome-page.mjs';
 import { PAGE_CLOCK, pagePasses } from './page-clock.mjs';
 
 const A_CHANGE_IS_DRAWN_AT_ONCE = '--disable-frame-rate-limit';
