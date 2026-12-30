@@ -93,7 +93,6 @@ By hand: copy `skills/unbox-concepts` into the skills folder of your agent.
 skills/unbox-concepts/   the skill: SKILL.md, the format files, scripts, assets
 skills/                  the plugin: the skill, and a plugin manifest for Claude Code and for Codex
 build/unbox-concepts/    the parts of page.js and page.css, tests, the example course, and the workflow as a SkillFlow file
-build/d2-workbench/      the Chrome helper of the tests, from D2 Workbench
 site/                    the website: the guide, and the script that builds it
 .claude-plugin/          plugin marketplace for Claude Code
 .agents/plugins/         plugin marketplace for Codex
@@ -106,15 +105,15 @@ the maintainer applies it in the source. A release has a calendar version,
 
 ## Development
 
-With [mise](https://mise.jdx.dev/), which installs Node.js 24 and uv:
+With [mise](https://mise.jdx.dev/), which installs Node.js 24:
 
 ```bash
-mise run check   # refuse new comments, compare the plugin versions and run the tests
+mise run check   # compare the plugin versions and run the tests
 mise run site    # build the website into _site/
 ```
 
 The browser tests need Chrome. Without Chrome they are skipped, except in
-CI or with `D2_WORKBENCH_BROWSER=required`.
+CI or with `BROWSER_TESTS=required`.
 
 ## Credits and licenses
 
