@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes map</title>
+<link rel="stylesheet" href="../assets/page.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Kubernetes map</h1>
+  <p class="dek">What makes up a cluster, which objects a manifest describes and how they connect.</p>
+</header>
+<main>
+  <div class="tldr"><p>A manifest describes what must run. Kubernetes stores that description and continually reconciles what runs on the machines with what you asked for.</p></div>
+  <figure class="draw map">
+<p class="mk-label">Inside a running Kubernetes cluster</p>
+<svg viewBox="0 0 870 520" role="img" aria-label="The control plane, nodes, addons and application objects in a Kubernetes cluster"><defs><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g id="cluster" data-group="bounds" data-comment="Cluster"><rect class="fr" x="8" y="80" width="854" height="436" rx="12"/><text x="22" y="100" class="h">Cluster</text></g>
+<g data-group="bounds" id="namespace" data-comment="Namespace · objects stored in etcd"><rect class="fr" x="450" y="106" width="400" height="398" rx="12"/><text x="464" y="126" class="h">Namespace · objects stored in etcd</text></g>
+<path class="ln" d="M238 35 H156" marker-end="url(#ah1)"/>
+<text class="v" x="197" y="29" text-anchor="middle">reads</text>
+<path class="ln" d="M255 60 V118" marker-end="url(#ah1)"/>
+<text class="v" x="249" y="74" text-anchor="end">sends requests</text>
+<path class="ln" d="M150 258 V206" marker-end="url(#ah1)"/>
+<text class="v" x="158" y="236" text-anchor="start">watches records</text>
+<path class="ln" d="M270 162 H414 V280 H464" marker-end="url(#ah1)"/>
+<text class="v" x="276" y="177" text-anchor="start">selects one Node</text><text class="v" x="276" y="191" text-anchor="start">for each Pod</text>
+<path class="ln" d="M270 302 H464" marker-end="url(#ah1)"/>
+<text class="v" x="276" y="317" text-anchor="start">keeps the Pod’s</text><text class="v" x="276" y="331" text-anchor="start">containers running</text>
+<path class="ln out" d="M240 342 V380 H750 V344" marker-end="url(#ah1)"/>
+<text class="v" x="276" y="374" text-anchor="start">sets network rules</text>
+<text class="v" x="276" y="395" text-anchor="start">for Services when</text><text class="v" x="276" y="409" text-anchor="start">kube-proxy runs</text>
+<path class="ln" d="M270 444 H490 V344" marker-end="url(#ah1)"/>
+<text class="v" x="276" y="438" text-anchor="start">network plugin assigns IPs</text>
+<path class="ln" d="M270 490 H830 V308 H814" marker-end="url(#ah1)"/>
+<text class="v" x="276" y="484" text-anchor="start">DNS lists Service names</text>
+<path class="ln" d="M531 200 V256" marker-end="url(#ah1)"/>
+<text class="v" x="525" y="228" text-anchor="end">manages</text>
+<path class="ln" d="M716 200 V228 H580 V256" marker-end="url(#ah1)"/>
+<text class="v" x="648" y="223" text-anchor="middle">manage</text>
+<path class="ln" d="M688 300 H604" marker-end="url(#ah1)"/>
+<text class="v" x="646" y="294" text-anchor="middle">routes</text>
+<text class="v" x="646" y="315" text-anchor="middle">traffic</text>
+<path class="ln" d="M580 414 V344" marker-end="url(#ah1)"/>
+<text class="v" x="588" y="398" text-anchor="start">gives settings, secrets</text><text class="v" x="588" y="412" text-anchor="start">and storage</text>
+<g data-comment="Counts at line ends"><text class="v n" x="162" y="50" text-anchor="start">N</text><text class="v n" x="234" y="50" text-anchor="end">1</text><text class="v n" x="261" y="74" text-anchor="start">N</text><text class="v n" x="261" y="115" text-anchor="start">1</text><text class="v n" x="144" y="252" text-anchor="end">N</text><text class="v n" x="144" y="220" text-anchor="end">1</text><text class="v n" x="276" y="157" text-anchor="start">1</text><text class="v n" x="458" y="275" text-anchor="end">N</text><text class="v n" x="276" y="297" text-anchor="start">1</text><text class="v n" x="458" y="297" text-anchor="end">N</text><text class="v n" x="234" y="356" text-anchor="end">N</text><text class="v n" x="756" y="358" text-anchor="start">N</text><text class="v n" x="276" y="458" text-anchor="start">1</text><text class="v n" x="484" y="358" text-anchor="end">N</text><text class="v n" x="276" y="504" text-anchor="start">1</text><text class="v n" x="821" y="303" text-anchor="middle">N</text><text class="v n" x="537" y="214" text-anchor="start">1</text><text class="v n" x="537" y="252" text-anchor="start">N</text><text class="v n" x="722" y="214" text-anchor="start">1</text><text class="v n" x="586" y="252" text-anchor="start">N</text><text class="v n" x="684" y="315" text-anchor="end">N</text><text class="v n" x="608" y="315" text-anchor="start">N</text><text class="v n" x="574" y="410" text-anchor="end">N</text><text class="v n" x="574" y="358" text-anchor="end">N</text></g>
+<a class="bx" data-group="around" href="glossary.html#manifest" data-comment="Manifest"><rect x="24" y="10" width="130" height="50" rx="7"/><text class="h" x="89" y="31.5" text-anchor="middle">Manifest</text><text class="s" x="89" y="46.5" text-anchor="middle">YAML file</text></a>
+<a class="bx" data-group="around" href="glossary.html#kubectl" data-comment="kubectl"><rect x="240" y="10" width="130" height="50" rx="7"/><text class="h" x="305" y="31.5" text-anchor="middle">kubectl</text><text class="s" x="305" y="46.5" text-anchor="middle">local client</text></a>
+<a class="bx" data-group="control" id="control-plane" href="#map-control-plane" data-comment="Control plane"><rect x="30" y="120" width="240" height="84" rx="7"/><text class="h" x="150" y="143.5" text-anchor="middle">Control plane</text><text class="s" x="150" y="158.5" text-anchor="middle">kube-apiserver, etcd, kube-scheduler,</text><text class="s" x="150" y="173.5" text-anchor="middle">kube-controller-manager,</text><text class="s" x="150" y="188.5" text-anchor="middle">cloud-controller-manager</text></a>
+<a class="bx" data-group="node" id="node" href="#map-node" data-comment="Node"><rect x="30" y="258" width="240" height="84" rx="7"/><text class="h" x="150" y="281.5" text-anchor="middle">Node</text><text class="s" x="150" y="296.5" text-anchor="middle">one worker machine</text><text class="s" x="150" y="311.5" text-anchor="middle">kubelet, container runtime,</text><text class="s" x="150" y="326.5" text-anchor="middle">kube-proxy</text></a>
+<a class="bx" data-group="addons" href="#map-addons" data-comment="Addons"><rect x="30" y="420" width="240" height="78" rx="7"/><text class="h" x="150" y="448" text-anchor="middle">Addons</text><text class="s" x="150" y="463" text-anchor="middle">network plugin, DNS,</text><text class="s" x="150" y="478" text-anchor="middle">metrics, logs, UI</text></a>
+<a class="bx" data-group="app" href="glossary.html#deployment" data-comment="Deployment"><rect x="466" y="146" width="130" height="54" rx="7"/><text class="h" x="531" y="169.5" text-anchor="middle">Deployment</text><text class="s" x="531" y="184.5" text-anchor="middle">typical service</text></a>
+<a class="bx" data-group="app" href="glossary.html#other-workloads" data-comment="StatefulSet, DaemonSet,"><rect x="616" y="146" width="200" height="54" rx="7"/><text class="h" x="716" y="169.5" text-anchor="middle">StatefulSet, DaemonSet,</text><text class="h" x="716" y="184.5" text-anchor="middle">Job, CronJob</text></a>
+<a class="bx" data-group="app" id="pod" href="../lessons/0001-pod.html" data-comment="Pod"><rect x="466" y="258" width="136" height="84" rx="7"/><text class="h" x="534" y="289" text-anchor="middle">Pod</text><text class="s" x="534" y="304" text-anchor="middle">one or more</text><text class="s" x="534" y="319" text-anchor="middle">containers</text></a>
+<a class="bx" data-group="net" href="#map-network" data-comment="Networking"><rect x="690" y="258" width="122" height="84" rx="7"/><text class="h" x="751" y="289" text-anchor="middle">Networking</text><text class="s" x="751" y="304" text-anchor="middle">Service, Ingress,</text><text class="s" x="751" y="319" text-anchor="middle">Gateway</text></a>
+<a class="bx" data-group="net" href="#map-config" data-comment="Config and storage"><rect x="540" y="416" width="272" height="64" rx="7"/><text class="h" x="676" y="437" text-anchor="middle">Config and storage</text><text class="s" x="676" y="452" text-anchor="middle">ConfigMap, Secret,</text><text class="s" x="676" y="467" text-anchor="middle">PersistentVolumeClaim</text></a>
+</svg>
+  <figcaption>Most lines lead to the Pod. Other parts start its containers, configure them and connect them to the network. Select a box to see its map or definition.</figcaption>
+  </figure>
+
+  <h2 id="part-control-plane">Control plane</h2>
+  <figure class="draw map" id="map-control-plane">
+<p class="mk-label">How control plane components use kube-apiserver</p>
+<svg viewBox="0 0 760 456" role="img" aria-label="Control plane connections between kube-apiserver, etcd, controllers and the scheduler"><defs><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="control" data-comment="Control plane components"><rect class="fr" x="10" y="80" width="562" height="280" rx="12"/><text x="24" y="100" class="h">Control plane components</text></g>
+<path class="ln" d="M335 58 V128" marker-end="url(#ah2)"/>
+<text class="v" x="341" y="74" text-anchor="start">sends requests</text>
+<path class="ln" d="M238 155 H142" marker-end="url(#ah2)"/>
+<text class="v" x="190" y="149" text-anchor="middle">stores</text>
+<text class="v" x="190" y="170" text-anchor="middle">records</text>
+<path class="ln" d="M618 155 H432" marker-end="url(#ah2)"/>
+<text class="v" x="438" y="149" text-anchor="start">watches records</text>
+<path class="ln" d="M120 290 V240 H335 V182" marker-end="url(#ah2)"/>
+<path class="ln" d="M286 290 V240"/>
+<path class="ln out" d="M457 290 V240 H335"/>
+<text class="v" x="320" y="232" text-anchor="end">watch and update records</text>
+<path class="ln" d="M286 340 V398" marker-end="url(#ah2)"/>
+<text class="v" x="280" y="377" text-anchor="end">selects one Node</text><text class="v" x="280" y="391" text-anchor="end">for each Pod</text>
+<path class="ln out" d="M457 340 V398" marker-end="url(#ah2)"/>
+<text class="v" x="465" y="377" text-anchor="start">calls the cloud API if configured</text>
+<g data-comment="Counts at line ends"><text class="v n" x="329" y="72" text-anchor="end">N</text><text class="v n" x="329" y="125" text-anchor="end">1</text><text class="v n" x="612" y="170" text-anchor="end">N</text><text class="v n" x="438" y="170" text-anchor="start">1</text><text class="v n" x="292" y="355" text-anchor="start">1</text><text class="v n" x="292" y="394" text-anchor="start">N</text></g>
+<a class="bx" data-group="around" href="#kubectl" data-comment="kubectl"><rect x="270" y="10" width="130" height="46" rx="7"/><text class="h" x="335" y="29.5" text-anchor="middle">kubectl</text><text class="s" x="335" y="44.5" text-anchor="middle">local client</text></a>
+<a class="bx" data-group="control" href="glossary.html#etcd" data-comment="etcd"><rect x="30" y="130" width="110" height="50" rx="7"/><text class="h" x="85" y="151.5" text-anchor="middle">etcd</text><text class="s" x="85" y="166.5" text-anchor="middle">data store</text></a>
+<a class="bx" data-group="control" href="glossary.html#kube-apiserver" data-comment="kube-apiserver"><rect x="240" y="130" width="190" height="50" rx="7"/><text class="h" x="335" y="151.5" text-anchor="middle">kube-apiserver</text><text class="s" x="335" y="166.5" text-anchor="middle">API entry point</text></a>
+<a class="bx" data-group="control" href="glossary.html#kube-controller-manager" data-comment="kube-controller-manager"><rect x="26" y="290" width="188" height="50" rx="7"/><text class="h" x="120" y="311.5" text-anchor="middle">kube-controller-manager</text><text class="s" x="120" y="326.5" text-anchor="middle">runs controllers</text></a>
+<a class="bx" data-group="control" href="glossary.html#kube-scheduler" data-comment="kube-scheduler"><rect x="226" y="290" width="122" height="50" rx="7"/><text class="h" x="287" y="311.5" text-anchor="middle">kube-scheduler</text><text class="s" x="287" y="326.5" text-anchor="middle">places Pods</text></a>
+<a class="bx" data-group="control" href="glossary.html#cloud-controller-manager" data-comment="cloud-controller-manager"><rect x="360" y="290" width="196" height="50" rx="7"/><text class="h" x="458" y="311.5" text-anchor="middle">cloud-controller-manager</text><text class="s" x="458" y="326.5" text-anchor="middle">cloud only</text></a>
+<a class="bx" data-group="node" href="#node" data-comment="Node"><rect x="620" y="130" width="130" height="50" rx="7"/><text class="h" x="685" y="151.5" text-anchor="middle">Node</text><text class="s" x="685" y="166.5" text-anchor="middle">one or more</text></a>
+<a class="bx" data-group="app" href="#pod" data-comment="Pod"><rect x="226" y="400" width="122" height="46" rx="7"/><text class="h" x="287" y="427" text-anchor="middle">Pod</text></a>
+<a class="bx" data-group="around" href="glossary.html#cloud" data-comment="Cloud API"><rect x="392" y="400" width="130" height="46" rx="7"/><text class="h" x="457" y="419.5" text-anchor="middle">Cloud API</text><text class="s" x="457" y="434.5" text-anchor="middle">external</text></a>
+</svg>
+  <figcaption>Of the components shown, only kube-apiserver talks to etcd. The scheduler records a Pod’s assignment through the API. The kubelet on that Node sees the assignment and starts the work.</figcaption>
+  </figure>
+
+  <h2 id="part-node">Node</h2>
+  <figure class="draw map" id="map-node">
+<p class="mk-label">What runs on each Node</p>
+<svg viewBox="0 0 752 398" role="img" aria-label="The kubelet, container runtime and kube-proxy on a Node"><defs><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="node" data-comment="Node · machine"><rect class="fr" x="10" y="90" width="414" height="212" rx="12"/><text x="114" y="110" class="h">Node · machine <tspan class="n">one or more</tspan></text></g>
+<path class="ln" d="M105 130 V58" marker-end="url(#ah3)"/>
+<text class="v" x="111" y="76" text-anchor="start">watches and updates records</text>
+<path class="ln out" d="M370 230 V33 H202" marker-end="url(#ah3)"/>
+<text class="v" x="376" y="62" text-anchor="start">watches records</text><text class="v" x="376" y="76" text-anchor="start">if installed</text>
+<path class="ln" d="M172 155 H610" marker-end="url(#ah3)"/>
+<text class="v" x="432" y="149" text-anchor="start">keeps the Pod’s</text>
+<text class="v" x="432" y="170" text-anchor="start">containers running</text>
+<path class="ln" d="M105 180 V230" marker-end="url(#ah3)"/>
+<text class="v" x="111" y="209" text-anchor="start">asks it to start containers</text>
+<path class="ln" d="M105 282 V340" marker-end="url(#ah3)"/>
+<text class="v" x="111" y="326" text-anchor="start">pulls images</text>
+<path class="ln out" d="M402 257 H610" marker-end="url(#ah3)"/>
+<text class="v" x="432" y="251" text-anchor="start">sets network rules</text>
+<text class="v" x="432" y="272" text-anchor="start">if installed</text>
+<g data-comment="Counts at line ends"><text class="v n" x="99" y="125" text-anchor="end">N</text><text class="v n" x="99" y="72" text-anchor="end">1</text><text class="v n" x="364" y="227" text-anchor="end">N</text><text class="v n" x="208" y="48" text-anchor="start">1</text><text class="v n" x="178" y="170" text-anchor="start">1</text><text class="v n" x="606" y="170" text-anchor="end">N</text><text class="v n" x="99" y="297" text-anchor="end">N</text><text class="v n" x="99" y="336" text-anchor="end">N</text><text class="v n" x="406" y="272" text-anchor="start">N</text><text class="v n" x="606" y="272" text-anchor="end">N</text></g>
+<a class="bx" data-group="control" href="#control-plane" data-comment="Control plane"><rect x="40" y="10" width="160" height="46" rx="7"/><text class="h" x="120" y="29.5" text-anchor="middle">Control plane</text><text class="s" x="120" y="44.5" text-anchor="middle">kube-apiserver</text></a>
+<a class="bx" data-group="node" href="glossary.html#kubelet" data-comment="kubelet"><rect x="40" y="132" width="130" height="48" rx="7"/><text class="h" x="105" y="152.5" text-anchor="middle">kubelet</text><text class="s" x="105" y="167.5" text-anchor="middle">on each Node</text></a>
+<a class="bx" data-group="node" href="glossary.html#container-runtime" data-comment="container runtime"><rect x="40" y="232" width="150" height="50" rx="7"/><text class="h" x="115" y="253.5" text-anchor="middle">container runtime</text><text class="s" x="115" y="268.5" text-anchor="middle">containerd, CRI-O</text></a>
+<a class="bx" data-group="node" href="glossary.html#kube-proxy" data-comment="kube-proxy"><rect x="280" y="232" width="120" height="50" rx="7"/><text class="h" x="340" y="253.5" text-anchor="middle">kube-proxy</text><text class="s" x="340" y="268.5" text-anchor="middle">optional</text></a>
+<a class="bx" data-group="app" href="#pod" data-comment="Pod"><rect x="612" y="132" width="130" height="48" rx="7"/><text class="h" x="677" y="152.5" text-anchor="middle">Pod</text><text class="s" x="677" y="167.5" text-anchor="middle">record in etcd</text></a>
+<a class="bx" data-group="net" href="#service" data-comment="Service"><rect x="612" y="232" width="130" height="50" rx="7"/><text class="h" x="677" y="253.5" text-anchor="middle">Service</text><text class="s" x="677" y="268.5" text-anchor="middle">record in etcd</text></a>
+<a class="bx" data-group="around" href="glossary.html#registry" data-comment="Image registry"><rect x="40" y="342" width="150" height="46" rx="7"/><text class="h" x="115" y="361.5" text-anchor="middle">Image registry</text><text class="s" x="115" y="376.5" text-anchor="middle">external</text></a>
+</svg>
+  <figcaption>On a crash, the kubelet normally restarts the container on its Node. If that Node fails, a controller can request a new Pod. The scheduler can place it on another suitable Node.</figcaption>
+  </figure>
+
+  <h2 id="part-network">Networking</h2>
+  <figure class="draw map" id="map-network">
+<p class="mk-label">How a request reaches a Pod</p>
+<svg viewBox="0 0 846 270" role="img" aria-label="Traffic from a client through Ingress or Gateway to a Service and a Pod"><defs><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="bounds" data-comment="Cluster"><rect class="fr" x="238" y="10" width="600" height="250" rx="12"/><text x="252" y="30" class="h">Cluster</text></g>
+<path class="ln" d="M122 85 H262" marker-end="url(#ah4)"/>
+<text class="v" x="126" y="79" text-anchor="start">sends HTTP</text>
+<path class="ln out" d="M378 85 H522" marker-end="url(#ah4)"/>
+<text class="v" x="450" y="79" text-anchor="middle">routes requests</text>
+<text class="v" x="450" y="100" text-anchor="middle">if a controller</text><text class="v" x="450" y="114" text-anchor="middle">is installed</text>
+<path class="ln" d="M636 85 H730" marker-end="url(#ah4)"/>
+<text class="v" x="683" y="79" text-anchor="middle">routes</text>
+<text class="v" x="683" y="100" text-anchor="middle">traffic</text>
+<path class="ln out" d="M548 200 V112" marker-end="url(#ah4)"/>
+<text class="v" x="542" y="152" text-anchor="end">sets network rules</text><text class="v" x="542" y="166" text-anchor="end">if installed</text>
+<path class="ln" d="M618 200 V112" marker-end="url(#ah4)"/>
+<text class="v" x="624" y="159" text-anchor="start">lists names</text>
+<g data-comment="Counts at line ends"><text class="v n" x="128" y="100" text-anchor="start">N</text><text class="v n" x="256" y="100" text-anchor="end">N</text><text class="v n" x="382" y="100" text-anchor="start">N</text><text class="v n" x="518" y="100" text-anchor="end">N</text><text class="v n" x="640" y="100" text-anchor="start">N</text><text class="v n" x="728" y="100" text-anchor="end">N</text><text class="v n" x="542" y="196" text-anchor="end">N</text><text class="v n" x="542" y="126" text-anchor="end">N</text><text class="v n" x="624" y="196" text-anchor="start">1</text><text class="v n" x="624" y="126" text-anchor="start">N</text></g>
+<a class="bx" data-group="around" href="glossary.html#client" data-comment="Client"><rect x="10" y="60" width="110" height="50" rx="7"/><text class="h" x="65" y="81.5" text-anchor="middle">Client</text><text class="s" x="65" y="96.5" text-anchor="middle">external</text></a>
+<a class="bx" data-group="net" href="glossary.html#ingress" data-comment="Ingress,"><rect x="264" y="60" width="112" height="50" rx="7"/><text class="h" x="320" y="81.5" text-anchor="middle">Ingress,</text><text class="h" x="320" y="96.5" text-anchor="middle">Gateway</text></a>
+<a class="bx" data-group="net" id="service" href="../lessons/0002-service.html" data-comment="Service"><rect x="524" y="60" width="110" height="50" rx="7"/><text class="h" x="579" y="81.5" text-anchor="middle">Service</text><text class="s" x="579" y="96.5" text-anchor="middle">one address</text></a>
+<a class="bx" data-group="app" href="#pod" data-comment="Pod"><rect x="732" y="60" width="94" height="50" rx="7"/><text class="h" x="779" y="89" text-anchor="middle">Pod</text></a>
+<a class="bx" data-group="node" href="#kube-proxy" data-comment="kube-proxy"><rect x="450" y="202" width="122" height="46" rx="7"/><text class="h" x="511" y="221.5" text-anchor="middle">kube-proxy</text><text class="s" x="511" y="236.5" text-anchor="middle">on a Node</text></a>
+<a class="bx" data-group="addons" href="#dns" data-comment="DNS"><rect x="584" y="202" width="122" height="46" rx="7"/><text class="h" x="645" y="221.5" text-anchor="middle">DNS</text><text class="s" x="645" y="236.5" text-anchor="middle">addon</text></a>
+</svg>
+  <figcaption>An Ingress rule or a route attached to a Gateway can name a Service. Traffic goes to one of its ready backends. By default, the Service is internal. Other Pods can find it by name through cluster DNS.</figcaption>
+  </figure>
+
+  <h2 id="part-config">Config and storage</h2>
+  <figure class="draw map" id="map-config">
+<p class="mk-label">How a Pod gets settings, credentials and storage</p>
+<svg viewBox="0 0 700 350" role="img" aria-label="ConfigMap, Secret, PersistentVolumeClaim and PersistentVolume connections to a Pod"><defs><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="bounds" data-comment="Namespace · objects stored in etcd"><rect class="fr" x="10" y="10" width="680" height="234" rx="12"/><text x="24" y="30" class="h">Namespace · objects stored in etcd</text></g>
+<path class="ln" d="M90 172 V69 H268" marker-end="url(#ah5)"/>
+<text class="v" x="96" y="124" text-anchor="start">supplies settings</text>
+<path class="ln" d="M335 172 V94" marker-end="url(#ah5)"/>
+<text class="v" x="341" y="137" text-anchor="start">supplies secrets</text>
+<path class="ln" d="M560 172 V69 H402" marker-end="url(#ah5)"/>
+<text class="v" x="554" y="124" text-anchor="end">gives storage</text>
+<path class="ln" d="M560 220 V290"/>
+<text class="v" x="568" y="267" text-anchor="start">bound</text>
+<g data-comment="Counts at line ends"><text class="v n" x="84" y="168" text-anchor="end">N</text><text class="v n" x="262" y="64" text-anchor="end">N</text><text class="v n" x="329" y="168" text-anchor="end">N</text><text class="v n" x="329" y="107" text-anchor="end">N</text><text class="v n" x="566" y="168" text-anchor="start">N</text><text class="v n" x="408" y="64" text-anchor="start">N</text><text class="v n" x="554" y="234" text-anchor="end">1</text><text class="v n" x="554" y="287" text-anchor="end">1</text></g>
+<a class="bx" data-group="app" href="#pod" data-comment="Pod"><rect x="270" y="46" width="130" height="46" rx="7"/><text class="h" x="335" y="73" text-anchor="middle">Pod</text></a>
+<a class="bx" data-group="net" href="glossary.html#configmap" data-comment="ConfigMap"><rect x="30" y="172" width="130" height="46" rx="7"/><text class="h" x="95" y="191.5" text-anchor="middle">ConfigMap</text><text class="s" x="95" y="206.5" text-anchor="middle">public settings</text></a>
+<a class="bx" data-group="net" href="glossary.html#secret" data-comment="Secret"><rect x="270" y="172" width="130" height="46" rx="7"/><text class="h" x="335" y="191.5" text-anchor="middle">Secret</text><text class="s" x="335" y="206.5" text-anchor="middle">passwords, tokens</text></a>
+<a class="bx" data-group="net" href="glossary.html#pvc" data-comment="PersistentVolumeClaim"><rect x="470" y="172" width="180" height="46" rx="7"/><text class="h" x="560" y="191.5" text-anchor="middle">PersistentVolumeClaim</text><text class="s" x="560" y="206.5" text-anchor="middle">storage request</text></a>
+<a class="bx" data-group="net" href="glossary.html#pv" data-comment="PersistentVolume"><rect x="470" y="292" width="180" height="48" rx="7"/><text class="h" x="560" y="312.5" text-anchor="middle">PersistentVolume</text><text class="s" x="560" y="327.5" text-anchor="middle">cluster-wide volume</text></a>
+</svg>
+  <figcaption>A Pod names a claim. Kubernetes uses the volume bound to that claim. The claim and any ConfigMap the Pod mounts must be in the Pod’s namespace.</figcaption>
+  </figure>
+
+  <h2 id="part-addons">Addons</h2>
+  <figure class="draw map" id="map-addons">
+<p class="mk-label">What addons do for a cluster</p>
+<svg viewBox="0 0 700 266" role="img" aria-label="How networking, monitoring, logs, UI and DNS relate to Pods and Services"><defs><marker id="ah6" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
+<g data-group="addons" data-comment="Cluster addons"><rect class="fr" x="10" y="10" width="284" height="246" rx="12"/><text x="24" y="30" class="h">Cluster addons</text></g>
+<path class="ln" d="M242 67 H538" marker-end="url(#ah6)"/>
+<text class="v" x="304" y="61" text-anchor="start">assigns each Pod an IP</text>
+<path class="ln out" d="M242 137 H538" marker-end="url(#ah6)"/>
+<text class="v" x="304" y="131" text-anchor="start">collect logs and metrics</text>
+<text class="v" x="304" y="152" text-anchor="start">when installed</text>
+<path class="ln" d="M242 221 H538" marker-end="url(#ah6)"/>
+<text class="v" x="304" y="215" text-anchor="start">lists names</text>
+<g data-comment="Counts at line ends"><text class="v n" x="248" y="82" text-anchor="start">1</text><text class="v n" x="532" y="82" text-anchor="end">N</text><text class="v n" x="248" y="152" text-anchor="start">N</text><text class="v n" x="532" y="152" text-anchor="end">N</text><text class="v n" x="248" y="236" text-anchor="start">1</text><text class="v n" x="532" y="236" text-anchor="end">N</text></g>
+<a class="bx" data-group="addons" href="glossary.html#network-plugin" data-comment="network plugin"><rect x="40" y="44" width="200" height="46" rx="7"/><text class="h" x="140" y="63.5" text-anchor="middle">network plugin</text><text class="s" x="140" y="78.5" text-anchor="middle">Pod networking</text></a>
+<a class="bx" data-group="addons" href="glossary.html#observability" data-comment="metrics, logs, UI"><rect x="40" y="114" width="200" height="46" rx="7"/><text class="h" x="140" y="133.5" text-anchor="middle">metrics, logs, UI</text><text class="s" x="140" y="148.5" text-anchor="middle">varies by cluster</text></a>
+<a class="bx" data-group="addons" href="glossary.html#dns" data-comment="DNS"><rect x="40" y="198" width="200" height="46" rx="7"/><text class="h" x="140" y="217.5" text-anchor="middle">DNS</text><text class="s" x="140" y="232.5" text-anchor="middle">cluster name server</text></a>
+<a class="bx" data-group="app" href="#pod" data-comment="Pod"><rect x="540" y="44" width="130" height="116" rx="7"/><text class="h" x="605" y="106" text-anchor="middle">Pod</text></a>
+<a class="bx" data-group="net" href="#service" data-comment="Service"><rect x="540" y="198" width="130" height="46" rx="7"/><text class="h" x="605" y="217.5" text-anchor="middle">Service</text><text class="s" x="605" y="232.5" text-anchor="middle">one address</text></a>
+</svg>
+  <figcaption>The network plugin also connects Pods. Cluster DNS lets applications look up Services by name. Monitoring, logging and a user interface are optional.</figcaption>
+  </figure>
+
+  <h2 id="read">How to read the map</h2>
+  <ul>
+    <li><b>Start with the overview.</b> It shows the main parts and their connections. Each detail map answers one question about a part.</li>
+    <li><b>The left side shows machines and programs.</b> These include <span class="pill" data-group="control"></span>, <span class="pill" data-group="node"></span> and <span class="pill" data-group="addons"></span>. A platform team or cloud provider usually manages them.</li>
+    <li><b>The right side shows application objects.</b> Your team describes them in manifests, including <span class="pill" data-group="app"></span> and <span class="pill" data-group="net"></span>. The API server stores these objects in etcd. A PersistentVolume belongs to the cluster as a whole.</li>
+    <li><b>Outside the cluster</b> are the manifest, kubectl, the <a href="#registry">image registry</a>, <a href="#cloud">Cloud API</a> and <a href="#client">client</a>. The last three appear on detail maps.</li>
+    <li><b>The API server connects the two sides.</b> kubectl sends the manifest to kube-apiserver. Other components read and update records through the same API.</li>
+    <li><b>Most connections on the right lead to the Pod.</b> That makes it a good place to start. See <a href="../lessons/0001-pod.html">Pod</a>.</li>
+  </ul>
+
+  <h2 id="questions">Questions about your cluster</h2>
+  <table>
+    <thead><tr><th>Question</th><th>Answer and map link</th></tr></thead>
+    <tbody>
+      <tr><td>Which programs run on which machines?</td><td>The <a href="#map-control-plane">control plane</a> schedules work. Each <a href="#map-node">Node</a> runs a kubelet and a container runtime. <a href="#map-addons">Addons</a> supply services such as DNS.</td></tr>
+      <tr><td>What does the manifest control?</td><td>The <a href="../lessons/0001-pod.html">Pod manifest</a> names the image, resource requests, health checks and restart policy. Each field guides a different decision.</td></tr>
+      <tr><td>What happens after a crash?</td><td>The <a href="glossary.html#kubelet">kubelet</a> applies the restart policy on the same Node. A failed machine requires a <a href="../lessons/0001-pod.html#restart">replacement Pod</a>.</td></tr>
+      <tr><td>What controls the number of copies and the rollout of a new version?</td><td>A <a href="glossary.html#deployment">Deployment</a> sets the replica count and rollout strategy.</td></tr>
+      <tr><td>How do clients reach my application?</td><td>A <a href="../lessons/0002-service.html">Service</a> keeps a stable address as Pods change. <a href="#map-network">Ingress or Gateway</a> can route external traffic to it. See also <a href="glossary.html#dns">DNS</a>.</td></tr>
+      <tr><td>Where do settings and passwords come from?</td><td>A Pod can read ordinary settings from a <a href="glossary.html#configmap">ConfigMap</a> and credentials from a <a href="glossary.html#secret">Secret</a>.</td></tr>
+      <tr><td>Where does the data live?</td><td>For <a href="#map-config">persistent storage</a>, the Pod names a claim that binds to a volume. The data can outlive the Pod.</td></tr>
+      <tr><td>What can prevent a Pod from starting?</td><td>The <a href="glossary.html#kube-scheduler">scheduler</a> needs a suitable Node. The <a href="glossary.html#container-runtime">runtime</a> needs access to the image.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="sources">Map sources</h2>
+  <ul>
+    <li><a href="https://kubernetes.io/docs/concepts/overview/components/">Kubernetes Components</a>: control plane, Node, addons.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/workloads/">Workloads</a>: Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/services-networking/">Services, Load Balancing, and Networking</a> covers Services, Ingress, Gateway and Pod networking.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/">Communication between Nodes and the Control Plane</a> describes access through kube-apiserver.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/architecture/">Cluster Architecture</a> describes each component and identifies the optional ones.</li>
+    <li><a href="https://kubernetes.io/docs/reference/networking/virtual-ips/">Virtual IPs and Service Proxies</a> explains how kube-proxy watches Services and sets network rules.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/containers/images/">Images</a> explains how the container runtime pulls an image.</li>
+    <li><a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a> covers Service names.</li>
+    <li>Pod and Service counts <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a>, <a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/">Probes</a>, <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/#simple-fanout">Ingress</a>.</li>
+    <li>Storage and configuration counts <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/#binding">Persistent Volumes</a>, <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes">Access Modes</a>, <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secrets</a>.</li>
+  </ul>
+  <p>Ask a follow-up question in chat or leave a comment on the relevant block.</p>
+</main>
+</body>
+</html>

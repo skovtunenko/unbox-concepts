@@ -1,0 +1,73 @@
+/* ubc: the map page. A box that opens the map of a part has a double frame, a concept that has its home on another map has no fill, and the band of the map of a part holds the way back: the whole map in small with that part lit. */
+@media (min-width: 901px) {
+  .nw-map-page body {
+    --col: min(900px, 100vw - 132px);
+    --wide: var(--col);
+  }
+}
+.nw-map-page svg .nw-away > :is(rect, path, ellipse, circle, polygon) {
+  fill: var(--card) !important;
+}
+.nw-map-page svg .nw-opens > rect.nw-inner {
+  fill: none !important;
+  stroke-width: 1px !important;
+  opacity: .55;
+}
+.nw-whole {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin-block: -1px;
+  margin-inline-start: auto;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink-2);
+  font: var(--fw-strong) var(--fs-small)/var(--lh-solid) var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nw-whole ~ .nw-view-open {
+  margin-inline-start: 0;
+}
+.nw-small {
+  flex: none;
+}
+.nw-map-page :is(doc-flow, figure:has(> .fig-frame)) > :is(.fig-cap, figcaption) {
+  padding-right: 14px;
+}
+.nw-small rect {
+  fill: var(--ink-3);
+  opacity: .4;
+}
+.nw-small rect.on {
+  fill: var(--accent);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .nw-whole:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+}
+@media (max-width: 640px) {
+  .mk-label > .nw-whole {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: 0;
+  }
+}
+@media (forced-colors: active) {
+  .nw-small rect.on {
+    fill: Highlight;
+  }
+}
+@media print {
+  .nw-whole {
+    display: none;
+  }
+}

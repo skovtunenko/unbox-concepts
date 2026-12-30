@@ -1,0 +1,72 @@
+/* ubc: the look of a drawing that the author writes in SVG, the same as the look of doc-flow. The rules in :where() are only defaults: an attribute of the drawing is not touched, and any rule of the course wins. */
+:where(figure svg) {
+  font-family: var(--sans);
+  font-size: var(--fs-draw);
+}
+:where(figure svg :is(a, .box) > :is(rect, ellipse, circle, polygon):not([fill], [fill] *)) {
+  fill: var(--card);
+}
+:where(figure svg :is(a, .box) > :is(rect, ellipse, circle, polygon):not([stroke], [stroke] *)) {
+  stroke: var(--ink-3);
+}
+:where(figure svg :is(a, .box, [data-group]) > :is(rect, ellipse, circle, polygon):not([stroke-width])) {
+  stroke-width: 1.4px;
+}
+:where(figure svg :is(.verb, .count):not([text-anchor], [text-anchor] *)) {
+  text-anchor: middle;
+}
+:where(figure svg .name) {
+  font-weight: var(--fw-title);
+}
+:where(figure svg .link) {
+  fill: none;
+  stroke-width: 1.4px;
+}
+:where(figure svg .link:not([stroke])) {
+  stroke: var(--ink-3);
+}
+:where(figure svg .link.main) {
+  stroke-width: 3px;
+}
+:where(figure svg .link.dash) {
+  stroke-dasharray: 5 4;
+}
+:where(figure svg .count) {
+  font-weight: var(--fw-title);
+}
+:where(figure svg .verb:not([fill])) {
+  fill: var(--ink-2);
+}
+:where(figure svg :is(.verb, .count)) {
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+svg .frame > :is(rect, path, polygon) {
+  fill: none;
+  stroke: var(--tone, var(--ink-3));
+  stroke-width: 1.5px;
+}
+svg .frame > .name {
+  fill: var(--tone-ink, var(--ink));
+}
+svg .nw-pattern {
+  pointer-events: none;
+}
+svg pattern.nw-dots > circle {
+  fill: var(--tone, var(--ink-3));
+  stroke: none;
+  opacity: .5;
+}
+svg pattern.nw-hatch > path {
+  stroke: var(--tone, var(--ink-3));
+  stroke-width: 1.6px;
+  opacity: .4;
+}
+svg .nw-patterned text {
+  stroke: var(--tone-soft, var(--card));
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

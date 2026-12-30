@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes glossary</title>
+<link rel="stylesheet" href="../assets/page.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Kubernetes glossary</h1>
+  <p class="dek">Each part of the <a href="concepts.html">map</a> has a role and a physical form. Two groups have an extra column that compares how their parts behave.</p>
+</header>
+<main>
+  <h2 data-group="bounds"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
+    <tbody>
+      <tr id="cluster"><td><b>Cluster</b> <a href="concepts.html#cluster">on the map</a></td><td>A control plane and the Nodes it manages.</td><td>A group of virtual or physical machines.</td></tr>
+      <tr id="namespace"><td><b>Namespace</b> <a href="concepts.html#namespace">on the map</a></td><td>A scope for names. Objects of the same kind must have unique names in that namespace. Nodes and PersistentVolumes are cluster-wide.
+        <dl class="kv"><dt>Default namespaces</dt><dd><code>default</code>, <code>kube-node-lease</code>, <code>kube-public</code>, <code>kube-system</code></dd></dl></td><td>A record in etcd.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="control"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
+    <tbody>
+      <tr id="control-plane"><td><b>Control plane</b> <a href="concepts.html#control-plane">on the map</a></td><td>Decides where Pods run and how to reconcile the cluster with its desired state.</td><td>Processes on one or more machines. A managed service provider usually runs them.</td></tr>
+      <tr id="kube-apiserver"><td><b>kube-apiserver</b> <a href="concepts.html#kube-apiserver">on the map</a></td><td>Accepts requests to the Kubernetes API.</td><td>An HTTP server process.</td></tr>
+      <tr id="etcd"><td><b>etcd</b> <a href="concepts.html#etcd">on the map</a></td><td>Stores the cluster data that kube-apiserver writes.</td><td>A key-value database.</td></tr>
+      <tr id="kube-scheduler"><td><b>kube-scheduler</b> <a href="concepts.html#kube-scheduler">on the map</a></td><td>Chooses a Node for a Pod that has no assignment.</td><td>A process.</td></tr>
+      <tr id="kube-controller-manager"><td><b>kube-controller-manager</b> <a href="concepts.html#kube-controller-manager">on the map</a></td><td>Runs controllers that compare desired and observed state and request changes through kube-apiserver.</td><td>One process with many controllers.</td></tr>
+      <tr id="cloud-controller-manager"><td><b>cloud-controller-manager</b> <a href="concepts.html#cloud-controller-manager">on the map</a></td><td>Talks to the cloud provider, for example to create a load balancer. Used with cloud integration.</td><td>A process.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="node"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
+    <tbody>
+      <tr id="node"><td><b>Node</b> <a href="concepts.html#node">on the map</a></td><td>A machine that runs the containers in Pods.
+        <dl class="kv"><dt>Pods per Node</dt><dd>The documented large-cluster design target is up to 110. Actual capacity depends on configuration.</dd></dl></td><td>A virtual machine or a physical server.</td></tr>
+      <tr id="kubelet"><td><b>kubelet</b> <a href="concepts.html#kubelet">on the map</a></td><td>Checks the containers assigned to its Node and keeps them running as specified.</td><td>A process on the Node.</td></tr>
+      <tr id="container-runtime"><td><b>container runtime</b> <a href="concepts.html#container-runtime">on the map</a></td><td>Starts containers. It fills a role similar to the Docker engine on your machine.</td><td>A process such as containerd or CRI-O on the Node.</td></tr>
+      <tr id="kube-proxy"><td><b>kube-proxy</b> <a href="concepts.html#kube-proxy">on the map</a></td><td>Sets network rules that direct Service traffic to backends. Some network plugins replace it.</td><td>A process on the Node and rules in its operating system.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="app"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>If a container crashes</th></tr></thead>
+    <tbody>
+      <tr id="pod"><td><b><a href="../lessons/0001-pod.html">Pod</a></b> <a href="concepts.html#pod">on the map</a></td><td>The smallest unit Kubernetes schedules. One or more containers run together on a single Node.</td><td>A record in etcd and container processes on the Node.</td><td>The Pod stays on its Node. The kubelet applies the restart policy to the failed container.</td></tr>
+      <tr id="container"><td><b><a href="../lessons/0001-pod.html#container">Container</a></b></td><td>Runs a process from an image as part of a Pod.</td><td>A process with its own view of the filesystem on a Node.</td><td>On restart the container gets a fresh writable layer. Files in the old layer are lost.</td></tr>
+      <tr id="shared"><td><b><a href="../lessons/0001-pod.html#shared">Shared network and volumes</a></b></td><td>Containers in one Pod share an IP address and ports. They can mount the same volumes.</td><td>A Linux network namespace. A default <code>emptyDir</code> volume uses storage on the Node.</td><td>A volume survives a container restart in the same Pod.</td></tr>
+      <tr id="resources"><td><b><a href="../lessons/0001-pod.html#resources">Requests and limits</a></b></td><td><code>requests</code> specify the capacity the scheduler must account for. <code>limits</code> set boundaries on resource use.</td><td>Values in the manifest and cgroup settings in the Linux kernel.</td><td>If the kernel kills a container for exceeding its <code>limits</code> for memory, <code>kubectl describe pod</code> can show the reason <code>OOMKilled</code>.</td></tr>
+      <tr id="probes"><td><b><a href="../lessons/0001-pod.html#probes">Readiness and liveness probes</a></b></td><td>Readiness controls eligibility for traffic. Liveness detects when a running container needs a restart.</td><td>A request or command the kubelet repeats at intervals.</td><td><code>livenessProbe</code> handles a different failure. A process can hang without exiting. Failed probes can trigger a restart.</td></tr>
+      <tr id="restart"><td><b><a href="../lessons/0001-pod.html#restart">Restart and replacement</a></b></td><td>A container can restart inside a Pod. Replacing the Pod creates a new Pod.</td><td>A new process in the same Pod or a new Pod record in etcd.</td><td>The first retry is immediate. The default delay for repeated failures grows from 10 to 20 to 40 seconds, up to 5 minutes.</td></tr>
+      <tr id="deployment"><td><b>Deployment</b> <a href="concepts.html#deployment">on the map</a></td><td>Maintains replicas through a ReplicaSet and rolls out new versions gradually. Often used for stateless services.</td><td>A record in etcd.</td><td>For these Pods, <code>restartPolicy</code> must be <code>Always</code>. The kubelet restarts the container.</td></tr>
+      <tr id="other-workloads"><td><b>StatefulSet, DaemonSet, Job, CronJob</b> <a href="concepts.html#other-workloads">on the map</a></td><td>StatefulSet gives Pods stable identities. DaemonSet runs a Pod on each eligible Node. Job runs work to completion. CronJob creates Jobs on a schedule.</td><td>Records in etcd.</td><td>For a Job, <code>restartPolicy</code> must be <code>OnFailure</code> or <code>Never</code>. With <code>Never</code> the Job can create a new Pod instead of restarting the container.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="net"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>How a Pod uses it</th></tr></thead>
+    <tbody>
+      <tr id="service"><td><b><a href="../lessons/0002-service.html">Service</a></b> <a href="concepts.html#service">on the map</a></td><td>Gives a changing set of backends a stable address. The default scope is the cluster.</td><td>A record in etcd and network rules on Nodes.</td><td>Cluster DNS resolves the name. The kubelet can also set environment variables such as <code>ORDERS_SERVICE_HOST</code> if the Service existed when the Pod started.</td></tr>
+      <tr id="cluster-ip"><td><b><a href="../lessons/0002-service.html#cluster-ip">clusterIP</a></b></td><td>A Service address inside the cluster. It stays the same when backend Pods change.</td><td>An IP address in the Service record and network rules on Nodes.</td><td>DNS resolves the Service name to this address.</td></tr>
+      <tr id="selector"><td><b><a href="../lessons/0002-service.html#selector">selector</a></b></td><td>Matches Pod labels to select backends for a Service.</td><td>Key-value pairs in the Service record.</td><td>The controller compares the selector with Pod labels. The Pod does not need the selector.</td></tr>
+      <tr id="endpoint-slice"><td><b><a href="../lessons/0002-service.html#endpoint-slice">EndpointSlice</a></b></td><td>A set of backend addresses for a Service, with readiness information.</td><td>A record in etcd. The controller normally groups up to 100 endpoints per slice.</td><td>The proxy reads the list on behalf of applications.</td></tr>
+      <tr id="ports"><td><b><a href="../lessons/0002-service.html#ports">Service and target ports</a></b></td><td><code>port</code> is the port the client contacts. <code>targetPort</code> identifies the port on which the process listens.</td><td>Numbers in the Service record. For <code>targetPort</code> you can also use a port name.</td><td>The client uses <code>port</code> in the request. The process listens on <code>targetPort</code>.</td></tr>
+      <tr id="service-type"><td><b><a href="../lessons/0002-service.html#service-type">Service type</a></b></td><td>Determines how clients reach a Service. <code>ClusterIP</code> gives access inside the cluster. <code>NodePort</code> also exposes a port on each eligible Node. <code>LoadBalancer</code> requests a load balancer from the infrastructure.</td><td>A field in the Service record. The default is <code>ClusterIP</code>.</td><td>For a Pod inside the cluster, all three normally offer the same internal address.</td></tr>
+      <tr id="ingress"><td><b>Ingress, Gateway</b> <a href="concepts.html#ingress">on the map</a></td><td>Ingress rules or routes attached to a Gateway direct external HTTP traffic to a Service. They need a controller. Kubernetes recommends Gateway for new projects.</td><td>API records and a separate controller process.</td><td>The rule references a Service. The Pod receives forwarded traffic.</td></tr>
+      <tr id="configmap"><td><b>ConfigMap</b> <a href="concepts.html#configmap">on the map</a></td><td>gives nonconfidential settings as key-value pairs.
+        <dl class="kv"><dt>Data capacity</dt><dd>Up to 1 MiB.</dd></dl></td><td>A record in etcd.</td><td>Environment variables, command arguments or files in a volume.</td></tr>
+      <tr id="secret"><td><b>Secret</b> <a href="concepts.html#secret">on the map</a></td><td>Holds passwords and tokens. By default, storage in etcd is unencrypted.
+        <dl class="kv"><dt>Data capacity</dt><dd>Up to 1 MiB.</dd></dl></td><td>A record in etcd. The API represents binary values in base64.</td><td>Files in a volume or environment variables. The kubelet can also use a Secret to access a private image registry.</td></tr>
+      <tr id="pvc"><td><b>PersistentVolumeClaim</b> <a href="concepts.html#pvc">on the map</a></td><td>Requests storage with a given size and access mode.</td><td>A record in etcd.</td><td>As a volume. The Pod identifies the claim in <code>spec.volumes</code>.</td></tr>
+      <tr id="pv"><td><b>PersistentVolume</b> <a href="concepts.html#pv">on the map</a></td><td>Storage that can outlive a Pod. One bound claim corresponds to one volume.</td><td>A record in etcd and backing storage, such as NFS or a cloud disk.</td><td>Through the claim. Kubernetes finds the volume bound to it.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="addons"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
+    <tbody>
+      <tr id="network-plugin"><td><b>Network plugin</b> <a href="concepts.html#network-plugin">on the map</a></td><td>Assigns Pod IPs and connects Pods.</td><td>Networking software installed in the cluster.</td></tr>
+      <tr id="dns"><td><b>DNS</b> <a href="concepts.html#dns">on the map</a></td><td>Resolves Service names so programs can use a name instead of an IP.</td><td>A DNS server inside the cluster.</td></tr>
+      <tr id="observability"><td><b>metrics, logs, UI</b> <a href="concepts.html#observability">on the map</a></td><td>Collect metrics and logs or display cluster state. The mix varies by cluster.</td><td>Separate programs.</td></tr>
+    </tbody>
+  </table>
+  <h2 data-group="around"></h2>
+  <table>
+    <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
+    <tbody>
+      <tr id="manifest"><td><b>Manifest</b> <a href="concepts.html#manifest">on the map</a></td><td>Describes an object that must exist in the cluster.</td><td>A text file, usually YAML.</td></tr>
+      <tr id="kubectl"><td><b>kubectl</b> <a href="concepts.html#kubectl">on the map</a></td><td>Sends requests to kube-apiserver.</td><td>A program on your machine or in CI.</td></tr>
+      <tr id="registry"><td><b>Image registry</b> <a href="concepts.html#registry">on the map</a></td><td>Stores images as in Docker. Your build pipeline builds and uploads them.</td><td>A server.</td></tr>
+      <tr id="cloud"><td><b>Cloud API</b> <a href="concepts.html#cloud">on the map</a></td><td>Manages machines, disks and load balancers for a provider.</td><td>An external service.</td></tr>
+      <tr id="client"><td><b>Client</b> <a href="concepts.html#client">on the map</a></td><td>Calls your service from outside the cluster.</td><td>A browser or another service.</td></tr>
+    </tbody>
+  </table>
+  <p>Definitions come from the following documentation <a href="https://kubernetes.io/docs/reference/glossary/">Kubernetes Glossary</a> and <a href="https://kubernetes.io/docs/concepts/architecture/">Cluster Architecture</a>.</p>
+  <p>Container failures <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod Lifecycle</a>, <a href="https://kubernetes.io/docs/concepts/storage/volumes/">Volumes</a>, <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource Management</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Jobs</a>. How Pods use these objects <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a>, <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress</a>, <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secrets</a>, <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">Persistent Volumes</a>. Limits <a href="https://kubernetes.io/docs/setup/best-practices/cluster-large/">Considerations for large clusters</a>, <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespaces</a>.</p>
+</main>
+</body>
+</html>

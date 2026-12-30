@@ -1,0 +1,62 @@
+
+.nw-members { --mark: color-mix(in srgb, var(--accent) 88%, var(--ink)); --row: 40px; --bead: 22px; --rail: 9px; margin: 2px 0 10px; }
+.nw-parts { max-height: calc(4.5 * var(--row)); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.nw-parts:empty { display: none; }
+.nw-parts li { position: relative; display: flex; align-items: center; gap: 4px; margin: 0; }
+.nw-pop.feedback .nw-member, .nw-pop.feedback .nw-gather { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--row); padding: 0 8px 0 var(--rail); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.nw-pop.feedback .nw-member { flex: 1; }
+.nw-member-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-small); }
+.nw-member small { flex: none; color: var(--ink-2); font: var(--fw-text) var(--fs-micro)/var(--lh-small) var(--sans); }
+.nw-member-bead { --mark: color-mix(in srgb, var(--accent) 88%, var(--ink)); box-sizing: border-box; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--mark); border-radius: 50%; background: var(--mark); color: var(--paper); font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--sans); font-variant-numeric: tabular-nums; transition: background .16s, color .16s; }
+.nw-member-bead:empty { border: 6px solid var(--card); box-shadow: inset 0 0 0 5px var(--mark); }
+.nw-member-bead.free { border-style: dashed; background: var(--card); color: var(--mark); }
+.nw-member-bead .nw-i { width: 14px; height: 14px; stroke-width: 2; }
+.nw-parts li::before, .nw-parts li::after, .nw-gather::before { content: ""; position: absolute; z-index: 1; left: calc(var(--rail) + var(--bead) / 2 - 1px); width: 2px; height: calc((var(--row) - var(--bead)) / 2 - 1px); background: var(--mark); pointer-events: none; }
+.nw-parts li::before, .nw-gather::before { top: 0; }
+.nw-parts li::after { bottom: 0; }
+.nw-parts li:first-child::before, .nw-parts:empty + .nw-gather::before { content: none; }
+.nw-parts li:last-child::after, .nw-gather::before { background: radial-gradient(circle, var(--mark) 1px, transparent 1.4px) 50% 0 / 2px 5px; }
+.nw-pop.feedback .nw-gather { width: 100%; border: 1px dashed color-mix(in srgb, var(--mark) 55%, var(--card)); padding-left: calc(var(--rail) - 1px); background: color-mix(in srgb, var(--accent) 6%, var(--card)); color: var(--mark); transition: background .16s, border-color .16s; }
+.nw-gather::before { left: calc(var(--rail) + var(--bead) / 2 - 2px); }
+.nw-gather kbd { flex: none; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--mark) 35%, var(--card)); border-radius: 6px; background: var(--card); color: var(--ink-2); font: var(--fw-text) var(--fs-micro)/var(--lh-solid) var(--sans); white-space: nowrap; }
+.nw-pop.feedback .nw-out { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; margin-right: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--ink-2); cursor: pointer; transition: background .16s, border-color .16s, color .16s; }
+.nw-out::after { content: ""; position: absolute; inset: -6px -4px; }
+.nw-out .nw-i { width: 12px; height: 12px; stroke-width: 2; }
+.nw-out span { max-width: 0; overflow: hidden; white-space: nowrap; line-height: var(--lh-small); opacity: 0; }
+.nw-pop.feedback .nw-out:focus-visible { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.nw-out:focus-visible span { max-width: 12ch; margin-left: 5px; padding-right: 3px; opacity: 1; }
+.nw-parts li:has(.nw-out:focus-visible) small { display: none; }
+.nw-parts li:has(.nw-out:focus-visible) .nw-member-bead { border: 1.5px dashed var(--mark); background: var(--card); box-shadow: none; color: var(--mark); }
+@media (hover: hover) {
+  .nw-pop.feedback .nw-member:hover { background: var(--sunk); }
+  .nw-pop.feedback .nw-gather:hover { border-color: var(--mark); border-style: solid; background: color-mix(in srgb, var(--accent) 13%, var(--card)); }
+  .nw-gather:hover .free { border-style: solid; background: var(--mark); color: var(--paper); }
+  .nw-gather:hover::before, .nw-parts:has(+ .nw-gather:hover) li:last-child::after { background: var(--mark); }
+  .nw-pop.feedback .nw-out:hover { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .nw-out:hover span { max-width: 12ch; margin-left: 5px; padding-right: 3px; opacity: 1; }
+  .nw-parts li:has(.nw-out:hover) small { display: none; }
+  .nw-parts li:has(.nw-out:hover) .nw-member-bead { border: 1.5px dashed var(--mark); background: var(--card); box-shadow: none; color: var(--mark); }
+}
+.nw-tint.whole.here { border-color: var(--mark); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 2px var(--mark); }
+.nw-tint.whole.out { border: 1.5px dashed var(--mark); background: color-mix(in srgb, var(--paper) 62%, transparent); }
+.nw-flying { position: fixed; z-index: 60; margin: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .nw-gather .nw-i, .nw-out .nw-i { transition: transform .32s cubic-bezier(.3, 1.6, .5, 1); }
+  .nw-out span { transition: max-width .22s ease-out, opacity .16s; }
+  .nw-gather:focus-visible .nw-i, .nw-out:focus-visible .nw-i { transform: rotate(90deg); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .nw-gather:hover .nw-i, .nw-out:hover .nw-i { transform: rotate(90deg); }
+}
+@media (max-width: 640px), (hover: none) {
+  .nw-members { --row: 48px; }
+  .nw-gather kbd { display: none; }
+  .nw-pop.feedback .nw-out { min-width: 44px; height: 44px; margin-right: 0; border-color: transparent; border-radius: 22px; }
+  .nw-out .nw-i { width: 14px; height: 14px; }
+  .nw-out::after { content: none; }
+  .nw-out:focus-visible span { max-width: 0; margin: 0; padding: 0; }
+}
+@media (forced-colors: active) {
+  .nw-pop.feedback :is(.nw-gather, .nw-out) { border-color: ButtonText; }
+  .nw-parts li::before, .nw-parts li::after, .nw-gather::before { background: CanvasText; }
+}

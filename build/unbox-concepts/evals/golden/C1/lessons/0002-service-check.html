@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-check 02 · Service</title>
+<link rel="stylesheet" href="../assets/page.css"><script src="../assets/course.js"></script><script src="../assets/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Self-check 02 · Service</h1>
+  <p class="dek">Six questions about <a href="0002-service.html">Service</a>. Answer from memory. Then copy your response into the chat.</p>
+</header>
+<main>
+<doc-ask test id="q-ready">
+  <p>One of three ready backend Pods fails its <code>readinessProbe</code>. What changes once routing updates?</p>
+  <label><input type="radio" name="q-ready" value="a"> The Service gets a new clusterIP</label>
+  <label><input type="radio" name="q-ready" value="b" data-ok> New connections go to the other two Pods</label>
+  <label><input type="radio" name="q-ready" value="c"> The client sees a new name</label>
+  <label><input type="radio" name="q-ready" value="d"> The container restarts immediately</label>
+  <div class="why">The address of this Pod in the <a href="0002-service.html#endpoint-slice">EndpointSlice</a> is no longer ready for ordinary traffic. <a href="0002-service.html#cluster-ip">clusterIP</a> stays the same and the container keeps running.</div>
+</doc-ask>
+
+<doc-ask test id="q-fields">
+  <p>What does each Service field determine?</p>
+  <ul class="match" data-options="how clients reach the Service|which port the process listens on|which Pods match|which port the client uses"><li data-ok="which Pods match"><code>selector</code></li><li data-ok="which port the client uses"><code>port</code></li><li data-ok="how clients reach the Service"><code>type</code></li><li data-ok="which port the process listens on"><code>targetPort</code></li></ul>
+  <div class="why"><ul><li><a href="0002-service.html#selector">selector</a> matches the Pod labels.</li><li><a href="0002-service.html#ports">port</a> is the client port. The process listens on targetPort.</li><li><a href="0002-service.html#service-type">type</a> sets the access method.</li></ul></div>
+</doc-ask>
+
+<doc-ask test id="q-path">
+  <p>A client Pod uses a Service name. Put the events in order.</p>
+  <ol class="rank" data-name="q-path"><li data-pos="3">The client connects to the clusterIP</li><li data-pos="1">The client asks DNS for the address</li><li data-pos="4">The network rules forward traffic to a Pod</li><li data-pos="2">DNS returns the clusterIP</li></ol>
+  <div class="why">The name first resolves to the <a href="0002-service.html#cluster-ip">clusterIP</a>. Then network rules on the client Node select a backend.</div>
+</doc-ask>
+
+<doc-ask test id="q-true">
+  <p>A regular Service is created without a <code>type</code> field. Which statements are true?</p>
+  <label><input type="checkbox" name="q-true" value="a"> It is public on the internet</label>
+  <label><input type="checkbox" name="q-true" value="b" data-ok> It has a clusterIP</label>
+  <label><input type="checkbox" name="q-true" value="c" data-ok> It is reachable inside the cluster</label>
+  <label><input type="checkbox" name="q-true" value="d"> It reserves a port on every Node</label>
+  <div class="why">The <a href="0002-service.html#service-type">type</a> defaults to ClusterIP for internal access. NodePort adds a port on Nodes.</div>
+</doc-ask>
+
+<doc-ask test id="q-empty">
+  <p>Service <code>orders</code> exists and its Pods are running, but requests fail. ENDPOINTS shows <code>&lt;none&gt;</code>. What must you check first?</p>
+  <textarea name="q-empty"></textarea>
+</doc-ask>
+
+<doc-ask test id="q-replace">
+  <p>A Node failed and a replacement Pod started elsewhere. Explain why the client can keep the same Service address.</p>
+  <textarea name="q-replace"></textarea>
+</doc-ask>
+</main>
+</body>
+</html>

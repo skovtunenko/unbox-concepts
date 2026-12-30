@@ -1,0 +1,28 @@
+
+.end { margin-top: 32px; color: var(--ink-3); font-size: var(--fs-small); }
+.works { position: absolute; inset: 0 0 auto; z-index: 5; background: var(--paper); }
+html { scroll-padding-top: 24px; }
+body:has(> .works) { padding-top: 62px !important; }
+body:has(> .works) .nw-toc.rail { padding-top: 56px; }
+@media (max-width: 720px) { .works svg { display: none !important; } .works a { padding: 0 7px !important; } }
+.draw svg a > rect.nw-inner { fill: none !important; stroke-width: 1 !important; opacity: .6; pointer-events: none; }
+.get { margin-block: 4px 24px; }
+.get fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; border: 0; }
+.get legend { float: left; margin-right: 8px; padding: 0; color: var(--ink-2); font-size: var(--fs-small); }
+.get label { position: relative; cursor: pointer; }
+.get input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.get label span { display: block; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--ink-2); font-size: var(--fs-small); line-height: 1.2; }
+.get input:checked + span { border-color: var(--field-line); background: var(--card); color: var(--ink); font-weight: var(--fw-title); }
+.get input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cmd { display: flex; align-items: start; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.cmd pre { flex: 1; min-width: 0; margin: 0; padding: 9px 0; border: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fw-text) var(--fs-small)/1.6 var(--mono); }
+.cmd pre[hidden] { display: none; }
+.cmd pre code { padding: 0; border: 0; background: none; font: inherit; }
+.copy { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font: var(--fw-title) var(--fs-small)/1 var(--sans); cursor: pointer; }
+.get > p { margin: 10px 0 0; }
+.way { margin-block: 24px; }
+.way h4 { margin: 0 0 12px; }
+.way ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.way li { margin: 0; padding: 12px 14px; border: 1.5px dashed var(--field-line); border-radius: var(--r-sm); }
+.way li b, .way li span { display: block; }
+.way li span { color: var(--ink-2); font-size: var(--fs-small); }

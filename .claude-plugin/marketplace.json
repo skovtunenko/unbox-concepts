@@ -1,0 +1,16 @@
+{
+  "name": "unbox-concepts",
+  "owner": {
+    "name": "skovtunenko",
+    "url": "https://github.com/skovtunenko"
+  },
+  "description": "Unbox Concepts: an agent skill that teaches you an unfamiliar topic from its map, one part at a time, in drawings.",
+  "plugins": [
+    {
+      "name": "unbox-concepts",
+      "source": "./skills",
+      "description": "Unpacks a topic concept by concept, from the whole map down into each black box, with visuals, so that you learn it over many sessions.",
+      "category": "productivity"
+    }
+  ]
+}

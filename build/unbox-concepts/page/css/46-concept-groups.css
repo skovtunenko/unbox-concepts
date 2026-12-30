@@ -1,0 +1,136 @@
+/* ubc: the groups of concepts. A box, a pill and a heading with data-group take the colour of the group: 00-tokens-themes.css makes it from the numbers that 58-concept-groups.js gives to each group. The key under a drawing has a small box for each group and a line for each sign, and the boxes of the other groups fade when the reader presses one. */
+svg [data-group] > :is(rect, ellipse, circle, polygon),
+svg :is(rect, ellipse, circle, polygon, path)[data-group],
+svg.nw .node[data-group]:not(.new, .gone, .mod) > :is(rect, path, ellipse),
+svg.nw .actor[data-group] rect {
+  fill: var(--tone-soft);
+  stroke: var(--tone);
+}
+svg.nw .node[data-group] :is(.sub, .more) {
+  fill: var(--ink-2);
+}
+.pill[data-group] {
+  border-color: transparent;
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.nw-faded {
+  opacity: .22;
+}
+.nw-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans);
+}
+.nw-key :is(button, span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.nw-key button {
+  cursor: pointer;
+}
+.nw-key button::before,
+.gl-key::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 20px;
+  height: 14px;
+  border: 1.5px solid var(--tone);
+  border-radius: 4.5px;
+  background: var(--dots, none), var(--tone-soft);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.nw-key button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.nw-key i {
+  flex: none;
+  width: 24px;
+  border-top: 2px solid var(--ink-3);
+}
+.nw-key i.main {
+  border-top-width: 3px;
+}
+.nw-key i.dash {
+  border-top-style: dashed;
+}
+.nw-key i.new {
+  border-color: var(--green);
+}
+.nw-key i.gone {
+  border-color: var(--red);
+}
+.nw-key i.mod {
+  border-color: var(--amber);
+}
+.nw-key i.box {
+  width: 20px;
+  height: 14px;
+  border: 1.5px solid var(--tone, var(--ink-3));
+  border-radius: 4.5px;
+}
+.nw-key i.box.opens {
+  outline: 1px solid var(--ink-3);
+  outline-offset: -5px;
+}
+.nw-key i.box.hatch {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--tone, var(--ink-3)) 60%, transparent) 3px 4px), var(--tone-soft, transparent);
+}
+.nw-key i.box.amber {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.nw-key i.box.red {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+.nw-key svg {
+  flex: none;
+}
+.nw-key b {
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nw-key button {
+    transition: transform .1s ease;
+  }
+  .nw-key button:active {
+    transform: translateY(.5px);
+  }
+}
+@media (hover: hover) {
+  .nw-key button:not([aria-pressed="true"]):hover {
+    border-color: color-mix(in srgb, var(--tone, var(--ink)) 38%, var(--line));
+    background: var(--card);
+    color: var(--ink);
+  }
+}
+@media (pointer: coarse) {
+  .nw-key button {
+    min-height: 40px;
+  }
+}
+@media print {
+  .nw-faded {
+    opacity: 1;
+  }
+}

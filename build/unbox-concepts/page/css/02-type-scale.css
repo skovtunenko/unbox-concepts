@@ -1,0 +1,54 @@
+/* ubc: the type scale of the page. Every font size, weight and line height of every other part comes from these tokens: tests/type.test.mjs fails on a raw value.
+   The rule of the scale: a title or a label is never set smaller than the text that it names. It takes the size of that text or a larger one, and a heavier weight.
+   So the order h1 > h2 > h3 > h4 > title >= body >= small >= micro holds, and no text is under 12 px. Sizes are in rem: they follow the font size that the reader set in the browser.
+
+   Size              px      Role
+   --fs-h1           28-38   the title of the page (serif)
+   --fs-h2           24      the title of a section (serif)
+   --fs-h3           20      h3; the name of a concept of level 1
+   --fs-h4           18      h4; the name of a concept of level 2
+   --fs-title        16      each other title, with --fw-title: h5, h6, the name of a concept of level 3, a summary, a column of a table, the label of a fact,
+                             the title of a drawing, of a card and of a window, a question. A title over small text or code can take --fs-small.
+   --fs-body         16      text that the reader reads: paragraphs, lists, cells of a table, facts, notes, options, text fields
+   --fs-small        14      text that explains another thing: captions, hints, second lines, the status of a control; the labels of buttons and of menus
+   --fs-code         14      a block of code and each header in the code font
+   --fs-in-text      7/8     code, kbd and small inside a line: 7/8 of the text around it, and not under --fs-micro
+   --fs-micro        12      counters, badges, pills, key hints: marks that title nothing
+   --fs-draw         12 px   text inside a drawing that the script lays out. It is in px, not in rem: the script computes the widths of the boxes from the count of letters.
+   --fs-ornament     68      the quote mark of a blockquote
+
+   Weight            Role
+   --fw-text   430   text
+   --fw-medium 500   serif titles; a keyword in code
+   --fw-strong 550   b and strong; the labels of buttons and of badges
+   --fw-title  600   each title and each label in the sans and code fonts
+
+   Line height        Role
+   --lh-solid  1      one line in a control or a badge: the box gives the height
+   --lh-head   1.2    h1, h2
+   --lh-title  1.35   titles and labels that can wrap
+   --lh-small  1.5    small text, and text in a tight box: captions, hints, facts, options
+   --lh-text   1.6    body text and code */
+:root {
+  --fs-micro: .75rem;
+  --fs-small: .875rem;
+  --fs-code: .875rem;
+  --fs-body: 1rem;
+  --fs-title: 1rem;
+  --fs-h4: 1.125rem;
+  --fs-h3: 1.25rem;
+  --fs-h2: 1.5rem;
+  --fs-h1: clamp(1.75rem, 4.4vw, 2.375rem);
+  --fs-in-text: max(.875em, var(--fs-micro));
+  --fs-draw: 12px;
+  --fs-ornament: 4.25rem;
+  --fw-text: 430;
+  --fw-medium: 500;
+  --fw-strong: 550;
+  --fw-title: 600;
+  --lh-solid: 1;
+  --lh-head: 1.2;
+  --lh-title: 1.35;
+  --lh-small: 1.5;
+  --lh-text: 1.6;
+}

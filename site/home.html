@@ -1,0 +1,43 @@
+<header>
+  <h1>Unbox Concepts</h1>
+  <p class="dek">Understand an unfamiliar topic faster. Your agent draws the map of the whole topic, starts from what you already know, and explains one part at a time in drawings.</p>
+</header>
+<main>
+  <section class="get" id="install" data-comment="Install">
+    <fieldset><legend>Install with</legend><label><input type="radio" name="tool" value="0" checked><span>skills CLI</span></label><label><input type="radio" name="tool" value="1"><span>Claude Code</span></label><label><input type="radio" name="tool" value="2"><span>Codex</span></label><label><input type="radio" name="tool" value="3"><span>kasetto</span></label></fieldset>
+    <div class="cmd"><pre><code>npx skills add skovtunenko/unbox-concepts</code></pre><pre hidden><code>claude plugin marketplace add skovtunenko/unbox-concepts
+claude plugin install unbox-concepts@unbox-concepts</code></pre><pre hidden><code>codex plugin marketplace add skovtunenko/unbox-concepts
+codex plugin add unbox-concepts@unbox-concepts</code></pre><pre hidden><code>test -f kasetto.yaml || echo "agent: claude-code" &gt; kasetto.yaml
+kst add https://github.com/skovtunenko/unbox-concepts --skill unbox-concepts --project</code></pre><button type="button" class="copy">Copy</button></div>
+    <p>Start a new session and say <q>use unbox concepts to learn Kubernetes</q>, or name your own topic, a link or a folder with code.</p>
+  </section>
+
+  <h2 id="guide">Learn how it works</h2>
+  <p>This guide is itself a course, made with the skill. Select a box, or start with <a href="lessons/0001-start.html">lesson one</a>.</p>
+  {{map}}
+  <section class="way" data-comment="The lessons of the guide">
+    <ol><li><a href="lessons/0001-start.html"><b>01 Start</b></a><span>walk through the first chat</span></li><li><a href="lessons/0002-pages.html"><b>02 Pages</b></a><span>use the map and the links</span></li><li><a href="lessons/0003-remarks.html"><b>03 Remarks</b></a><span>mark a dense text and see a better one</span></li></ol>
+  </section>
+
+  <h2 id="for">What it is for</h2>
+  <div class="cols tight">
+    <div class="card"><h4>You think in pictures</h4><p>You see the parts and their relations first. Each idea has a drawing, and the text is short.</p></div>
+    <div class="card"><h4>You already know something</h4><p>The agent asks what you know and starts there.</p></div>
+    <div class="card"><h4>You decide how deep to go</h4><p>Open only the boxes that you need. Ask for more at any place.</p></div>
+  </div>
+
+  <h2 id="examples">Examples of real topics</h2>
+  <p>An example has the first lessons of a course, not the whole course.</p>
+  <div class="cols tight">
+    <a class="card example" href="examples/kubernetes/reference/concepts.html" data-comment="Example: Kubernetes"><h4>Kubernetes</h4><p>For a developer who knows Docker. The map, the glossary and two lessons with a self-check.</p></a>
+  </div>
+
+  <p class="end">Built on <a href="https://github.com/mattpocock/skills/tree/main/skills/productivity/teach">teach</a> by Matt Pocock (MIT) and <a href="https://github.com/anthropics/claude-plugins-community/tree/main/html-plan">html-plan</a> (Apache-2.0).</p>
+</main>
+<template id="strip">{{strip}}</template>
+<script>
+new MutationObserver((_, ready) => { ready.disconnect(); document.body.prepend(document.querySelector('#strip').content); }).observe(document.documentElement, { attributeFilter: ['data-nw-ready'] });
+const shown = () => document.querySelector('.cmd pre:not([hidden])'), copy = document.querySelector('.copy');
+document.querySelector('.get fieldset').onchange = (e) => { document.querySelectorAll('.cmd pre').forEach((pre, i) => { pre.hidden = i !== +e.target.value; }); copy.textContent = 'Copy'; };
+copy.onclick = async () => { await navigator.clipboard.writeText(shown().textContent); copy.textContent = 'Copied'; };
+</script>

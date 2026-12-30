@@ -1,0 +1,10 @@
+{
+  "unclear": "When you show that you understand something, the agent writes a short note about it. In the next session, it reads its notes first. If you do not choose the next lesson, it chooses one that is a little harder.",
+  "deeper": "A record is a small Markdown file with a number, a title and one to three sentences. They say what you learned and why it matters for later sessions.",
+  "why": "A new session does not know what you understood in the last one. The record tells it, so the agent does not teach you the same thing again.",
+  "example": "You write “I know Docker”. The agent makes the file <code>0001-knows-docker.md</code>. A course on Kubernetes then starts from Docker and does not explain containers again.",
+  "wider": "The mission says why you learn. The learning records say what you know. The agent uses both to choose the next lesson.",
+  "similar": "A record is like the note of a teacher about one student. But it does not list what was taught, only what you understood or knew before.",
+  "opposite": "The glossary says what a concept is. A learning record says what you know about it.",
+  "gone": "The agent takes the paragraph off the page. With the reason “I know this”, it also writes a learning record and does not teach the thing again."
+}
