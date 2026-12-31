@@ -186,10 +186,15 @@ test("a reader can do each step of the guide on a wide screen and on a phone", {
         if (name === "wide") {
           const inMenu = await page.run("(() => { const link = document.querySelector('.nw-toc.rail [href$=\"/kubernetes/reference/concepts.html\"]'), r = link.getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.top + r.height / 2) === link; })()");
           assert.ok(inMenu, `${place}: the menu does not show the Kubernetes course`);
-          for (const height of [950, 800]) {
+          for (const height of [950, 899, 800, 780]) {
             await page.send("Emulation.setDeviceMetricsOverride", {width: 1400, height, deviceScaleFactor: 1, mobile: false});
             await still(page);
-            assert.deepEqual(await page.run("[...document.querySelectorAll('.nw-toc.rail .nw-course a')].filter((link) => { const r = link.getBoundingClientRect(); return document.elementFromPoint(r.left + 60, r.top + r.height / 2) !== link; }).map((link) => link.textContent)"), [], `${place}: the menu hides links at ${height} px`);
+            const menu = await page.run(`(${linksOfTheMenu})()`);
+            if (height === 950) assert.deepEqual(menu.course.hidden, [], `${place}: the menu hides links at ${height} px`);
+            for (const [list, {shown, lost}] of Object.entries(menu)) {
+              assert.ok(shown > 0, `${place}: the menu shows no link of the ${list} at ${height} px`);
+              assert.deepEqual(lost, [], `${place}: the ${list} does not scroll to these links at ${height} px`);
+            }
           }
           await page.send("Emulation.setDeviceMetricsOverride", {width: 1400, height: 950, deviceScaleFactor: 1, mobile: false});
         }
@@ -209,6 +214,15 @@ test("a reader can do each step of the guide on a wide screen and on a phone", {
   } finally { await page.close(); stop(); }
 }));
 
+const linksOfTheMenu = () => {
+  const isSeen = (link) => { const r = link.getBoundingClientRect(); return document.elementFromPoint(r.left + 60, r.top + r.height / 2) === link; };
+  const isReached = (link) => { link.scrollIntoView({block: "nearest", behavior: "instant"}); return isSeen(link); };
+  const names = (links) => links.map((link) => link.textContent);
+  return Object.fromEntries(["course", "contents"].map((list) => {
+    const links = [...document.querySelectorAll(`.nw-toc.rail .nw-${list} .nw-list a`)], hidden = links.filter((link) => !isSeen(link));
+    return [list, {shown: links.length - hidden.length, hidden: names(hidden), lost: names(links.filter((link) => !isReached(link)))}];
+  }));
+};
 const everyDrawing = () => {
   document.querySelectorAll("details").forEach((fold) => { fold.open = true; });
   document.querySelectorAll(".pl-depth button:last-child").forEach((all) => all.click());
