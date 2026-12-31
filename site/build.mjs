@@ -50,8 +50,7 @@ const DOUBLE_FRAME = /(<a href="#map-[^>]*>)<rect x="(\d+)" y="(\d+)" width="(\d
 const wholeMap = source("reference/concepts.html").match(/<figure>[\s\S]*?<\/figure>/)[0]
   .replace(DOUBLE_FRAME, (all, _, x, y, w, h) => `${all}<rect class="nw-inner" x="${+x + 4}" y="${+y + 4}" width="${w - 8}" height="${h - 8}" rx="6"/>`)
   .replaceAll('href="#map-', 'href="reference/concepts.html#map-').replaceAll("../", "").replace("<figure>", '<figure class="draw">');
-const strip = worksNav("unbox-concepts").replace("</nav>", `<a href="#" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><rect width="24" height="24" rx="7.2" fill="#ae4b29" stroke="none"/><rect x="5" y="5" width="14" height="14" rx="2.4"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" stroke="none"/></svg><span>Unbox Concepts</span> <small>learn a topic</small></a></nav>`);
-const home = filled(source("home.html"), {map: wholeMap, strip});
+const home = filled(source("home.html"), {map: wholeMap, strip: worksNav("unbox-concepts")});
 out["index.html"] = page("", h1(home), home, `<link rel="stylesheet" href="assets/home.css"><style>${worksCss}</style><meta name="generator" content="Unbox Concepts ${version}">`);
 for (const file of readdirSync(join(here, "assets"))) out[`assets/${file}`] = source(`assets/${file}`);
 
@@ -66,7 +65,7 @@ for (const [name, text] of Object.entries(out)) {
 }
 for (const folder of [site, shown]) for (const file of ["page.css", "page.js"]) cpSync(join(skill, "assets", file), join(folder, "assets", file));
 
-const TEACHES = {"SKILL.md": "0001-start", "MISSION-FORMAT.md": "0001-start", "RESOURCES-FORMAT.md": "0001-start", "CONCEPT-FORMAT.md": "0002-pages", "MAP-FORMAT.md": "0002-pages", "SELF-CHECK-FORMAT.md": "0002-pages", "RESPONSE-FORMAT.md": "0003-remarks", "LEARNING-RECORD-FORMAT.md": "0003-remarks"};
+const TEACHES = {"SKILL.md": "0001-start", "MISSION-FORMAT.md": "0001-start", "PAGE-BLOCKS.md": "0002-pages", "CONCEPT-FORMAT.md": "0002-pages", "MAP-FORMAT.md": "0002-pages", "SELF-CHECK-FORMAT.md": "0002-pages", "RESPONSE-FORMAT.md": "0003-remarks"};
 const review = join(here, "reviewed.json"), now = Object.fromEntries(Object.keys(TEACHES).map((file) => [file, createHash("sha256").update(readFileSync(join(skill, file), "utf8").replace(/^  version: .*$/m, "")).digest("hex").slice(0, 12)]));
 if (flags.compared) writeFileSync(review, `${JSON.stringify(now, null, 2)}\n`);
 const before = JSON.parse(readFileSync(review, "utf8"));

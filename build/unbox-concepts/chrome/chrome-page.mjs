@@ -1,14 +1,14 @@
-// Chrome for the tests, the parts of the skill's page, and one page in headless Chrome that real keys drive over the DevTools protocol.
+// Chrome for the tests: one page in headless Chrome that real keys drive over the DevTools protocol.
 // The page has a clock that a test moves: `passes(ms)` takes the page `ms` ahead at once, `until(condition)` moves it until the condition holds, and `comes(condition)` leaves the clock alone.
+// The page always has a mouse, as `(hover: hover) and (pointer: fine)`: a server has none, and Chrome would then hide all that a pointer opens.
 // BROWSER_TESTS=required (the default when CI is set) runs the tests in Chrome also where Chrome cannot start, and they fail there;
 // BROWSER_TESTS=optional (the default elsewhere) skips them and says why.
 import {spawn, spawnSync} from "node:child_process";
-import {mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {PAGE_CLOCK, pagePasses} from "../../unbox-concepts/tests/page-clock.mjs";
-import {skillUrl} from "./skill-path.mjs";
-const {findChrome} = await import(skillUrl("scripts/lib/chrome.mjs"));
+import {findChrome} from "./find-chrome.mjs";
+import {PAGE_CLOCK, pagePasses} from "./page-clock.mjs";
 
 export const chrome = findChrome();
 function starts() {
@@ -18,15 +18,14 @@ function starts() {
 const REQUIRED = (process.env.BROWSER_TESTS ?? (process.env.CI ? "required" : "optional")) === "required";
 export const missing = !chrome ? "no Chrome found; set CHROME_BIN to its path" : starts() ? false : "Chrome does not start here, as in a sandbox";
 export const skip = REQUIRED ? false : missing;
-export const fileOf = (file) => new URL(skillUrl(`${file.startsWith("vendor/") ? "scripts/_" : "assets/"}${file}`));
-export const own = (file) => readFileSync(fileOf(file), "utf8");
 const NAMED = {Esc: ["Escape", 27], CR: ["Enter", 13, "\r"], Tab: ["Tab", 9], BS: ["Backspace", 8], Del: ["Delete", 46], Left: ["ArrowLeft", 37], Down: ["ArrowDown", 40]};
 const MOTION_ON_WHATEVER_THE_SYSTEM_ASKS_FOR = "--force-prefers-no-reduced-motion", CONTROL = 2, COMMAND = 4, SHIFT = 8;
+const MOUSE_ALSO_ON_A_SERVER_WITHOUT_ONE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
 const PAGE_TAKES_NO_PRESS_UNTIL_VIEW_TRANSITION_ENDS = "(async () => { while (document.activeViewTransition) await new Promise(requestAnimationFrame); })()";
 const heldAtSomeFrame = (condition) => `new Promise((done) => { const look = () => { let held = false; try { held = ${condition}; } catch {} if (held) done(true); else requestAnimationFrame(look); }; look(); })`;
 const GIVE_UP_AFTER_MS_OF_THE_PAGE = 10_000, A_LITTLE_MS = 30;
 export async function open(url, folderOfProfile, readyExpression, size = "1000,500", flags = []) {
-  const browser = spawn(chrome, ["--headless=new", "--disable-gpu", "--disable-extensions", "--no-first-run", ...flags, MOTION_ON_WHATEVER_THE_SYSTEM_ASKS_FOR, `--user-data-dir=${join(folderOfProfile, "profile")}`, `--window-size=${size}`, "--remote-debugging-pipe", "about:blank"], {stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"]});
+  const browser = spawn(chrome, ["--headless=new", "--disable-gpu", "--disable-extensions", "--no-first-run", MOUSE_ALSO_ON_A_SERVER_WITHOUT_ONE, ...flags, MOTION_ON_WHATEVER_THE_SYSTEM_ASKS_FOR, `--user-data-dir=${join(folderOfProfile, "profile")}`, `--window-size=${size}`, "--remote-debugging-pipe", "about:blank"], {stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"]});
   const waiting = new Map();
   let text = "", last = 0, session;
   browser.stdio[4].setEncoding("utf8").on("data", (chunk) => {

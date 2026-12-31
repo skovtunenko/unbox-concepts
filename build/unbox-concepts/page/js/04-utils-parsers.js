@@ -5,6 +5,8 @@ const HAS_DOM = typeof document !== 'undefined';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const words = (s, n) => { const w = String(s).trim().split(/\s+/); return w.slice(0, n).join(' ') + (w.length > n ? '…' : ''); };
+const WIDE_LETTER = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff01-\uff60]/g;
+const columnsOf = (text) => text.length + 0.8 * (text.match(WIDE_LETTER)?.length ?? 0);
 function dedent(text) {
   const lines = String(text).replace(/\t/g, '  ').split('\n');
   while (lines.length && !lines[0].trim()) lines.shift();
@@ -25,6 +27,8 @@ NW.util = { esc, dedent, srcOf };
 const SHAPES = new Set(['box', 'pill', 'diamond', 'db', 'circle', 'note', 'hex', 'actor']);
 const TONES = new Set(['amber', 'red', 'muted', 'ink']);
 const EDGE_RE = /^(\S+)\s+(<?)(-->|->|=>|==>|-x->|\.\.>|--(?=\s))\s*(\S+?)(?:\s*:\s*(.*))?$/;
+
+NW.shownTone = (n) => (n.group && !n.mark ? '' : n.tone);
 
 /** Flow DSL → { nodes:{id:{id,label,sub,shape,tone,mark,href,detail}}, edges:[], grid:[[id|null]], groups:[{label,ids,group}], dir, errors:[] } */
 NW.parseFlow = function parseFlow(text) {

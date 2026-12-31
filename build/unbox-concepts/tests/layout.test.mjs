@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { inPage, open, visit } from './browser.mjs';
+import { WIDE_FONT, inPage, open, setFont, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, pageOf, workspace } from './workspace.mjs';
 
@@ -53,6 +53,16 @@ const paragraph = [
   `<doc-code id="request" title="The answer of the server, a redirect that the browser follows" lang="http">${raw('Location: https://client.example.com/cb?code=1 // a comment')}</doc-code>`,
 ].join('');
 
+const rightToLeft = `<h2 id="one">إشارة</h2><p id="sentence">يرسل المفتاح إشارة إلى المصباح.</p>${BLOCKS.flow}<doc-mock frame="desktop" title="مصباح" w="900"><template><p style="font-size:16px">يضيء <b data-ref="lamp">المصباح</b> بعد الإشارة.</p></template><doc-pin ref="lamp" title="المصباح"></doc-pin></doc-mock>`;
+
+const toEdit = `<doc-schema lang="json" title="Настройки образа image">${raw('{ "Cmd": ["/app"], "Env": ["PORT=8080"] }')}</doc-schema><doc-draft label="Черновик a text to change">${raw('The first words of a draft.')}</doc-draft>`;
+const editEach = () => { for (const block of document.querySelectorAll('doc-schema, doc-draft')) { const press = () => block.querySelector('.c-head button').click(); press(); const field = block.querySelector('textarea'); field.value = 'new'; field.dispatchEvent(new Event('input')); press(); } };
+const wordsOnTwoLines = () => [...document.querySelectorAll('.c-head .c-file')].flatMap((title) => {
+  const text = document.createTreeWalker(title, NodeFilter.SHOW_TEXT).nextNode(), range = document.createRange();
+  return [...text.data.matchAll(/\S+/g)].filter(({ 0: word, index }) => { range.setStart(text, index); range.setEnd(text, index + word.length); return range.getClientRects().length > 1; }).map(([word]) => word);
+});
+const buttonsOutside = () => [...document.querySelectorAll('.c-head button')].filter((one) => one.checkVisibility() && one.getBoundingClientRect().right > one.parentElement.getBoundingClientRect().right).map((one) => one.textContent);
+
 const pages = Object.fromEntries(Object.entries(CONTAINERS).map(([name, hold]) => [name, pageOf(name, '<h2 id="start">Start</h2>' + Object.entries(BLOCKS).map(([block, html]) => hold(html, `${name}-${block}`)).join(''))]));
 
 function outOfPlace(cards, rounding) {
@@ -99,7 +109,7 @@ describe('the layout of a page', { skip }, () => {
 
   before(async () => {
     folder = workspace('layout-');
-    for (const [name, html] of Object.entries({ ...pages, text: pageOf('Text', `<h2 id="one">One</h2>${paragraph}<h2 id="two">Two</h2>`) })) writeFileSync(join(folder, `lessons/${name}.html`), html);
+    for (const [name, html] of Object.entries({ ...pages, 'toEdit-en': pageOf('Text', toEdit), 'toEdit-ru': pageOf('Text', toEdit, { lang: 'ru' }), text: pageOf('Text', `<h2 id="one">One</h2>${paragraph}<h2 id="two">Two</h2>`), rightToLeft: pageOf('Text', rightToLeft, { lang: 'ar' }).replace('<html ', '<html dir="rtl" ') })) writeFileSync(join(folder, `lessons/${name}.html`), html);
     page = await open('about:blank', join(folder, 'profile'), 'true');
   });
   after(async () => { await page?.close(); discard(folder); });
@@ -148,6 +158,32 @@ describe('the layout of a page', { skip }, () => {
       return { cut: title.scrollWidth > title.clientWidth, order: getComputedStyle(title).direction, lang: lines(lang), comment: [...document.querySelectorAll('#request .tk-c')].map((one) => one.textContent) };
     })()`);
     assert.deepEqual({ cut, order, lang, comment }, { cut: false, order: 'ltr', lang: 1, comment: ['// a comment'] });
+  });
+
+  for (const lang of ['en', 'ru']) test(`on a phone no word breaks in the title of a schema or a draft that the reader changed, also in a wide font: ${lang}`, async () => {
+    await at(`toEdit-${lang}`, 390);
+    await run(inPage(editEach));
+    assert.equal(await run("[...document.querySelectorAll('.c-head .danger')].filter((one) => one.checkVisibility()).length"), 2);
+    const broken = async () => [...await run(inPage(wordsOnTwoLines)), ...await run(inPage(buttonsOutside))];
+    assert.deepEqual(await broken(), []);
+    await setFont(page, WIDE_FONT);
+    assert.deepEqual(await broken(), []);
+  });
+
+  test('a page in Arabic is as wide as the window, also while a block offers its remark, and a pin stands at its place in a mockup', async () => {
+    for (const width of WIDTHS) {
+      await at('rightToLeft', width); await page.passes(60);
+      const wide = () => run('document.documentElement.scrollWidth - innerWidth');
+      assert.equal(await wide(), 0, `${width} px`);
+      await run("document.querySelector('#sentence').focus(); true"); await page.passes(60);
+      assert.equal(await wide(), 0, `${width} px, with a block in focus`);
+      const { apart, frame, port } = await run(`(() => {
+        const box = (one) => one.getBoundingClientRect(), pin = box(document.querySelector('.nw-pin-dot')), host = document.querySelector('.mk-host'), lamp = box(host.shadowRoot.querySelector('[data-ref]'));
+        return { apart: Math.abs((pin.left + pin.right) / 2 - lamp.right), frame: box(document.querySelector('.mk-frame')).right, port: box(document.querySelector('.mk-port')).right };
+      })()`);
+      assert.ok(apart < 24, `${width} px: the pin is ${apart} px from its place`);
+      assert.ok(Math.abs(frame - port) <= 2, `${width} px: the mockup starts ${port - frame} px from its side`);
+    }
   });
 
   test('the text of a paragraph stays as it was written', async () => {

@@ -1,4 +1,4 @@
-// The clock of a page under test. It replaces setTimeout, clearTimeout, setInterval, clearInterval, requestIdleCallback, cancelIdleCallback, performance.now and Date.now of the page, and it makes a smooth scroll instant. `pagePasses(ms)` gives the code that moves the page `ms` ahead at once: the timers that fall due fire in their order, the animations move on by the same time, and the page draws its frames, each at once, because a speck of one pixel comes, changes and goes. Time stands still while a worker or a server owes the page an answer, or a view transition is about to start: a worker gives one answer to each message. Without such a move the clock runs at its usual pace, so that a page can load.
+// The clock of a page under test. It replaces setTimeout, clearTimeout, setInterval, clearInterval, requestIdleCallback, cancelIdleCallback, performance.now and Date.now of the page, and it makes a smooth scroll instant. `pagePasses(ms)` gives the code that moves the page `ms` ahead at once: the timers that fall due fire in their order, the animations move on by the same time, and the page draws its frames, each at once, because a speck of one pixel comes, changes and goes. Time stands still while a worker or a server owes the page an answer, or a view transition is about to start: a worker gives one answer to each message. A page that has no element yet moves as soon as it has one. Without such a move the clock runs at its usual pace, so that a page can load.
 const FIRST_ID = 1_000_000_000;
 
 const install = (firstId) => {
@@ -50,7 +50,9 @@ const install = (firstId) => {
     const scroll = owner[name];
     owner[name] = function (...args) { return scroll.apply(this, args.map((one) => (one?.behavior === 'smooth' ? { ...one, behavior: 'instant' } : one))); };
   }
+  const rootOfPage = async () => { if (!document.documentElement) await new Promise((done) => new MutationObserver((_, watch) => { if (!document.documentElement) return; watch.disconnect(); done(); }).observe(document, { childList: true })); };
   window.passes = async (ms) => {
+    await rootOfPage();
     const speck = document.createElement('i');
     speck.style.cssText = 'position: fixed; left: 0; top: 0; width: 1px; height: 1px; background: red; pointer-events: none';
     await drawn(() => document.documentElement.append(speck));

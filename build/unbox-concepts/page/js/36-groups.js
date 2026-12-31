@@ -27,7 +27,8 @@ const codeRef = (row) => row._ref();
 const isLine = (t) => t.matches('.c-body tr'), lineNo = (t) => +t.querySelector('.ln')?.dataset.ln || 0;
 const inRow = (part) => part.length > 1 && part.every((t, i) => isLine(t) && lineNo(t) && t.closest('doc-code') === part[0].closest('doc-code') && lineNo(t) === lineNo(part[0]) + i);
 function pluralOf(n) {
-  try { return new Intl.PluralRules(document.documentElement.lang).select(n); } catch { return 'other'; }
+  const { lang } = document.documentElement, translated = window.PAGE_LABELS?.blocks || LABELS[lang.slice(0, 2).toLowerCase()];
+  try { return new Intl.PluralRules(translated ? lang : 'en').select(n); } catch { return 'other'; }
 }
 function countOf(part) {
   if (inRow(part)) return `${T.lines} ${lineNo(part[0])}–${lineNo(part.at(-1))}`;

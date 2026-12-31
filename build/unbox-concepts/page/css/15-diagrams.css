@@ -23,19 +23,19 @@ svg.nw .edge.dash path { stroke-dasharray: 5 4; } svg.nw .edge.new path { stroke
 svg.nw .edge.bold path { stroke-width: 3; }
 svg.nw .edge text { font: var(--fw-text) var(--fs-draw) var(--sans); fill: var(--ink-2); text-anchor: middle; dominant-baseline: central; }
 svg.nw .edge text.count { font: var(--fw-title) var(--fs-draw) var(--sans); fill: var(--ink); }
-svg.nw .edge rect.lbl { fill: var(--card); stroke: none; rx: 4px; }
-svg.nw .group rect { fill: none; stroke: var(--tone, var(--ink-3)); stroke-width: 1.5; rx: 12px; }
+svg.nw .edge rect.lbl { fill: var(--card); stroke: none; rx: var(--r-mark); }
+svg.nw .group rect { fill: none; stroke: var(--tone, var(--ink-3)); stroke-width: 1.5; rx: var(--r); }
 svg.nw .group text { font: var(--fw-title) var(--fs-draw) var(--sans); fill: var(--tone-ink, var(--ink)); stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 svg.nw marker path { fill: var(--ink-3); stroke: none; }
 svg.nw marker#nw-arr-new path { fill: var(--green); } svg.nw marker#nw-arr-gone path { fill: var(--red); } svg.nw marker#nw-arr-took path { fill: var(--ink); } svg.nw marker#nw-arr-can path { fill: var(--accent); }
 /* seq */
 svg.nw .life { stroke: var(--field-line); stroke-width: 1.2; }
-svg.nw .actor rect { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.4; rx: 7px; } svg.nw .actor text { fill: var(--ink); font-weight: var(--fw-title); text-anchor: middle; dominant-baseline: central; }
+svg.nw .actor rect { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.4; rx: var(--r-sm); } svg.nw .actor text { fill: var(--ink); font-weight: var(--fw-title); text-anchor: middle; dominant-baseline: central; }
 svg.nw .msg path { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
 svg.nw.dashed .msg.reply path { stroke-dasharray: 5 4; }
 svg.nw .msg text { font: var(--fw-text) var(--fs-draw) var(--sans); fill: var(--ink); text-anchor: middle; }
 svg.nw .msg.new path { stroke: var(--green); } svg.nw .msg.new text { fill: var(--green); } svg.nw .msg.gone path { stroke: var(--red); } svg.nw .msg.gone text { fill: var(--red); text-decoration: line-through; }
-svg.nw .snote rect { fill: var(--sunk); stroke: var(--field-line); rx: 4px; } svg.nw .snote text { font: var(--fw-text) var(--fs-draw) var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+svg.nw .snote rect { fill: var(--sunk); stroke: var(--field-line); rx: var(--r-mark); } svg.nw .snote text { font: var(--fw-text) var(--fs-draw) var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 svg.nw .sdiv line { stroke: var(--field-line); } svg.nw .sdiv text { font: var(--fw-strong) var(--fs-draw) var(--sans); fill: var(--ink-3); text-anchor: middle; }
 svg.nw :is(.msg, .sdiv) text { stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 svg.nw .msg { cursor: pointer; }
@@ -48,7 +48,7 @@ doc-schema > doc-code { margin: 0; } doc-schema > doc-code .c-head .c-lang { mar
 doc-calls { display: block; margin: 0 0 22px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); font-variant-ligatures: none; }
 doc-calls > script, doc-calls > template { display: none; }
 .cl-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--sunk); border-bottom: 1px solid var(--line-2); font-size: var(--fs-code); color: var(--ink-2); flex-wrap: wrap; }
-.cl-kind { font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--sans); padding: 3px 6px; border-radius: 4px; background: var(--ink); color: var(--paper); }
+.cl-kind { font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--sans); padding: 3px 6px; border-radius: var(--r-mark); background: var(--ink); color: var(--paper); }
 .cl-title { color: var(--ink); font-weight: var(--fw-title); }
 .cl-split { display: grid; grid-template-columns: minmax(0, 1fr) 260px; } .cl-split > .cl-files { border-left: 1px solid var(--line-2); background: var(--paper); }
 @media (max-width: 860px) { .cl-split { grid-template-columns: 1fr; } .cl-split > .cl-files { border-left: 0; border-top: 1px solid var(--line-2); } }
@@ -65,7 +65,7 @@ doc-calls > script, doc-calls > template { display: none; }
 .cl-row.m-rem { background: var(--red-soft); } .cl-row.m-rem .cl-rail { color: var(--red); } .cl-row.m-rem .cl-nm { text-decoration: line-through; color: var(--red); }
 .cl-row.m-mod .cl-rail { color: var(--amber); } .cl-row.m-mod .cl-nm { color: var(--amber); font-weight: var(--fw-strong); }
 .cl-row.m-ctx .cl-nm { color: var(--ink-2); }
-.cl-row.m-ask { background: var(--paper); box-shadow: inset 0 0 0 1px var(--accent-soft); border-radius: 4px; } .cl-row.m-ask .cl-rail, .cl-row.m-ask .cl-nm { color: var(--accent); }
+.cl-row.m-ask { background: var(--paper); box-shadow: inset 0 0 0 1px var(--accent-soft); border-radius: var(--r-mark); } .cl-row.m-ask .cl-rail, .cl-row.m-ask .cl-nm { color: var(--accent); }
 .cl-row.k-ui .cl-nm { color: var(--purple); } .cl-row.k-net .cl-nm { color: var(--blue); } .cl-row.k-cond .cl-nm { font-style: italic; color: var(--ink-2); font-weight: var(--fw-text); } .cl-row.k-data .cl-nm::after, .cl-row.k-ui .cl-nm::after, .cl-row.k-net .cl-nm::after { content: ""; }
 .cl-row.gap { color: var(--ink-3); font-style: italic; cursor: default; } .cl-row.gap .cl-nm { color: var(--ink-3); }
 .cl-row.struck { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-2) 5px 6px); } .cl-row.struck .cl-nm, .cl-row.struck .cl-note, .cl-row.struck .cl-loc { text-decoration: line-through; color: var(--ink-3) !important; }
@@ -73,7 +73,7 @@ doc-calls > script, doc-calls > template { display: none; }
 .cl-row.has-detail .cl-nm::after { content: " ▸"; color: var(--accent); font-size: var(--fs-micro); } .cl-row.open .cl-nm::after { content: " ▾"; }
 .cl-acts { display: none; margin-left: auto; padding-left: 12px; gap: 6px; }
 .cl-row.sel .cl-acts { display: inline-flex !important; } @media (hover: hover) { .cl-row:hover .cl-acts { display: inline-flex !important; } } .cl-row.sel .cl-loc { display: none; } @media (hover: hover) { .cl-row:hover .cl-loc { display: none; } }
-.cl-acts button { font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono); padding: 4px 7px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; }
+.cl-acts button { font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono); padding: 4px 7px; border-radius: var(--r-mark); border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; }
 @media (hover: hover) { .cl-acts button:hover { color: var(--ink); border-color: var(--ink-3); } } .cl-acts button.x { color: var(--accent); }
 .cl-det { position: relative; min-width: min(560px, 100%); margin: 9px 12px 10px calc(26px + var(--d, 0) * 3ch + 3ch); padding: 10px 12px; border: 1px solid var(--pin-line); background: var(--pin-soft); border-radius: var(--r-sm); font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); white-space: normal; }
 .cl-det > :last-child, .cl-det doc-code, .cl-det doc-schema, .cl-det doc-mock, .cl-det doc-flow, .cl-det doc-seq { margin-bottom: 0; }
@@ -92,7 +92,7 @@ table.cl-ex tr.hl td { background: var(--amber-soft); } table.cl-ex tr.hl td.ln 
 .cl-files { padding: 8px 12px; font-size: var(--fs-code); } doc-calls > .fig-cap { padding: 8px 12px 10px; margin: 0; border-top: 1px solid var(--line-2); font-family: var(--sans); } .cl-files-h { font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--sans); color: var(--ink-3); margin: 4px 0 8px; }
 .cl-file { display: flex; gap: 8px; padding: 2px 0; font-size: var(--fs-code); white-space: nowrap; align-items: baseline; } .cl-file .mk { width: 10px; font-weight: var(--fw-title); } .cl-file .nm { min-width: 0; flex: 1; color: var(--ink); display: flex; } .cl-file .nm i { font-style: normal; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; } .cl-file.new .mk { color: var(--green); } .cl-file.mod .mk { color: var(--amber); }
 
-@media (max-width: 640px) { .cl-loc, .cl-note, .cl-acts { display: none !important; } .cl-row { padding-right: 10px; } .cl-row.has-detail::after { content: 'open'; margin-left: 10px; font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--mono); color: var(--accent); border: 1px solid var(--accent-soft); border-radius: 4px; padding: 1px 5px; } }
+@media (max-width: 640px) { .cl-loc, .cl-note, .cl-acts { display: none !important; } .cl-row { padding-right: 10px; } .cl-row.has-detail::after { content: 'open'; margin-left: 10px; font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--mono); color: var(--accent); border: 1px solid var(--accent-soft); border-radius: var(--r-mark); padding: 1px 5px; } }
 /* ── doc-tree ─────────────────────────────────────── */
 doc-tree { display: block; margin: 0 0 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 4px; font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); overflow-x: auto; font-variant-ligatures: none; }
 .tr-row { display: flex; gap: 0 14px; padding: 0 12px; white-space: nowrap; cursor: pointer; }
@@ -101,9 +101,9 @@ doc-tree { display: block; margin: 0 0 20px; background: var(--card); border: 1p
 .tr-guide { color: var(--line); white-space: pre; }
 .tr-row { min-width: 0; } .tr-row > span:first-child { flex: 0 0 auto; }
 .tr-note { color: var(--ink-3); font-family: var(--sans); font-size: var(--fs-small); margin-left: auto; padding-left: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 40px; }
-@media (max-width: 600px) { .tr-row { flex-wrap: wrap; } .tr-note { flex-basis: 100%; white-space: normal; margin-left: 0; padding: 0 0 4px calc(var(--tr-depth, 0) * 1.85em + 1.9em); text-align: left; line-height: var(--lh-title); } }
-.tr-row.add .tr-name { color: var(--green); } .tr-row.add .tr-name::after { content: "  new"; font-size: var(--fs-micro); }
+@media (max-width: 640px) { .tr-row { flex-wrap: wrap; } .tr-note { flex-basis: 100%; white-space: normal; margin-left: 0; padding: 0 0 4px calc(var(--tr-depth, 0) * 1.85em + 1.9em); text-align: left; line-height: var(--lh-title); } }
+.tr-row.add .tr-name { color: var(--green); } .tr-row.add .tr-name::after { content: var(--l-added, "  new"); font-size: var(--fs-micro); }
 .tr-row.rem .tr-name { color: var(--red); text-decoration: line-through; }
-.tr-row.mod .tr-name { color: var(--amber); } .tr-row.mod .tr-name::after { content: "  changed"; font-size: var(--fs-micro); }
+.tr-row.mod .tr-name { color: var(--amber); } .tr-row.mod .tr-name::after { content: var(--l-changed, "  changed"); font-size: var(--fs-micro); }
 .tr-row.hl { background: var(--amber-soft); }
 

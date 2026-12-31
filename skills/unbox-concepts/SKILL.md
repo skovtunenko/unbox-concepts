@@ -3,65 +3,67 @@ name: unbox-concepts
 description: Unpacks a topic concept by concept, from the whole map down into each black box, with visuals, so that the user learns it over many sessions. Use when the user says "use unbox concepts" or pastes a response that such a page made.
 license: MIT AND Apache-2.0
 metadata:
-  version: "2026.1230.24"
+  version: "2026.1231.4"
   kind: workflow
   state: stateful
   author: skovtunenko
   inspired-by: "https://github.com/mattpocock/skills/tree/main/skills/productivity/teach, https://github.com/anthropics/claude-plugins-community/tree/main/html-plan/skills/html-plan"
 ---
 
-The user has asked you to teach them something. This is a stateful request - they intend to learn the topic over multiple sessions.
+Teach the user a topic over many sessions. This is a stateful request: the files of the course are its memory. Reply in the user's language. When the user pastes a response that a page of the course made, read [RESPONSE-FORMAT.md](./RESPONSE-FORMAT.md) first.
 
-Before you write a lesson or a reference document, read [CONCEPT-FORMAT.md](./CONCEPT-FORMAT.md): it says how to break down and show a topic. When the user pastes a response that a page of the course made, read [RESPONSE-FORMAT.md](./RESPONSE-FORMAT.md) first. Reply in the user's language.
+The goal is **understanding**: the user can explain how the parts work together and predict what happens in a new case.
 
-## Teaching Workspace
+## The workspace
 
-Use the specified teaching workspace, or the folder that already holds the `MISSION.md` of this topic. Otherwise propose one folder, say if Git tracks it, and ask where to keep the learning files, together with the first questions about the mission. Wait for the answer before you create a folder or a file. The default is a folder named after the topic in the current directory, or outside the repository under study when you start inside it. Resolve learning files from the workspace and bundled formats, scripts and assets from this skill.
+Use the specified teaching workspace, or the folder that already holds the `MISSION.md` of this topic. For a new topic, or when the mission is empty or unclear, read [MISSION-FORMAT.md](./MISSION-FORMAT.md) before you create a folder or a file. Files of the course are in the workspace; formats, scripts and assets are in this skill.
 
-- `MISSION.md`: the _reason_ the user is interested in the topic. It grounds all teaching. Format: [MISSION-FORMAT.md](./MISSION-FORMAT.md).
-- `RESOURCES.md`: trusted sources and gaps. Recheck them each session as in [RESOURCES-FORMAT.md](./RESOURCES-FORMAT.md).
-- `./lessons/0001-<dash-case-name>.html`: the lessons, each with the next number. A **lesson** is one HTML file that teaches one tightly-scoped thing tied to the mission.
-- `./reference/*.html`: the concept map and the glossary, which come before the first lesson, and other documents for quick reference that the topic lends itself to, such as syntax, algorithms or routines. Write those with the lessons: each one is their compressed essence.
-- `./learning-records/0001-<dash-case-name>.md`: what the user has learned, each with the next number. Format: [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md).
-- `./assets/*`: reusable **components** shared across lessons.
-- `NOTES.md`: how the user wants to be taught, and your working notes. Record each preference that the user expresses, and read them before you design a lesson.
+- `MISSION.md`: why the user wants the topic. Each teaching decision goes back to it. Confirm a change with the user, then update it and add a learning record.
+- `RESOURCES.md`: the sources.
+- `NOTES.md`: each preference that the user expresses about the teaching, and your working notes.
+- `./reference/`: `concepts.html`, the map, and `glossary.html`. Other quick references, such as syntax, algorithms or routines, come with the lessons, as their compressed essence.
+- `./lessons/0001-<dash-case-name>.html` and `./learning-records/0001-<dash-case-name>.md`: each with the next number.
+- `./assets/`: the page script and style, and the components that lessons share. Build from the components already there, and put each new reusable one there, not inline in a lesson.
 
-## The Mission
+On return, read the mission, the resources, the notes and the learning records before you decide what to teach.
 
-If the user is unclear about the mission, or the `MISSION.md` is not populated, your first job is to question the user on why they want to learn this. Ask the question about self-check of [MISSION-FORMAT.md](./MISSION-FORMAT.md) in the same message.
+## The steps
 
-Missions may change as the user learns. Confirm with the user before changing the mission, then update `MISSION.md` and add a learning record.
+1. **A new topic.** Read [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) and [MAP-FORMAT.md](./MAP-FORMAT.md) when the mission is clear. Then: the sources, the groups of concepts, the map with its tests, the glossary, the check, the sources and the map in the chat, and stop until the user agrees to go on.
+2. **A lesson.** Read [CONCEPT-FORMAT.md](./CONCEPT-FORMAT.md) before the first lesson that you write or change in a session. After each lesson: write its self-check page if the mission says yes, add its new concepts to the glossary by "The glossary page" of [MAP-FORMAT.md](./MAP-FORMAT.md), link its box on the map to it, and run the check. Open the lesson for the user with a command when you can.
+3. **Self-check.** Write a question, or a task or exercise that tests the user, only when `MISSION.md` says yes to self-check or the user asks to be tested, and only on a page of its own. Read [SELF-CHECK-FORMAT.md](./SELF-CHECK-FORMAT.md) first. When `MISSION.md` has no `## Self-check`, ask for it before the next lesson.
+4. **A new or changed page.** Read [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) before the first one in a session, and run its check after.
+5. **A change of the map.** Its content changes only when the top level of the topic changed: the user removed a box from the topic or corrected a relation, a box splits in two, or two boxes are one thing. A new lesson adds only its link. The form changes when the user asks. For more than a link, read [MAP-FORMAT.md](./MAP-FORMAT.md) first.
 
-## Philosophy
+## Sources
 
-To learn at a deep level, the user needs two things:
+- When the user studies specific material, inspect it first. Mark its path or URL **Primary**, and fill only gaps from elsewhere. For a checkout or a remote repository, record the requested target, the inspected revision and local edits.
+- Else prefer primary sources, recognised experts and peer-reviewed work. Leave out marketing, and what is inaccurate, shallow or unrelated. Say for each entry what it covers and when to use it.
+- Choose the sources without asking: the message that shows the first map names them. When you add a source later, name it and its role in one chat line and continue.
+- Support each claim with a source that you inspected in this session. Cite the file and symbol, the section or the URL. Recommend the most relevant primary source in each lesson.
+- On return, check the sources again: keep a pinned revision, follow a branch or a working tree, and correct the entries and the affected pages before you use them.
 
-- **Knowledge**, captured from high-quality, high-trust resources. Here difficulty is the enemy: it eats the working memory that understanding needs.
-- **Skills**, acquired through practice based on the knowledge. Here difficulty is the tool: effortful retrieval makes the knowledge stick.
-
-**Fluency**, the in-the-moment retrieval, can give the user an illusory sense of mastery. The real goal is **understanding**: the user can explain how the parts work together and predict what happens in a new case.
+```md
+# {Topic} Resources
 
 ## Knowledge
 
-If the user studies specific material, inspect it first. Use it as the primary source and fill only gaps from elsewhere. For general topics, find trusted sources.
+- **Primary** — `/work/shop` (working tree at `a43d92e`, local edits). Order code for tracing purchases.
+- [Payment API](https://example.com). Retry rules for failed payments.
 
-Support each claim with a source from `RESOURCES.md` inspected this session. Cite the relevant file and symbol, section or URL. Recommend the most relevant primary source for each lesson.
+## Gaps
 
-## Lessons
+- {What the mission needs and no source gives}
+```
 
-The lesson unpacks one concept, in the format of [CONCEPT-FORMAT.md](./CONCEPT-FORMAT.md). Design it around one question, from the user or the one that the concept answers in the topic: the knowledge in the lesson is what answers it. Keep it short, because learners' working memory is very small, and give the user a single tangible win that they can build on. Think Tufte.
+## Learning records
 
-After lesson one, if the user does not say what to learn next, teach the most relevant thing for the mission that fits in their **zone of proximal development**: read their `learning-records`, and challenge them 'just enough'.
+Write one when the user showed that they can use a concept that is not trivial, said what they already know and how deeply, had a wrong idea corrected, or changed the mission. Coverage is not learning: wait for evidence. Do not teach again what a record says the user knows: when it is a concept of the map, write `data-known` on its row in the glossary and “you know this” after its name. Its box stays on the map.
 
-Remind the user in each lesson to ask you followup questions. If possible, open the lesson file for the user by running a CLI command.
+```md
+# {What was learned or established}
 
-## Assets
+{1-3 sentences: what it is, the evidence, and what it changes for the next lessons.}
+```
 
-Reuse is the default, not the exception. Before authoring a lesson, read `./assets/` and build from the components already there. Do not read `page.js` and `page.css`: [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) describes them. Read it to its end before you write or change the first page of a session, in parts when your tool cuts it. When a lesson needs something new and reusable, write it as a component in `./assets/` and link to it; never inline code a future lesson would duplicate.
-
-## Skills
-
-- Interactive lessons, using quizzes and light in-browser tasks. Add a quiz only when `MISSION.md` says that the user wants self-check, or when the user asks to be tested, and only on a page of its own; the same holds for each task and exercise that tests the user: read [SELF-CHECK-FORMAT.md](./SELF-CHECK-FORMAT.md) first
-- A lesson of steps to take, only when the user asks how to do something or how to start
-
-When the user wants self-check, practise recall from memory, space the practice over time, and mix related topics. Give feedback immediately, and ideally automatically.
+When a new record contradicts an old one, keep the old one and add `Status: superseded by LR-NNNN` to it.

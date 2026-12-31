@@ -1,11 +1,11 @@
-// What a test file of unbox-concepts does with its page in Chrome: open it with no scroll bars, which some systems draw 15 px wide, and with a clock that a test moves, wait for a condition, wait for the small map in the menu, go to a page of the course at a window size, empty the saved state so that the page that it leaves cannot write it again, click an element, run code in a frame of the page, collect the errors of a page, and list the texts with too little contrast.
+// What a test file of unbox-concepts does with its page in Chrome: open it with no scroll bars, which some systems draw 15 px wide, and with a clock that a test moves, wait for a condition, wait for the small map in the menu, go to a page of the course at a window size, give the page another font than the one of the system, empty the saved state so that the page that it leaves cannot write it again, click an element, run code in a frame of the page, collect the errors of a page, and list the texts with too little contrast.
 import assert from 'node:assert/strict';
 import { open as openInChrome } from '../chrome/chrome-page.mjs';
-import { PAGE_CLOCK, pagePasses } from './page-clock.mjs';
+import { PAGE_CLOCK, pagePasses } from '../chrome/page-clock.mjs';
 
 const A_CHANGE_IS_DRAWN_AT_ONCE = '--disable-frame-rate-limit';
-export const open = async (url, folder, ready, size) => {
-  const page = await openInChrome(url, folder, ready, size, [A_CHANGE_IS_DRAWN_AT_ONCE]);
+export const open = async (url, folder, ready, size, flags = []) => {
+  const page = await openInChrome(url, folder, ready, size, [A_CHANGE_IS_DRAWN_AT_ONCE, ...flags]);
   await page.send('Emulation.setScrollbarsHidden', { hidden: true });
   await page.send('Page.enable');
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_CLOCK });
@@ -45,6 +45,8 @@ export const visit = async (page, url, [width, height]) => {
   await page.send('Page.navigate', { url });
   await landed(page, url);
 };
+export const WIDE_FONT = "Verdana, 'DejaVu Sans', sans-serif", NARROW_FONT = "Arial, 'Liberation Sans', sans-serif";
+export const setFont = (page, family) => page.run(`document.documentElement.style.setProperty('--sans', ${JSON.stringify(family)}); true`);
 export const forgetWhatThePageSaved = (page) => page.run('try { Storage.prototype.setItem = () => {}; localStorage.clear(); } catch {} true');
 export const still = (page) => page.run("(async () => { await new Promise(requestAnimationFrame); await Promise.allSettled(document.getAnimations().filter((one) => one.effect?.getComputedTiming().endTime !== Infinity).map((one) => one.finished)); await new Promise(requestAnimationFrame); return true; })()");
 export const smallMapSettled = async (page) => { await idleOnce(page); assert.ok(await until(page, "!document.querySelector('.nw-mini.nw-mini-away')"), 'the small map is not in its place'); };

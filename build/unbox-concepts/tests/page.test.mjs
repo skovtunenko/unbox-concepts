@@ -146,7 +146,7 @@ const bad = [
   ['a disabled stylesheet', 'lessons/0001-image.html', '<link rel="stylesheet"', '<link disabled rel="stylesheet"', /invalid page.css tag/],
   ['a non-executable script', 'lessons/0001-image.html', 'src="../assets/page.js"', 'type="text/plain" src="../assets/page.js"', /invalid page.js tag/],
   ['a mention of the script in a comment', 'lessons/0001-image.html', '<script src="../assets/page.js"></script>', '<!-- $& -->', /page.js is missing/],
-  ['a page script that loads with defer, so that the first paint can come before the chosen theme', 'lessons/0001-image.html', 'src="../assets/page.js"', 'src="../assets/page.js" defer', /invalid page.js tag/],
+  ['a page script that loads with defer, so that the first paint can come before the chosen theme', 'lessons/0001-image.html', 'src="../assets/page.js"', 'src="../assets/page.js" defer', /invalid page.js tag: remove defer —/],
   ['a data shape that names no language', 'lessons/0001-image.html', '<doc-schema lang="json"', '<doc-schema', /no lang=/],
   ['a second runtime', 'lessons/0001-image.html', '</head>', '<script src="../assets/page.js"></script></head>', /duplicate page.js/],
   ['a question inside a lesson', 'lessons/0001-image.html', '<doc-ask id="next">', '<doc-ask test id="next">', /not a self-check page/],
@@ -227,7 +227,7 @@ const SEQUENCE_OF_THE_REGISTRY = /<doc-seq label="docker pull[\s\S]*?<\/doc-seq>
 const lessonWhere = (from, to) => { const page = join(workspace(), 'lessons/0001-image.html'); writeFileSync(page, readFileSync(page, 'utf8').replace(from, to)); return run(page); };
 test('an example that holds a drawing is the visual of its claim, and an example of text only is not', () => {
   const tree = '<doc-tree label="The store of a registry" caption="One folder for each image."><script type="text/plain">\n/var/lib/registry/\n  api/   # one image\n</script></doc-tree>';
-  assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '').out, /claim 4: no block under it/);
+  assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '').out, /claim 4: no block under it — add a visual when a picture shows this concept better than text/);
   assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '<doc-example label="One registry"><p>It holds one image.</p></doc-example>').out, /claim 4: no block under it/);
   const shown = lessonWhere(SEQUENCE_OF_THE_REGISTRY, `<doc-example label="One registry">${tree}</doc-example>`); assert.equal(shown.code, 0, shown.out); assert.doesNotMatch(shown.out, /⚠|✗/, shown.out);
   assert.doesNotMatch(lessonWhere(SEQUENCE_OF_THE_REGISTRY, (sequence) => `${sequence}<doc-example label="One registry">${tree}</doc-example>`).out, /exhibits/);
@@ -290,6 +290,85 @@ test('a size or a weight of your own in the styles of the course gives a warning
   const d = workspace(), page = join(d, 'lessons/0001-image.html'); writeFileSync(join(d, 'assets/course.css'), '.draw text { font-weight: 700; }'); change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"></head>');
   assert.match(run(page).out, /⚠ font-weight: 700 in /);
   assert.doesNotMatch(withStyle('.own { font: var(--fw-title) var(--fs-small)/1.4 var(--sans); font-weight: var(--fw-text); font-size: 1.1em; line-height: 1.4; }'), /⚠|✗/);
+});
+
+test('a style of a lesson or of the course that sets a variable of the page again is refused by name', () => {
+  const sent = withStyle(':root { --ink: navy; } .own { --r:3px }');
+  assert.match(sent, /✗ a <style> of the page sets --ink, --r again — the look of each page comes from page\.css\. Take these lines out and use var\(--ink\) as it is, or give a value of your own a name of its own/);
+  assert.match(withStyle('[data-group] { --tone: var(--accent); }'), /✗ a <style> of the page sets --tone again/);
+  assert.match(lessonWhere('</main>', '<p style=" --fs-body: 2rem">Large.</p></main>').out, /✗ a style="…" of the page sets --fs-body again/);
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'); writeFileSync(join(d, 'assets/course.css'), '@media (min-width: 600px) { body { --paper: var(--card); } }'); change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"></head>');
+  const course = run(page); assert.equal(course.code, 1); assert.match(course.out, /✗ \.\.\/assets\/course\.css sets --paper again/);
+});
+test('a variable of your own, a variable that a style reads and a style inside a mock are allowed', () => {
+  assert.doesNotMatch(withStyle('/* --ink: red; */ .own { --my-size: var(--fs-body); color: var(--ink); }'), / again — the look/);
+  assert.doesNotMatch(lessonWhere('</main>', '<doc-mock frame="none" w="300" caption="A tool."><template><style>:host { --ink: navy; }</style><p>Text.</p></template></doc-mock></main>').out, / again — the look/);
+});
+
+const inText = '<div class="own card">Text.</div><doc-note>A note.</doc-note></main>', inDrawing = '<figure class="own"><p class="mk-label">Two parts</p><svg viewBox="0 0 90 40"><rect width="90" height="40"/></svg></figure></main>';
+const styled = (css, body) => { const page = join(workspace(), 'lessons/0001-image.html'); change(page, '</head>', `<style>${css}</style></head>`); change(page, '</main>', body); return run(page); };
+test('a style that changes the look of a ready block gives a warning that names its rule, and one that sets only its place does not', () => {
+  const LOOK = /⚠ a <style> of the page changes the look of a ready block: /;
+  for (const rule of ['@media (max-width: 700px) { #order doc-seq { display: none !important; } }', '.own.card { padding: 0; }', '.own .nw-key { display: none; }', 'doc-note strong { color: var(--red); }', 'doc-flow svg text { fill: var(--red); }']) assert.match(styled(rule, inText).out, LOOK, rule);
+  assert.match(styled('p, .own doc-seq { opacity: .5; }', inText).out, /ready block: \.own doc-seq — take this out: /);
+  assert.match(lessonWhere('</main>', '<div class="card" style="padding: 0">Text.</div></main>').out, /⚠ a style="…" of the page changes the look of a ready block: div\.card — /);
+  for (const rule of ['.own doc-seq { margin: 0; grid-area: a; }', 'doc-example .own { padding: 0; }', 'doc-seq + p { color: var(--ink-2); }', 'doc-example svg text { fill: var(--ink-2); }', '.own .frame rect { fill: none; }', '/* .card { padding: 0; } */', '.own > doc-flow { min-width: 0; width: 50%; position: sticky; top: 0; break-inside: avoid; }', '.own:has(.card, .kv:not(.x)) { display: grid; }', 'svg .card rect { fill: none; }', 'figure .why { opacity: .5; }']) assert.doesNotMatch(styled(rule, inText).out, /⚠|✗/, rule);
+  assert.doesNotMatch(styled('.match { stroke-width: 3; }', inDrawing.replace('<rect ', '<rect class="match" ')).out, /⚠|✗/);
+});
+test('a corner or a shadow of your own in the text gives a warning that names the variables of the page, and in a drawing it does not', () => {
+  const corner = styled('.own { border-radius: 37px; }', inText); assert.equal(corner.code, 0, corner.out);
+  assert.match(corner.out, /⚠ a <style> of the page has border-radius: 37px: a corner or a shadow of your own in the text — use var\(--r\), /);
+  assert.match(styled('.own { box-shadow: 0 3px 9px var(--line); border-top-left-radius: .5rem; }', inText).out, /has box-shadow: 0 3px 9px var\(--line\) and border-top-left-radius: \.5rem: /);
+  assert.match(lessonWhere('</main>', '<p style="border-radius: 37px">Text.</p></main>').out, /⚠ a style="…" of the page has border-radius: 37px: /);
+  assert.doesNotMatch(styled('.own { border-radius: 37px; box-shadow: 0 3px 9px var(--line); }', inDrawing).out, /⚠|✗/);
+  assert.doesNotMatch(styled('.own { border-radius: var(--r) 0 0px 50%; box-shadow: none; }', inText).out, /⚠|✗/);
+  assert.doesNotMatch(styled('@keyframes grow { 0%, 50% { border-radius: 9px; } to { border-radius: 37px; } }', inDrawing).out, /⚠|✗/);
+});
+test('a highlighted line that the block does not have is an error, and one that the gutter shows is not', () => {
+  const code = (attributes) => lessonWhere('</main>', `<doc-code title="a.txt" ${attributes}><script type="text/plain">\none\ntwo\nthree\n</script></doc-code></main>`);
+  const wrong = code('hl="4"'); assert.equal(wrong.code, 1, wrong.out); assert.match(wrong.out, /✗ .*hl="4" — no line 4 in this block \(gutter shows 1–3\)/);
+  assert.match(code('hl="1,2-4"').out, /no line 2-4 in this block/);
+  assert.match(code('hl="1" start="40"').out, /no line 1 in this block \(gutter shows 40–42\)/);
+  assert.match(code('hl="2-1"').out, /no line 2-1 in this block/);
+  assert.match(code('diff start="1" hl="2"').out, /✗ .*hl="2" on a diff marks nothing/);
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'); writeFileSync(join(d, 'lessons/own.txt'), 'one\ntwo\nthree\nfour\n');
+  change(page, '</main>', '<doc-code src="own.txt" lines="2-3" hl="4"><doc-pin line="1">Here.</doc-pin></doc-code></main>');
+  const cut = run(page).out; assert.match(cut, /hl="4" — no line 4 in this block \(gutter shows 2–3\)/); assert.match(cut, /<doc-pin line="1"> — no such line in this block/);
+  change(page, 'hl="4"><doc-pin line="1"', 'hl="3"><doc-pin line="2"'); assert.doesNotMatch(run(page).out, /✗/);
+  for (const right of ['hl="1,2-3"', 'hl="42" start="40"']) assert.doesNotMatch(code(right).out, /⚠|✗/, right);
+});
+test('--pack names each picture, script, style and font from the network and writes nothing, and a link to a website stays', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'), packed = join(d, 'lessons/0001-image.packed.html');
+  writeFileSync(join(d, 'assets/course.css'), '@import "https://a.example/more.css"; @font-face { font-family: Own; src: url(https://a.example/own.woff2); } .own { background: url("//a.example/ground.png"); }');
+  writeFileSync(join(d, 'assets/own.js'), 'import part from "https://a.example/part.js";\nfetch("https://a.example/data.json"); picture.src = "https://a.example/late.png"; new Worker("https://a.example/worker.js");');
+  change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"><script src="../assets/own.js"></script><script src="https://a.example/chart.js"></script><script type="importmap">{ "imports": { "own": "https://a.example/map.js" } }</script></head>');
+  change(page, '</main>', '<img alt="A" src="https://a.example/a.png"><svg viewBox="0 0 9 9"><image href="https://a.example/b.png"/></svg></main>');
+  const r = run(page, '--pack'); assert.equal(r.code, 1, r.out); assert.ok(!existsSync(packed));
+  const line = r.out.split('\n').find((one) => one.includes('must work with no network'));
+  for (const part of ['picture https://a.example/a.png', 'picture https://a.example/b.png', 'picture //a.example/ground.png', 'script https://a.example/chart.js', 'script https://a.example/part.js', 'style https://a.example/more.css', 'font https://a.example/own.woff2']) assert.ok(line.includes(part), part);
+  assert.match(r.out, /⚠ a script can load https:\/\/a\.example\/data\.json, https:\/\/a\.example\/late\.png, https:\/\/a\.example\/worker\.js, https:\/\/a\.example\/map\.js — /);
+  const plain = join(workspace(), 'lessons/0001-image.html');
+  change(plain, '</main>', '<script>const said = \'Text from "https://docs.example/a"\', shown = \'<img src="https://a.example/a.png">\';</script><p data-comment="url(https://a.example/d.png)">A remark.</p><p><a href="https://a.example/a.png">A website</a> and <code>url(https://a.example/c.png)</code>.</p><doc-code title="a.html"><script type="text/plain">\n<img src="https://a.example/a.png">\n</script></doc-code></main>');
+  const kept = run(plain, '--pack'); assert.equal(kept.code, 0, kept.out);
+});
+test('--pack puts the local fonts and pictures of the styles and the drawings inside, and refuses a file that stays outside', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html');
+  for (const name of ['own.woff2', 'ground.png', 'a.png', 'first.png']) writeFileSync(join(d, 'assets', name), name);
+  writeFileSync(join(d, 'assets/course.css'), '@font-face { font-family: Own; src: url("own.woff2?v=1") format("woff2"); } .own { background: url(ground.png); }');
+  change(page, '</head>', '<link href="../assets/course.css" rel="stylesheet"></head>');
+  change(page, '</main>', '<div style="background: url(../assets/a.png)">Text.</div><video poster="../assets/first.png"></video><figure><p class="mk-label">A photo</p><svg viewBox="0 0 9 9"><image href="../assets/a.png"/></svg></figure></main>');
+  const r = run(page, '--pack'); assert.equal(r.code, 0, r.out);
+  const packed = readFileSync(join(d, 'lessons/0001-image.packed.html'), 'utf8'), data = (name) => Buffer.from(name).toString('base64');
+  for (const part of [`url(data:font/woff2;base64,${data('own.woff2')})`, `url(data:image/png;base64,${data('ground.png')})`, `<div style="background: url(data:image/png;base64,${data('a.png')})"`, `poster="data:image/png;base64,${data('first.png')}"`, `<image href="data:image/png;base64,${data('a.png')}"`]) assert.ok(packed.includes(part), part);
+  const left = (html) => { const file = join(workspace(), 'lessons/0001-image.html'); change(file, '</main>', `${html}</main>`); const out = run(file, '--pack'); assert.equal(out.code, 1, out.out); return out.out; };
+  assert.match(left('<img alt="A" src="data:image/png;base64,AA" srcset="data:image/png;base64,AA 1x, ../assets/page.js 2x">'), /one file, and it still needs picture \.\.\/assets\/page\.js — /);
+  assert.match(left('<style>@import "more.css";</style><img alt="A" src="absent.png">'), /it still needs picture absent\.png, style more\.css — /);
+});
+
+test('counts the words of a table that the first tap opens, and not those of the list of the next topics', () => {
+  const table = (mark) => `<table${mark}><thead><tr><th>Part</th></tr></thead><tbody><tr><td>${'word '.repeat(700)}</td></tr></tbody></table><ul><li>One image starts many`;
+  const open = join(workspace(), 'lessons/0001-image.html'); change(open, '<ul><li>One image starts many', table('')); assert.match(run(open).out, /words of prose/);
+  const next = join(workspace(), 'lessons/0001-image.html'); change(next, '<ul><li>One image starts many', table(' data-not-covered')); assert.doesNotMatch(run(next).out, /words of prose/);
 });
 
 test('counts the words of the first tap only: a claim inside a claim is depth on request', () => {

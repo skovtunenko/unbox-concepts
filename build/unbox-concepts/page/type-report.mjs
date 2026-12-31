@@ -78,14 +78,14 @@ export async function openFeedbackWindow(page) {
   const spot = await page.run("(() => { const p = document.querySelector('main p, main td'); if (!p) return null; p.scrollIntoView({ block: 'center' }); const r = p.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()");
   if (!spot) return;
   await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: spot[0], y: spot[1] });
-  await pause(150);
+  await page.passes(150);
   if (await page.run("Boolean(document.querySelector('.nw-plus.show'))")) {
     await page.run("document.querySelector('.nw-plus.show').click()");
     return;
   }
   for (const type of ['mousePressed', 'mouseReleased', 'mousePressed', 'mouseReleased']) {
     await page.send('Input.dispatchMouseEvent', { type, x: spot[0], y: spot[1], button: 'left', clickCount: 1 });
-    await pause(60);
+    await page.passes(60);
   }
 }
 

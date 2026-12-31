@@ -1,8 +1,8 @@
 /* ubc: a link to another site is a box that never breaks at the end of a line, with the host inside when it is the first link to that host in its text; a link inside the course is underlined text */
 .nw-held { white-space: nowrap; } .nw-held > * { white-space: normal; } .nw-held:not(td *) :is(a.nw-ext, code) { max-width: calc(100% - .6em); }
-a.nw-ext { display: inline-block; max-width: 100%; line-height: var(--lh-head); padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 6px; background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
-@media (hover: hover) { a.nw-ext:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--ink)); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 26%, transparent); } }
-a.nw-ext[data-host] { padding-right: 2px; } a.nw-ext[data-host]::after { content: attr(data-host); margin-left: 6px; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); color: var(--ink-2); font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--sans); vertical-align: 1px; }
+a.nw-ext { display: inline-block; max-width: 100%; line-height: var(--lh-head); padding: 0 6px; border: 1px solid var(--rim); border-radius: var(--r-chip); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) var(--edge), transparent); }
+@media (hover: hover) { a.nw-ext:hover { border-color: var(--rim-hover); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) var(--edge-hover), transparent); } }
+a.nw-ext[data-host] { padding-right: 2px; } a.nw-ext[data-host]::after { content: attr(data-host); margin-left: 6px; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--r-mark); background: var(--panel); color: var(--ink-2); font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--sans); vertical-align: 1px; }
 .pl-back { font-size: var(--fs-small); color: var(--ink-3); margin: 12px 0 0; }
 doc-ask.changed::after { content: attr(data-ch); }
 doc-ask[test]:not(.checked) > .why, doc-ask[test]:not(.checked) > .reveal { display: none; }

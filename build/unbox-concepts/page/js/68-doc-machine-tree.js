@@ -30,7 +30,7 @@ define('doc-machine', (el) => {
       else if (lay.grid) { const down = y2 > y1, right = x2 > x1; const sx = x1 + NWID / 2, sy = down ? y1 + NH : y1, tx = right ? x2 - 2 : x2 + NWID + 2, ty = y2 + NH / 2; d = `M${sx},${sy} C${sx},${ty} ${sx + (tx - sx) * 0.35},${ty} ${tx},${ty}`; lx = sx + (tx - sx) * 0.45; ly = ty + (down ? 15 : -15); }   // leave from the top or bottom, arrive from the side
       else if (curDir === 'TB') { const down = y2 > y1; const sx = x1 + (x2 > x1 ? NWID - 24 : 24), tx = x2 + NWID / 2 + (x2 > x1 ? -30 : 30); const sy = down ? y1 + NH : y1, ty = down ? y2 - 2 : y2 + NH + 2; d = `M${sx},${sy} C${sx},${sy + (ty - sy) * 0.55} ${tx},${sy + (ty - sy) * 0.45} ${tx},${ty}`; lx = tx + (tx > sx ? 6 : -6); ly = ty - (down ? 22 : -22); anchor = tx > sx ? 'start' : 'end'; }
       else { const dir2 = x2 > x1 ? 1 : -1; const sx = dir2 > 0 ? x1 + NWID : x1, tx = dir2 > 0 ? x2 - 2 : x2 + NWID + 2; const sy = y1 + NH / 2 + (dup ? dup * 8 : 0), ty = y2 + NH / 2; d = `M${sx},${sy} C${sx + dir2 * 40},${sy} ${tx - dir2 * 40},${ty} ${tx},${ty}`; lx = (sx + tx) / 2 + (dir2 > 0 ? 6 : -6); ly = (sy + ty) / 2 + (ty > sy ? -8 : 10) + dup * 14; anchor = dir2 > 0 ? 'start' : 'end'; if (Math.abs(x2 - x1) > NWID + lay.GX + 10) { lx = (sx + tx) / 2; anchor = 'middle'; } }
-      const tw = txt.length * 6.4 + 10; g.append(svg('path', { d, 'marker-end': `url(#${headOf(e)})` }), svg('rect', { class: 'lbl', x: anchor === 'start' ? lx - 4 : anchor === 'end' ? lx - tw + 4 : lx - tw / 2, y: ly - 8, width: tw, height: 15, rx: 3 }), svg('text', { x: lx, y: ly, style: `text-anchor:${anchor}` }, txt));
+      const tw = columnsOf(txt) * 6.4 + 10; g.append(svg('path', { d, 'marker-end': `url(#${headOf(e)})` }), svg('rect', { class: 'lbl', x: anchor === 'start' ? lx - 4 : anchor === 'end' ? lx - tw + 4 : lx - tw / 2, y: ly - 8, width: tw, height: 15, rx: 3 }), svg('text', { x: lx, y: ly, style: `text-anchor:${anchor}` }, txt));
       edgeG.append(g);
       const key = `machine:${name}:${e.from}-${e.ev}`; target(g, key, () => `${secLabel(el)} › ${title} › ${e.from} —${e.ev}→ ${e.to}`, { name: txt });
       return g;
@@ -42,11 +42,11 @@ define('doc-machine', (el) => {
     if (drawn?.isConnected) drawn.replaceWith(root); else { frame.innerHTML = ''; frame.append(root); } root.style.width = '';
   };
   // ── chrome ──
-  const head = h('div', { class: 'mc-head' }, h('span', { class: 'mc-kind' }, 'state machine'), h('span', { class: 'mc-title' }, title), h('span', { class: 'mc-meta' }), h('span', { class: 'mc-sp' }));
-  const resetBtn = h('button', { class: 'mc-btn', onclick: () => api.reset() }, 'start over'); head.append(resetBtn);
+  const head = h('div', { class: 'mc-head' }, h('span', { class: 'mc-kind' }, T.stateMachine), h('span', { class: 'mc-title' }, title), h('span', { class: 'mc-meta' }), h('span', { class: 'mc-sp' }));
+  const resetBtn = h('button', { class: 'mc-btn', onclick: () => api.reset() }, T.startOver); head.append(resetBtn);
   const say = h('div', { class: 'mc-say' }); const frame = h('div', { class: 'mc-fig' });
-  const evRow = h('div', { class: 'mc-events' }, h('span', { class: 'lbl' }, 'send event →')); const evBtns = {}; evNames.forEach((ev) => { const b = h('button', { class: 'mc-ev', onclick: () => api.fire(ev) }, ev); evBtns[ev] = b; evRow.append(b); });
-  evRow.append(h('span', { class: 'mc-hint' }, 'struck-out = not legal from here'));
+  const evRow = h('div', { class: 'mc-events' }, h('span', { class: 'lbl' }, T.sendEvent)); const evBtns = {}; evNames.forEach((ev) => { const b = h('button', { class: 'mc-ev', onclick: () => api.fire(ev) }, ev); evBtns[ev] = b; evRow.append(b); });
+  evRow.append(h('span', { class: 'mc-hint' }, T.notLegal));
   const logBox = h('div', { class: 'mc-path' }); const now = h('div', { class: 'mc-now' });
   const cap = el.getAttribute('caption') ? h('div', { class: 'fig-cap' }, el.getAttribute('caption')) : null;
   const captionSaysHow = (el.getAttribute('caption') || '').toLowerCase().includes(T.tapState.toLowerCase());
@@ -58,11 +58,11 @@ define('doc-machine', (el) => {
       const st = m.states[id]; const here = id === cur; const outs = m.events.filter((e) => e.from === id && e.mark !== 'gone');
       const way = (e) => `${e.ev}${e.label ? ' · ' + e.label : ''} → ${m.states[e.to].label}`;
       const card = h('div', { class: ['mc-card', here && 'cur', been.has(id) && !here && 'been'].filter(Boolean).join(' '), 'data-state': id },
-        h('div', { class: 'mc-name' }, st.label, here ? h('span', { class: 'mc-here' }, 'now') : null),
+        h('div', { class: 'mc-name' }, st.label, here ? h('span', { class: 'mc-here' }, T.stateNow) : null),
         st.bind.say ? h('div', { class: 'mc-desc' }, st.bind.say) : null,
         h('div', { class: 'mc-outs' }, outs.length ? outs.map((e) => here
           ? h('button', { class: 'mc-go' + (e.mark === 'new' ? ' new' : ''), onclick: (ev) => { ev.stopPropagation(); api.fire(e.ev); } }, way(e))
-          : h('span', { class: 'mc-to' + (e.mark === 'new' ? ' new' : '') }, way(e))) : h('span', { class: 'mc-to' }, 'end')));
+          : h('span', { class: 'mc-to' + (e.mark === 'new' ? ' new' : '') }, way(e))) : h('span', { class: 'mc-to' }, T.stateEnd)));
       card.addEventListener('click', (ev) => { if (ev.target.closest('button') || here) return; const e = m.events.find((x) => x.from === cur && x.to === id && x.mark !== 'gone'); if (e) api.fire(e.ev); else api.goto(id); });
       target(card, `machine:${name}:${id}`, () => `${secLabel(el)} › ${title} › state “${st.label}”`, { name: st.label, go: !here });
       strip.append(card);
@@ -113,9 +113,9 @@ define('doc-machine', (el) => {
     if (simple) renderStrip(); else {
     now.replaceChildren(h('b', null, st.label), h('span', null, b.say || ''), captionSaysHow ? '' : h('i', null, T.tapState));
     // say
-    say.innerHTML = ''; say.append(h('span', { class: 'now' }, 'now'), h('code', null, st.label), b.say ? ' — ' + b.say : (st.final ? ' — final; no events apply' : ''));
+    say.innerHTML = ''; say.append(h('span', { class: 'now' }, T.stateNow), h('code', null, st.label), b.say ? ' — ' + b.say : (st.final ? ' — ' + T.stateFinal : ''));
     // header meta + events
-    head.querySelector('.mc-meta').textContent = `${m.order.length} states · ${m.events.length} events · step ${n}`;
+    head.querySelector('.mc-meta').textContent = T.machineCount.replace('{n}', m.order.length).replace('{events}', m.events.length).replace('{step}', n);
     evNames.forEach((ev) => { const legal = m.events.some((e) => e.from === cur && e.ev === ev && e.mark !== 'gone'); evBtns[ev].disabled = !legal; });
     // svg classes
     m.order.forEach((id) => { const g = nodeEls[id]; g.classList.toggle('cur', id === cur); g.classList.toggle('been', been.has(id) && id !== cur); const e = m.events.find((x) => x.from === cur && x.to === id && x.mark !== 'gone'); g.classList.toggle('next', !!e); const t = g.querySelector('title'); if (e) { if (!t) g.append(svg('title', null, `${e.ev} →`)); else t.textContent = `${e.ev} →`; } else if (t) t.textContent = m.states[id].bind.say || ''; });
@@ -130,7 +130,7 @@ define('doc-machine', (el) => {
     }
     el.dataset.state = cur;
   };
-  const addLog = (ev, to) => { log.push({ n, ev, to }); logBox.innerHTML = ''; logBox.append(h('span', { class: 'lbl' }, 'path')); log.forEach((l, i) => { if (i) logBox.append(h('span', { class: 'ev' }, l.ev), h('span', { class: 'arr' }, '→')); logBox.append(h('b', { class: i === log.length - 1 ? 'cur' : '' }, l.to)); }); logBox.hidden = log.length < 2; };
+  const addLog = (ev, to) => { log.push({ n, ev, to }); logBox.innerHTML = ''; logBox.append(h('span', { class: 'lbl' }, T.statePath)); log.forEach((l, i) => { if (i) logBox.append(h('span', { class: 'ev' }, l.ev), h('span', { class: 'arr' }, '→')); logBox.append(h('b', { class: i === log.length - 1 ? 'cur' : '' }, l.to)); }); logBox.hidden = log.length < 2; };
   const api = {
     name, get state() { return cur; }, has: (id) => !!m.states[id],
     fire(ev, silent) { const e = m.events.find((x) => x.from === cur && x.ev === ev && x.mark !== 'gone'); if (!e) return false; lastEv = m.events.indexOf(e); cur = e.to; been.add(cur); n++; addLog(ev, m.states[cur].label); applyBind(); if (!silent) { onFormChange(); } return true; },

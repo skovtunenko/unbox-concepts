@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TEXTS_WITH_LOW_CONTRAST, clickOn, inPage, open, until as untilIn, visit } from './browser.mjs';
+import { TEXTS_WITH_LOW_CONTRAST, clickOn, holds, inPage, open, until as untilIn, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, pageOf, skill, workspace } from './workspace.mjs';
 
@@ -63,14 +63,21 @@ describe('the check of the groups', () => {
   for (const [name, changes, want] of [
     ['a line with two heads', [[LESSON, 'img -> reg : docker push', 'img <-> reg : docker push']], /✗.*"img <-> reg" has two arrow heads — write one line for each direction/],
     ['a hatched node with no meaning', [[LESSON, node, '[note @build hatch #dockerfile]']], /✗.*"df" has hatch with no meaning — write hatch=/],
+    ['each box whose group hides its tone', [[LESSON, node, '[note @build red #dockerfile]']], /⚠.*node "df" has red and the group "build", and the colour of the group hides red — write hatch in place of red, with hatch="what it means" on the <doc-flow>; or, when the box is no concept of the glossary, take @build out/],
     ['a hatched box of the author with no meaning', inALesson(hatched), /✗.*class="hatch" with no meaning — write data-sign=/],
     ['a line with no verb', [[LESSON, 'img -> reg : docker push', 'img -> reg']], /⚠.*the line img->reg has no verb/],
     ['a line of the author with a head at each end', inALesson('<path d="M10 50H200" marker-start="url(#nw-arr)" marker-end="url(#nw-arr)"/>'), /⚠.*a line with an arrow head at each end — draw two lines/],
     ['a colour of the page in place of a group', inALesson('<rect x="10" y="10" width="90" height="40" fill="var(--blue-soft)"/>'), /⚠.*put data-group=/],
+    ['a red box with no meaning', inALesson('<rect x="10" y="10" width="90" height="40" fill="var(--red-soft)"/>'), /⚠.*its key does not say what the colour means/],
+    ['an amber box with no meaning beside a red sign', inALesson('<circle data-sign="no answer" cx="50" cy="50" r="9" fill="var(--red)"/><rect x="110" y="10" width="90" height="40" fill="var(--amber-soft)"/>'), /⚠.*takes var\(--amber\) and its key does not say what the colour means/],
+    ['a red box with no meaning beside another sign', inALesson('<rect x="10" y="10" width="90" height="40" fill="var(--red-soft)"/>' + hatched.replace('<g ', '<g data-sign="is new" ')), /⚠.*its key does not say what the colour means/],
   ]) test(`names ${name}`, () => assert.match(checkAfter(changes).out, want));
 
   for (const [name, changes] of [
+    ['a red box with its meaning', inALesson('<rect data-sign="no answer" x="10" y="10" width="90" height="40" fill="var(--red-soft)"/>')],
     ['a hatched node with its meaning', [[LESSON, node, '[note @build hatch #dockerfile]'], [LESSON, '<doc-flow ', '<doc-flow hatch="is new" ']]],
+    ['a red sign of several shapes, with a group of shapes in it', inALesson('<g data-sign="costs money"><g><path d="M10 10h20"/></g><circle cx="50" cy="50" r="9" fill="var(--red)"/></g>')],
+    ['a red node with no group', [[LESSON, '</main>', '<doc-flow label="Pull: who answers" caption="The second box fails." red="the request fails"><script type="text/plain">\none = One [@run]\nbad = No answer [red]\none -> bad : asks\n</script></doc-flow></main>']]],
     ['a sign and a colour of the author with a meaning', inALesson(hatched.replace('<g ', '<g data-sign="is new" ') + '<rect data-sign="costs money" x="110" y="10" width="90" height="40" fill="light-dark(#fff3c4, #4a4220)"/><rect x="210" y="10" width="80" height="40" fill="var(--blue-soft)"/>')],
   ]) test(`takes ${name}`, () => {
     const { code, out } = checkAfter(changes);
@@ -97,6 +104,13 @@ group "Here" @group-2: one six
 one => two : makes a new one
 two -> one : tells the result
 one --> six : asks
+</script></doc-flow><doc-flow id="hatched" label="Hatched boxes" caption="Each colour of a box." hatch="is lost"><script type="text/plain">
+ink = Ink / small [ink hatch]
+red = Red / small [red hatch]
+amber = Amber / small [amber hatch]
+muted = Muted / small [muted hatch]
+plain = Plain / small [hatch]
+| ink | red | amber | muted | plain |
 </script></doc-flow><figure id="author"><p class="mk-label">Own signs</p><svg viewBox="0 0 400 200"><g class="frame"><rect x="5" y="5" width="390" height="190"/></g><path class="link main" d="M100 40H200"/><path class="link plain" d="M100 60H200"/><g class="box" id="white"><rect x="10" y="20" width="90" height="60"/></g><a href="#signs" class="hatch" data-group="group-1" data-sign="is lost"><rect x="200" y="20" width="90" height="60"/><text x="210" y="50">Lost</text></a><rect data-sign="costs money" x="10" y="100" width="90" height="60" fill="light-dark(#fff3c4, #4a4220)"/><text data-sign="works alone" x="200" y="130">★</text><g class="badge"><g data-sign="is new" id="badge"><circle cx="330" cy="120" r="9"/><text x="330" y="124" fill="#fff">!</text></g></g></svg><figcaption>Signs.</figcaption></figure><doc-flow id="tabs" label="Two boxes" caption="One leads on."><script type="text/plain">
 goes = Goes [@group-1 #author]
 stays = Stays
@@ -116,6 +130,18 @@ two = Two [@build]
 bad = Mistake [red]
 one -> two : asks [1:N]
 two --> one : when it fails
+</script></doc-flow><doc-flow id="fails" red="the request fails" label="One sign" caption="A drawing with a red box."><script type="text/plain">
+one = One [@run]
+bad = No answer [red]
+one -> bad : asks
+</script></doc-flow><doc-flow id="hidden" red="legacy grant" label="A tone under a group" caption="The group gives the colour."><script type="text/plain">
+one = One [@run red]
+two = Two [@build amber]
+one -> two : asks
+</script></doc-flow><doc-flow id="marked" red="legacy grant" label="A tone over a mark" caption="The mark takes the colour of the group away."><script type="text/plain">
+one = One [@run]
++ two = Two [@build red]
+one -> two : asks
 </script></doc-flow><figure id="own"><p class="mk-label">Own drawing</p><svg viewBox="0 0 300 100"><defs><marker id="tip-own"><path d="M0 0 8 4 0 8z"/></marker></defs><path d="M10 50H200" stroke="var(--ink)" stroke-dasharray="5 4" marker-end="url(#tip-own)"/><text x="210" y="54">0..N</text></svg><figcaption>A line.</figcaption></figure><figure id="chart"><p class="mk-label">Own drawing</p><svg viewBox="0 0 300 100"><defs><marker id="tip-chart"><path d="M0 0 8 4 0 8z"/></marker></defs><path d="M10 50H200" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="210" y="54">No</text></svg><figcaption>A line.</figcaption></figure>`);
 
 const meanings = pageOf('Meanings', `<doc-flow id="flow" label="A long row of three boxes" caption="Own meanings." dash="over the network" bold="costs money"><script type="text/plain">
@@ -143,6 +169,11 @@ const coloursOf = (count) => {
     const box = getComputedStyle(document.querySelector(`#boxes [data-group="group-${at + 1}"] rect`));
     return { stroke: rgb(box.stroke), fill: rgb(box.fill), card };
   });
+};
+const lettersOf = (selector) => {
+  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = (colour) => { probe.fillStyle = colour; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+  return [...document.querySelectorAll(selector)].map((one) => { const { fill, stroke } = getComputedStyle(one); return { text: one.textContent, box: one.closest('.node').dataset.node, fill: rgb(fill), around: rgb(stroke) }; });
 };
 const light = (colour) => {
   const [r, g, b] = colour.map((value) => { const part = value / 255; return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4; });
@@ -195,7 +226,7 @@ describe('the colours and the key of the groups', { skip }, () => {
   after(async () => { await page?.close(); discard(folder); });
 
   test('one group has one colour on the map, in a lesson and in the glossary', async () => {
-    const toneOf = "getComputedStyle(document.querySelector('main [data-group=\"build\"]')).getPropertyValue('--hue') + getComputedStyle(document.querySelector('main [data-group=\"build\"]')).getPropertyValue('--shade')";
+    const toneOf = "getComputedStyle(document.querySelector('main [data-group=\"build\"]')).getPropertyValue('--hue') + getComputedStyle(document.querySelector('main [data-group=\"build\"]')).getPropertyValue('--tone-step')";
     const seen = [];
     for (const file of [MAP, LESSON, GLOSSARY]) { await load(file); seen.push(await run(toneOf)); }
     assert.match(seen[0], /\d/);
@@ -214,9 +245,19 @@ describe('the colours and the key of the groups', { skip }, () => {
     const { groups, signs } = await run(inPage(keyUnder, '#many'));
     assert.deepEqual(groups, ['Build', 'Run']);
     assert.deepEqual(signs, ['not always', 'Nany number', 'a trap']);
+    assert.deepEqual((await run(inPage(keyUnder, '#fails'))).signs, ['the request fails']);
     assert.deepEqual(await run(inPage(keyUnder, '#own')), { label: 'Key', groups: [], signs: ['not always', 'Nany number'] });
     assert.equal(await run(inPage(keyUnder, '#chart')), null);
     assert.equal(await run(inPage(keyUnder, '#bare')), null);
+  });
+
+  test('the key lists amber and red only when a box is drawn with them, not when the group gives the colour', async () => {
+    await load('lessons/talk.html');
+    const fillOf = (selector) => getComputedStyle(document.querySelector(`${selector} > rect`)).fill;
+    assert.deepEqual((await run(inPage(keyUnder, '#hidden'))).signs, []);
+    assert.notEqual(await run(inPage(fillOf, '#hidden [data-node="one"]')), await run(inPage(fillOf, '#fails [data-node="bad"]')));
+    assert.deepEqual((await run(inPage(keyUnder, '#marked'))).signs, ['legacy grant', 'proposed']);
+    assert.equal(await run(inPage(fillOf, '#marked [data-node="two"]')), await run(inPage(fillOf, '#fails [data-node="bad"]')));
   });
 
   test('the key explains the main path, a hatched box and each sign of the author with a small copy of it', async () => {
@@ -274,8 +315,9 @@ describe('the colours and the key of the groups', { skip }, () => {
     await load('lessons/meanings.html', [390, 844]);
     assert.deepEqual(await run(frame), ['0', 'region', 'A long row of three boxes']);
     await run("document.querySelector('#flow .fig-frame').focus(); true");
-    for (const type of ['rawKeyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
-    assert.ok(await untilIn(page, "document.querySelector('#flow .fig-frame').scrollLeft > 0"));
+    const arrow = (type) => page.send('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    assert.ok(await holds(page, async () => { await arrow('rawKeyDown'); return run("document.querySelector('#flow .fig-frame').scrollLeft > 0"); }), 'a held arrow key scrolls the drawing');
+    await arrow('keyUp');
   });
 
   test('an answer in a sequence has a whole line when the author gives a dash no meaning', async () => {
@@ -332,5 +374,13 @@ describe('the colours and the key of the groups', { skip }, () => {
     }
     assert.deepEqual(await run(TEXTS_WITH_LOW_CONTRAST), []);
     for (const file of ['lessons/talk.html', 'lessons/signs.html']) { await load(file); assert.deepEqual(await run(TEXTS_WITH_LOW_CONTRAST), []); }
+  });
+
+  for (const scheme of ['light', 'dark']) test(`the label of a hatched box stands clear of the line around its letters in the ${scheme} theme`, async () => {
+    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    await load('lessons/signs.html');
+    const labels = await run(inPage(lettersOf, '#hatched .nw-patterned text'));
+    assert.equal(labels.length, 10);
+    for (const { text, box, fill, around } of labels) assert.ok(contrast(fill, around) >= 4.5, `${box} ${text}: ${contrast(fill, around).toFixed(2)}`);
   });
 });

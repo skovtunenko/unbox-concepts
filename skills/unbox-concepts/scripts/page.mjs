@@ -138,7 +138,8 @@ html = html.replace(runtimeTag, (tag, link, element, raw, body) => {
   const wrongType = script ? a.type && !/^(?:text|application)\/javascript$/i.test(a.type) : a.type && a.type.toLowerCase() !== 'text/css';
   const inactive = script ? 'nomodule' in a || 'defer' in a || 'async' in a : 'disabled' in a || !['', 'all', 'screen'].includes((a.media || '').trim().toLowerCase());
   if (duplicates.length || wrongType || inactive) {
-    err(`invalid ${name} tag — use the skeleton in PAGE-BLOCKS.md`);
+    const odd = Object.keys(a).filter((key) => !['src', 'href', 'rel', 'data-htmlplan'].includes(key)).map((key) => (a[key] ? `${key}="${a[key]}"` : key));
+    err(`invalid ${name} tag: remove ${[...odd, ...duplicates.map((key) => `the second ${key}`)].join(' and ')} — use the skeleton in PAGE-BLOCKS.md`);
   } else if (inline) {
     if (body !== `\n${code}\n`) err(`embedded ${name} is outdated — update the source page and run --pack again`);
   } else {
@@ -153,7 +154,18 @@ for (const name of ['page.css', 'page.js']) {
 }
 /* ubc: the rules of unbox-concepts for a whole page */
 const isCheckPage = /-check\.html?$/.test(inPath); const lang = ((html.match(/<html[^>]*\slang=["']?([\w-]+)/i) || [])[1] || '').toLowerCase();
-if (!lang) warn('no <html lang="…"> — add lang: it picks the language of the buttons (en and ru are built in)');
+if (!lang) warn('no <html lang="…"> — add lang: a screen reader reads the page in this language');
+if (/^(?:ar|he|fa|ur|ps|sd|ug|yi|dv|ckb)\b/.test(lang) && !/<html[^>]*\sdir=["']?rtl/i.test(html)) err(`<html lang="${lang}"> has no dir="rtl" — add it: the text of this language starts at the right`);
+const labelsIn = (table) => new Map([...table.matchAll(/(?:^|[{,])\s*["']?(\w+)["']?\s*:\s*(["'`])((?:\\.|(?!\2)[^\\])*)\2/gm)].map(([, name, , text]) => [name, text]));
+const slotsOf = (text = '') => [...new Set(text.match(/\{\w+\}/g))].sort().join(' ');
+function checkLabels(file) {
+  if (!/\blabels\.js["'][\s\S]*page\.js/.test(html)) err('this page does not load labels.js before page.js, so its buttons stay English — add <script src="../assets/labels.js"></script> before page.js');
+  const english = labelsIn(readFileSync(resolve(assets, 'page.js'), 'utf8').match(/^ {2}en: \{.*\}/m)[0].slice(6)), own = labelsIn(readFileSync(file, 'utf8'));
+  const absent = [...english.keys()].filter((name) => !own.has(name)), unknown = [...own.keys()].filter((name) => !english.has(name)), broken = [...own.keys()].filter((name) => english.has(name) && slotsOf(own.get(name)) !== slotsOf(english.get(name)) && name !== 'blocks');
+  if (absent.length) warn(`assets/labels.js: ${absent.length} of ${english.size} labels stay English: ${absent.join(', ')} — add their translation`);
+  if (unknown.length) warn(`assets/labels.js: page.js has no label ${unknown.join(', ')} — correct the name`);
+  if (broken.length) err(`assets/labels.js: ${broken.map((name) => `${name} needs ${slotsOf(english.get(name)) || 'no {…}'}`).join(', ')} — keep each {…} of the English text`);
+}
 const LEAST_FONT_PX = 12;
 const folderOfPageCss = real(resolve(baseDir, (html.match(/<link\b[^>]*\shref=["']([^"':?#]*)page\.css["']/i) || [])[1] || '.'));
 const sheetsOfTheCourse = [...html.matchAll(/<link\b[^>]*\shref=["']([^"':?#]+\.css)["']/gi)].map(([, href]) => real(resolve(baseDir, href)))
@@ -186,17 +198,51 @@ const sizesWritten = [...fontsIn(stylesOfThePageAndOfTheCourse).map((font) => fo
   .map((size) => RAW_SIZE.exec(size || '')).filter(Boolean).map(([written, number, unit]) => ({ written, number: +number, unit: unit.toLowerCase() }));
 const said = (list) => [...new Set(list)].join(' and ');
 const fontsUnderTheLeast = sizesWritten.filter(({ unit }) => unit in PX_IN).map(({ written, number, unit }) => ({ written, unit, px: +(number * PX_IN[unit]).toFixed(2) })).filter(({ px }) => px < LEAST_FONT_PX);
-if (fontsUnderTheLeast.length) err(`a font size of ${said(fontsUnderTheLeast.map(({ written, unit, px }) => (unit === 'px' ? `${px} px` : `${px} px (${written})`)))} in the styles of the page or of the course is under ${LEAST_FONT_PX} px — use var(--fs-draw) for text inside a drawing, and var(--fs-micro), var(--fs-small) or var(--fs-body) for other text (PAGE-BLOCKS.md, "Notes, facts and plain blocks")`);
+if (fontsUnderTheLeast.length) err(`a font size of ${said(fontsUnderTheLeast.map(({ written, unit, px }) => (unit === 'px' ? `${px} px` : `${px} px (${written})`)))} in the styles of the page or of the course is under ${LEAST_FONT_PX} px — use var(--fs-draw) for text inside a drawing, and var(--fs-micro), var(--fs-small) or var(--fs-body) for other text (PAGE-BLOCKS.md, "Your own drawing")`);
 const fontsOfASmallPart = sizesWritten.filter(({ number, unit }) => (unit === 'em' && number < LEAST_FACTOR) || (unit === '%' && number < LEAST_FACTOR * 100));
 if (fontsOfASmallPart.length) warn(`a font size of ${said(fontsOfASmallPart.map(({ written }) => written))} in the styles of the page or of the course is under ${LEAST_FACTOR} of the text around it — text of ${ROOT_FONT_PX} px gets under ${LEAST_FONT_PX} px there. Use var(--fs-draw) for text inside a drawing and var(--fs-small) for a caption or a hint`);
 const ownStyles = [...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(([, css]) => css), ...sheetsOfTheCourse.map((file) => readFileSync(file, 'utf8'))].join('\n');
+const withoutCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const variablesSetIn = (css) => [...withoutCssComments(css).matchAll(/(?<=(?:^|[;{])\s*)(--[\w-]+)\s*:/g)].map(([, name]) => name);
+const ofThePage = new Set([...withoutCssComments(readFileSync(resolve(assets, 'page.css'), 'utf8')).matchAll(/(?<![^\s};])(?::root|\[data-group\])\s*\{([^{}]*)\}/g)].flatMap(([, rules]) => variablesSetIn(rules)));
+const pageWithoutMocks = html.replace(/<!--[\s\S]*?-->|<(script|template)\b[\s\S]*?<\/\1\s*>/gi, '');
+const stylesByPlace = [['a <style> of the page', [...pageWithoutMocks.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(([, css]) => css).join('\n')], ['a style="…" of the page', [...pageWithoutMocks.matchAll(/\sstyle=(["'])([\s\S]*?)\1/gi)].map(([, , css]) => css + ';').join('')], ...sheetsOfTheCourse.map((file) => [relative(real(baseDir), file).split(sep).join('/'), readFileSync(file, 'utf8')])];
+for (const [place, css] of stylesByPlace) { const again = [...new Set(variablesSetIn(css))].filter((name) => ofThePage.has(name)); if (again.length) err(`${place} sets ${again.join(', ')} again — the look of each page comes from page.css. Take ${again.length > 1 ? 'these lines' : 'this line'} out and use var(${again[0]}) as it is, or give a value of your own a name of its own, such as --my-size`); }
 const rawFonts = fontsIn(ownStyles).flatMap(({ size, weight }) => [(RAW_SIZE.exec(size || '')?.[2].toLowerCase() ?? '') in PX_IN && `font-size: ${size}`, RAW_WEIGHT.test(weight || '') && `font-weight: ${weight}`]).filter(Boolean);
-if (rawFonts.length) warn(`${said(rawFonts)} in the stylesheet of the course or in a <style> of the page ${new Set(rawFonts).size > 1 ? 'are numbers' : 'is a number'} of your own — use the sizes and the weights of the page: var(--fs-draw) inside a drawing, var(--fs-small), var(--fs-body) or var(--fs-title) for other text, and var(--fw-text), var(--fw-strong) or var(--fw-title) (PAGE-BLOCKS.md, "Notes, facts and plain blocks")`);
+if (rawFonts.length) warn(`${said(rawFonts)} in the stylesheet of the course or in a <style> of the page ${new Set(rawFonts).size > 1 ? 'are numbers' : 'is a number'} of your own — use the sizes and the weights of the page: var(--fs-draw) inside a drawing, var(--fs-small), var(--fs-body) or var(--fs-title) for other text, and var(--fw-text), var(--fw-strong) or var(--fw-title) (PAGE-BLOCKS.md, "Your own drawing")`);
 const RAW_COLOUR = /#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch)a?\([^)]*\)|\b(?:white|black)\b/gi;
 const drawingsAndText = html.replace(/<!--[\s\S]*?-->|<(script|template|mask|style)\b[\s\S]*?<\/\1\s*>/gi, '');
 const placesOfColours = [...[...ownStyles.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/:([^;{}]+)(?=[;}])/g)], ...drawingsAndText.matchAll(/\s(?:style|fill|stroke|color|stop-color|flood-color)=["']([^"']+)["']/gi)].map(([, value]) => value.replace(/url\([^)]*\)|light-dark\((?:[^()]|\([^()]*\))*\)/gi, ''));
 const rawColours = [...new Set(placesOfColours.flatMap((value) => value.match(RAW_COLOUR) || []))];
-if (rawColours.length) warn(`${rawColours.slice(0, 4).join(', ')}${rawColours.length > 4 ? ` and ${rawColours.length - 4} more` : ''}: ${rawColours.length > 1 ? 'colours' : 'a colour'} of your own in a drawing, in a style of the page or in the stylesheet of the course — the dark theme cannot change ${rawColours.length > 1 ? 'them' : 'it'}. Use the variables of the page, such as var(--ink), var(--card) and var(--line), or give a colour of your own for both themes: light-dark(<colour>, <colour>) (PAGE-BLOCKS.md, "Notes, facts and plain blocks")`);
+if (rawColours.length) warn(`${rawColours.slice(0, 4).join(', ')}${rawColours.length > 4 ? ` and ${rawColours.length - 4} more` : ''}: ${rawColours.length > 1 ? 'colours' : 'a colour'} of your own in a drawing, in a style of the page or in the stylesheet of the course — the dark theme cannot change ${rawColours.length > 1 ? 'them' : 'it'}. Use the variables of the page, such as var(--ink), var(--card) and var(--line), or give a colour of your own for both themes: light-dark(<colour>, <colour>) (PAGE-BLOCKS.md, "Your own drawing")`);
+const READY_BLOCK = /^doc-[a-z]+|\.(?:tldr|dek|card|cols|kv|mk-label|pill|why|reveal|rank|match|opts-row|(?:nw|pl|mc)-[\w-]+)(?![\w-])/i;
+const DRAWS_ITSELF = /^doc-(?:flow|seq|machine|tree|calls|code|schema|mock|shot)$/i;
+const MADE_BY_THE_PAGE = /^\.(?:nw|pl|mc)-/i;
+const PLACE_IN_A_LAYOUT = /^(?:--.*|margin.*|(?:(?:min|max)-)?(?:width|height|inline-size|block-size)|position|top|right|bottom|left|inset.*|(?:page-)?break-.*|grid-(?:area|column|row).*|order|flex(?:-grow|-shrink|-basis)?|(?:align|justify|place)-self)$/i;
+const LENGTH_OF_YOUR_OWN = /(?<![\w.-])-?(?!0*\.?0*[a-z])\d*\.?\d+[a-z]+/i;
+const textOutsideDrawings = pageWithoutMocks.replace(/<(style|svg|figure)\b[\s\S]*?<\/\1\s*>/gi, '');
+const declarationsIn = (rules) => [...rules.matchAll(/(?:^|;)\s*([\w-]+)\s*:\s*([^;]+)/g)].map(([, property, value]) => ({ property, value: value.trim() }));
+const KEYFRAMES = /@(?:-\w+-)?keyframes[^{}]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gi, CONDITION = /:(?:not|has)\((?:[^()]|\([^()]*\))*\)/gi;
+const rulesIn = (css) => [...withoutCssComments(css).replace(KEYFRAMES, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].flatMap(([, selectors, rules]) => selectors.replace(CONDITION, '').split(',').map((selector) => ({ selector: selector.trim(), declarations: declarationsIn(rules) })));
+function readyBlockThatChanges(selector) {
+  const inDrawing = /(?:^|[\s>+~])(?:svg|figure)(?![\w-])/i.test(selector);
+  for (const part of selector.replace(/\[[^\]]*\]/g, '[').trim().split(/\s*([>+~])\s*|\s+/).filter(Boolean).reverse()) {
+    const ready = READY_BLOCK.exec(part)?.[0];
+    if (ready && (inDrawing ? DRAWS_ITSELF.test(ready) : MADE_BY_THE_PAGE.test(ready) || standsOutsideDrawings(ready))) return ready;
+    if (/[.#[+~]/.test(part)) return undefined;
+  }
+}
+function standsOutsideDrawings(selector) {
+  const plain = selector.replace(/\[[^\]]*\]|::?[\w-]+/g, '');
+  return [...plain.matchAll(/([.#]?)([a-z_-][\w-]*)/gi)].every(([, sign, name]) => new RegExp({ '.': `\\sclass=["'][^"']*(?<![\\w-])${name}(?![\\w-])`, '#': `\\sid=["']${name}["']`, '': `<${name}(?![\\w-])` }[sign], 'i').test(textOutsideDrawings));
+}
+const stylesInTags = [...textOutsideDrawings.matchAll(/<([a-z][\w-]*)\b([^>]*\sstyle=[^>]*)>/gi)].map(([, tag, raw]) => ({ a: attrs(raw), tag })).map(({ a, tag }) => ({ selector: [tag, ...(a.class || '').split(/\s+/).filter(Boolean)].join('.'), declarations: declarationsIn(a.style || '') }));
+for (const [place, rules] of stylesByPlace.map(([place, css]) => [place, place.startsWith('a style=') ? stylesInTags : rulesIn(css)])) {
+  const onReadyBlocks = rules.filter(({ selector, declarations }) => readyBlockThatChanges(selector) && declarations.some(({ property }) => !PLACE_IN_A_LAYOUT.test(property)));
+  if (onReadyBlocks.length) warn(`${place} changes the look of a ready block: ${[...new Set(onReadyBlocks.map(({ selector }) => selector))].join(', ')} — take this out: a ready block looks the same on each page. You can set its place in your layout, with margin, width, position or grid-area, or make a drawing of your own in a <figure>`);
+  const cornersAndShadows = rules.filter((rule) => !onReadyBlocks.includes(rule) && standsOutsideDrawings(rule.selector)).flatMap(({ declarations }) => declarations).filter(({ property, value }) => /^(?:border-(?:[a-z]+-){0,2}radius|(?:box|text)-shadow)$/i.test(property) && LENGTH_OF_YOUR_OWN.test(value.replace(/[\w-]+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '')));
+  if (cornersAndShadows.length) warn(`${place} has ${said(cornersAndShadows.map(({ property, value }) => `${property}: ${value}`))}: a corner or a shadow of your own in the text — use ${[...ofThePage].filter((name) => /^--(?:r|shadow)(?:-|$)/.test(name)).map((name) => `var(${name})`).join(', ')}, or 50% for a circle. A drawing of your own in a <figure> can have any`);
+}
 for (const drawing of html.matchAll(/<svg\b[\s\S]*?<\/svg\s*>/gi)) for (const { index, end } of arrowsToNowhere(drawing[0])) warn(`line ${lineOf(drawing.index + index)}: an arrow ends in empty space at ${end.join(',')} — end it at the edge of the box, at the line or at the words that it points to`);
 if (!isCheckPage && /<doc-ask\b[^>]*\stest\b/.test(html)) err('a question (<doc-ask test>) is in a page that is not a self-check page — put the questions in a page of their own, named like the lesson with the ending -check.html');
 if (isCheckPage && !/<doc-ask\b[^>]*\stest\b/.test(html)) err('a self-check page has no <doc-ask test>');
@@ -225,6 +271,7 @@ if (ws) {
   const glossaryPath = resolve(ws, 'reference/glossary.html');
   const concepts = existsSync(glossaryPath) ? groupOfEachConcept(readFileSync(glossaryPath, 'utf8')) : new Map();
   if (groups) for (const { index, text, isError } of groupProblems(html, { groups, concepts, flowOf })) (isError ? err : warn)(`line ${lineOf(index)}: ${text}`);
+  const labelsFile = resolve(ws, 'assets/labels.js'); if (existsSync(labelsFile)) checkLabels(labelsFile);
   if (!/<script\b[^>]*\ssrc=["'][^"']*\bcourse\.js["'][\s\S]*page\.js/.test(html)) warn(`this page does not load the course links before page.js — add <script src="${relative(baseDir, resolve(ws, 'assets/course.js')).split(sep).join('/')}"></script>`);
 }
 const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema', 'doc-tree', 'doc-calls', 'doc-machine', 'doc-mock', 'doc-shot', 'doc-quote', 'doc-ask', 'doc-note', 'doc-aside', 'doc-contrast', 'doc-example', 'doc-draft', 'doc-plan', 'doc-claim']);
@@ -255,6 +302,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
       m.edges.forEach((e) => { if ((e.label || '').length > 44) warn(`${at}: edge ${e.from}->${e.to} label is ${e.label.length} chars (two lines of ~22 max) — shorten or explain in the caption`); });
       m.edges.filter((e) => !e.label).forEach((e) => warn(`${at}: the line ${e.from}->${e.to} has no verb — say what ${e.from} does to ${e.to}: ${e.from} -> ${e.to} : reads`));   // ubc
       const hatched = Object.values(m.nodes).filter((nd) => nd.hatch); if (hatched.length && !a.hatch) err(`${at}: node "${hatched[0].id}" has hatch with no meaning — write hatch="what it means" on the <doc-flow>: the key shows it`); if (a.hatch && !hatched.length) warn(`${at}: hatch="${a.hatch}" and no node with hatch — write hatch in the brackets of the node that it is about, or remove the attribute`);   // ubc
+      Object.values(m.nodes).filter((nd) => nd.tone && !NW.shownTone(nd)).forEach((nd) => warn(`${at}: node "${nd.id}" has ${nd.tone} and the group "${nd.group}", and the colour of the group hides ${nd.tone} — write hatch in place of ${nd.tone}, with hatch="what it means" on the <doc-flow>; or, when the box is no concept of the glossary, take @${nd.group} out`));   // ubc
       const cols = Math.max(0, ...m.grid.map((r) => r.length)); if (cols >= 4) warn(`${at}: ${cols}-column grid — 3 columns at most: make the map tall, not wide`); }
     else if (tag === 'doc-seq') { const m = NW.parseSeq(blockSrc(inner)); m.errors.forEach((e) => err(`${at}: ${e}`)); if (!a.caption) warn(`${at}: no caption="" — say what the reader should notice`); if (m.actors.length >= 5) warn(`${at}: ${m.actors.length} participants — 4 at most; split at a --- divider or fold a minor participant into a note`); if (!m.steps.length) err(`${at}: no messages — add one line for each: a -> b : message`);
       m.steps.forEach((st) => { if (st.kind === 'msg' && (st.text || '').length > 60) warn(`${at}: message "${st.text.slice(0, 30)}…" is ${st.text.length} chars — arrows carry a call, not a sentence; move detail to a note or prose`); });
@@ -305,6 +353,17 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
     else if (tag === 'doc-tree') { const m = NW.parseTree(blockSrc(inner)); if (!m.rows.length) err(`${at}: empty tree — write one path for each line`); const longN = m.rows.filter((r) => r.note.length > 60); if (longN.length) warn(`${at}: ${longN.length} comment(s) over 60 chars (${longN.slice(0, 3).map((r) => r.name).join(', ')}…) — tree comments are one short clause. Explain below the tree`); m.rows.forEach((r) => { if (/\s[+~-]\s/.test(r.name)) warn(`${at}: row "${r.name.slice(0, 30)}" seems to hold several entries — write one path per line`); }); }
     else if (tag === 'doc-code' || tag === 'doc-schema') {
       const hasScript = /<script\s+type=["']?text\/plain/i.test(inner);
+      const checkLineNumbers = (body) => { // pins must address a line number that the gutter will actually show
+        const isDiff = 'diff' in a || /^(diff|patch)$/.test(a.lang || ''); const st = +(a.start || (a.lines || '').match(/^\d+/)?.[0] || 1);
+        const valid = new Set(), validOld = new Set(); let A = st, B = +(a['old-start'] || st);
+        body.split('\n').forEach((l, i) => { if (!isDiff) { valid.add(st + i); return; } if (l.startsWith('@@')) { const ma = l.match(/\+(\d+)/), mb = l.match(/-(\d+)/); if (ma) A = +ma[1]; if (mb) B = +mb[1]; } else if (l[0] === '+') valid.add(A++); else if (l[0] === '-') validOld.add(B++); else { valid.add(A++); B++; } });
+        const absent = (a.hl || '').split(',').map((part) => part.trim()).filter((part) => { const [, from, to = from] = /^(\d+)(?:-(\d+))?$/.exec(part) || []; return part && (!valid.has(+from) || !valid.has(+to) || +to < +from); });
+        if (a.hl && isDiff) err(`${at}: hl="${a.hl}" on a diff marks nothing — take it out: the signs + and - mark the lines`);
+        else if (body && absent.length) err(`${at}: hl="${a.hl}" — no line ${absent.join(', ')} in this block (gutter shows ${[...valid][0]}–${[...valid].pop()}). Use numbers that the gutter shows, such as hl="2,4-5"`);
+        for (const p of inner.matchAll(/<doc-pin\b([^>]*)>([\s\S]*?)<\/doc-pin>/g)) { const pa = attrs(p[1]); if (wc(stripTags(p[2])) > 20) warn(`${at}: pin at line ${pa.line || pa.old} is ${wc(stripTags(p[2]))} words — cut it to a clause or two, and move the argument to the prose`);
+          if (!pa.line && !pa.old) err(`${at}: <doc-pin> inside doc-code needs line="" (file line number as shown in the gutter${isDiff ? '; old="N" for a removed line' : ''})`);
+          else if (pa.line && body && !valid.has(+pa.line)) err(`${at}: <doc-pin line="${pa.line}"> — no such line in this block (gutter shows ${[...valid][0]}–${[...valid].pop()}${isDiff ? ', new-side numbers; use old="N" to pin a removed line' : ''}). Use a number that the gutter shows`);
+          else if (pa.old && !validOld.has(+pa.old)) err(`${at}: <doc-pin old="${pa.old}"> — no removed line with that old-side number in this block. Use the old number of a removed line, or line="" for a line that stays`); } };
       if (a.src && !hasScript) {
         let text, where;
         let sha = '';
@@ -320,6 +379,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
         if (SECRET_TEXT.test(text)) { err(`${at}: ${a.src} looks like it holds a secret — not packaging it. Choose other lines, or write the lines that matter into the block, without the secret`); return whole; } reads.add(a.src);
         const nl = text.split('\n').length; if (nl > 120) warn(`${at}: ${nl} lines of code — readers skim past long listings; slice with lines="a-b"`); else if (nl > 40 && !('collapsed' in a)) warn(`${at}: ${nl}-line slice — over ~40 lines either trim to the part that carries the point or add collapsed`);
         const extra = (a.file ? '' : ` file="${a.src}"`) + (a.start || !a.lines ? '' : ` start="${start}"`) + (sha && !a.sha ? ` sha="${String(sha).slice(0, 12)}"` : '');
+        checkLineNumbers(NW.util.dedent(text));
         info.push(`filled <${tag} src="${a.src}"${a.lines ? ` lines=${a.lines}` : ''}> from ${where}`);
         return `<${tag}${rawAttrs}${extra}><script type="text/plain">${text.replace(/<\/script/gi, '<\\/script')}</script>${inner}</${tag}>`;
       }
@@ -336,14 +396,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
           if (/^\s*(…|\.\.\.)\s*$/.test(l)) { err(`${at}: "…" elision at block line ${i + 1} inside a diff hunk — the gutter can't know how many lines you cut; split into two hunks`); return; }
           if (l[0] === '+') cntNew++; else if (l[0] === '-') cntOld++; else { cntNew++; cntOld++; } }); check(); }
       if (!a.src && hasScript && !('wrap' in a)) { const longL = blockSrc(inner).split('\n').filter((l) => l.length > 90).length; if (longL >= 3) warn(`${at}: ${longL} lines over 90 chars in code you pasted/wrote — the reader must scroll sideways; reflow the sketch (or add wrap for prose-like text)`); }
-      { // pins must address a line number that the gutter will actually show
-        const body = blockSrc(a.src && !hasScript ? '' : inner); const isDiff = 'diff' in a || /^(diff|patch)$/.test(a.lang || ''); const st = +(a.start || (a.lines || '').match(/^\d+/)?.[0] || 1);
-        const valid = new Set(), validOld = new Set(); let A = st, B = +(a['old-start'] || st);
-        body.split('\n').forEach((l, i) => { if (!isDiff) { valid.add(st + i); return; } if (l.startsWith('@@')) { const ma = l.match(/\+(\d+)/), mb = l.match(/-(\d+)/); if (ma) A = +ma[1]; if (mb) B = +mb[1]; } else if (l[0] === '+') valid.add(A++); else if (l[0] === '-') validOld.add(B++); else { valid.add(A++); B++; } });
-        for (const p of inner.matchAll(/<doc-pin\b([^>]*)>([\s\S]*?)<\/doc-pin>/g)) { const pa = attrs(p[1]); if (wc(stripTags(p[2])) > 20) warn(`${at}: pin at line ${pa.line || pa.old} is ${wc(stripTags(p[2]))} words — cut it to a clause or two, and move the argument to the prose`);
-          if (!pa.line && !pa.old) err(`${at}: <doc-pin> inside doc-code needs line="" (file line number as shown in the gutter${isDiff ? '; old="N" for a removed line' : ''})`);
-          else if (pa.line && body && !valid.has(+pa.line)) err(`${at}: <doc-pin line="${pa.line}"> — no such line in this block (gutter shows ${[...valid][0]}–${[...valid].pop()}${isDiff ? ', new-side numbers; use old="N" to pin a removed line' : ''}). Use a number that the gutter shows`);
-          else if (pa.old && !validOld.has(+pa.old)) err(`${at}: <doc-pin old="${pa.old}"> — no removed line with that old-side number in this block. Use the old number of a removed line, or line="" for a line that stays`); } }
+      checkLineNumbers(blockSrc(inner));
     }
     else if (tag === 'doc-mock') { if (!/<template[\s>]/i.test(inner)) err(`${at}: needs a <template>…</template> child holding the mock's HTML`); for (const p of inner.matchAll(/<doc-pin\b([^>]*)>/g)) { const pa = attrs(p[1]); if (pa.ref) { if (!new RegExp(`data-ref=["']${pa.ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(inner)) err(`${at}: <doc-pin ref="${pa.ref}"> — no element with data-ref="${pa.ref}" inside this mock's <template>. Add data-ref to the element that the pin means, or correct ref`); } else if (!/^\d+(\.\d+)?%?\s*,\s*\d+(\.\d+)?%?$/.test(pa.at || '')) err(`${at}: <doc-pin> inside doc-mock needs ref="data-ref-name" (preferred) or at="x%,y%"`); }
       const w = +(a.w || { phone: 390, browser: 1024, terminal: 640, desktop: 900, none: 600 }[a.frame || 'browser'] || 800);
@@ -423,9 +476,9 @@ if (/<doc-plan\b/.test(html)) {
   const walk = (n) => { const at = `claim ${n.no}`;
     if (n.claim == null && !n.a.at) err(`${at}: no claim — the first child must be a <p> with one sentence (or give it at="path:line")`);
     if (n.claim && wc(n.claim) > 16) warn(`${at}: the claim is ${wc(n.claim)} words — write one short sentence (≤ ~12) that can be true or false`);
-    if (n.claim && n.l <= 2 && !n.a.aux && !/[.?!]$/.test(n.claim)) warn(`${at}: "${n.claim.slice(0, 40)}" — write a full sentence with a verb, not a heading`);
+    if (n.claim && n.l <= 2 && !n.a.aux && !/\p{Sentence_Terminal}$/u.test(n.claim)) warn(`${at}: "${n.claim.slice(0, 40)}" — write a full sentence with a verb, not a heading`);
     if (n.ex.length > 1) warn(`${at}: ${n.ex.length} exhibits (${n.ex.join(', ')}) — one per claim; give the others their own child claims`);
-    if (!n.ex.length && !n.shownByAnExample && !n.kids.length && n.a.aux !== 'scope' && n.l === 1) warn(`${at}: no block under it — show the concept with one visual`);   // ubc: a deeper claim can hold text only
+    if (!n.ex.length && !n.shownByAnExample && !n.kids.length && n.a.aux !== 'scope' && n.l === 1) warn(`${at}: no block under it — add a visual when a picture shows this concept better than text`);   // ubc: a deeper claim can hold text only
     if (n.claim && n.l === 1 && !n.named && !n.a.aux) warn(`${at}: start the sentence with the name of the concept in <b> — the contents list and the links back show that name`);   // ubc
     if (n.kids.length > 5) warn(`${at}: ${n.kids.length} child claims — 5 at most; group them`);
     if (n.l > 3) warn(`${at}: level ${n.l} — three levels at most (what › how › where): move it one level up, or make it a list item`);
@@ -456,7 +509,8 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
   for (const m of bare.matchAll(/<(p|li|dd|doc-note|doc-aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)) { const t = stripTags(m[2]).replace(/\s+/g, ' ').trim(); const n = wc(t); if (n > 40) { long++; longest = Math.max(longest, n); } t.split(/(?<=[.!?])\s+/).forEach((sn) => { if (wc(sn) > 25) slow++; }); }
   if (long) warn(`${long} paragraph${long > 1 ? 's' : ''} over 40 words (longest ${longest}) — two short sentences, then a block; move the rest into a caption, a pin or a table`);
   if (slow) warn(`${slow} sentence${slow > 1 ? 's' : ''} over 25 words — split them; one idea per sentence`);
-  for (const m of firstTap(bare).matchAll(/<(p|li|dd|doc-note|doc-aside)\b[^>]*>([\s\S]*?)<\/\1>/gi)) total += wc(stripTags(m[2]));
+  const texts = /<doc-claim\b/.test(main) ? 'p|li|dd|doc-note|doc-aside|td|th' : 'p|li|dd|doc-note|doc-aside';
+  for (const m of firstTap(bare).replace(/<table\b[^>]*\sdata-not-covered\b[\s\S]*?<\/table>/gi, ' ').matchAll(new RegExp(`<(${texts})\\b[^>]*>([\\s\\S]*?)<\\/\\1>`, 'gi'))) total += wc(stripTags(m[2]));
   if (total > 600 || (blocks && total / blocks > 90 && !MAP_PAGE.test(inPath))) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'}, before the reader opens a deeper claim — a lesson stays under 600 words and about 60 for each block; cut, fold it into a deeper claim, or show it as a block`);   // ubc: a lesson needs more words than a plan
   // ASD-STE100 (Simplified Technical English). This is a partial check: it knows a few common unapproved words and the countable writing rules, not the full dictionary.
   const STE = { utilize: 'use', utilizes: 'uses', leverage: 'use', leverages: 'uses', facilitate: 'help', facilitates: 'helps', 'in order to': 'to', subsequently: 'then', aforementioned: 'this', 'prior to': 'before', additionally: 'also', furthermore: 'also', however: 'but', comprehensive: 'full', robust: 'strong', seamless: 'smooth', seamlessly: 'smoothly', numerous: 'many', commence: 'start', commences: 'starts', begin: 'start', begins: 'starts', terminate: 'stop', terminates: 'stops', demonstrate: 'show', demonstrates: 'shows', indicate: 'show', indicates: 'shows', ensure: 'make sure', ensures: 'makes sure', verify: 'make sure', verifies: 'makes sure', perform: 'do', performs: 'does', 'carry out': 'do', 'carries out': 'does', obtain: 'get', obtains: 'gets', provide: 'give', provides: 'gives', should: 'must', shall: 'must', might: 'can', 'with respect to': 'about', 'due to the fact that': 'because' };
@@ -474,16 +528,44 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
   if (six) warn(`ASD-STE100: ${six} paragraph${six > 1 ? 's' : ''} with more than 6 sentences — split`); }
 
 /* ── inline assets ── */
+const besideThePage = new Set();
+const HAS_AN_ADDRESS_OF_ITS_OWN = /^(?:[a-z][a-z\d+.-]*:|\/\/|#|$)/i;
+function whatThePageLoads(source) {
+  const live = source.replace(/<!--[\s\S]*?-->|<textarea\b[\s\S]*?<\/textarea\s*>/gi, '');
+  const scripts = [...live.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map(([, raw, code]) => ({ type: attrs(raw).type || '', code })).filter(({ type }) => type !== 'text/plain');
+  const page = live.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script\s*>)/gi, '$1');
+  const tags = [...page.replace(/(<style\b[^>]*>)[\s\S]*?(?=<\/style\s*>)/gi, '$1').matchAll(/<([a-z][\w-]*)\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi)].map(([, tag, raw]) => ({ tag: tag.toLowerCase(), a: attrs(raw) }));
+  const KIND = { script: 'script', link: 'style', iframe: 'page', video: 'video', audio: 'sound' };
+  const inTags = tags.flatMap(({ tag, a }) => [/^(?:img|source|video|audio|track|embed|iframe|script|input|doc-shot)$/.test(tag) && a.src, a.poster, tag === 'object' && a.data, /^(?:image|use|feimage)$/.test(tag) && (a.href ?? a['xlink:href']), tag === 'link' && /stylesheet|icon|preload|prefetch|manifest/i.test(a.rel) && a.href, ...[...(a.srcset || '').matchAll(/(?:^|,)\s*(data:\S+|[^\s,]+)/g)].map(([, url]) => url)].filter(Boolean).map((url) => [KIND[tag] ?? 'picture', unent(url).trim()]));
+  const css = [...[...page.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(([, body]) => body), ...tags.flatMap(({ a }) => ['style', 'fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker-start', 'marker-mid', 'marker-end'].map((name) => a[name] || ''))].map((text) => withoutCssComments(unent(text)).replace(/@namespace[^;]*;/gi, '')).join('\n');
+  const inStyles = [...[...css.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map(([, url]) => ['style', url]), ...[...css.replace(/@import[^;]*;/gi, '').matchAll(/url\(\s*["']?([^"')\s]+)/gi)].map(([, url]) => ['picture', url])];
+  const inImports = scripts.flatMap(({ code }) => [...code.matchAll(/^\s*(?:import|export)\b[^"'`;()]*["']([^"'\s]+)["']/gm)]).map(([, url]) => ['script', url]);
+  const isRemote = (url) => /^(?:https?:)?\/\/\w/i.test(url), named = (list) => [...new Set(list.map(([kind, url]) => `${/\.(?:woff2?|ttf|otf|eot)(?:[?#]|$)/i.test(url) ? 'font' : kind} ${url}`))];
+  const loaded = [...inTags, ...inStyles, ...inImports];
+  return {
+    remote: named(loaded.filter(([, url]) => isRemote(url))),
+    outside: named(loaded.filter(([, url]) => !HAS_AN_ADDRESS_OF_ITS_OWN.test(url) && !besideThePage.has(url))),
+    byScripts: [...new Set(scripts.flatMap(({ type, code }) => [...code.matchAll(type === 'importmap' ? /:\s*"([^"]+)"/g : /(?:\b(?:import|fetch|importScripts|Worker)\s*\(|\.src\s*=)\s*["'`]([^"'`\s]+)/g)].map(([, url]) => url)).filter(isRemote))],
+  };
+}
+function dataOf(path) {
+  const f = !HAS_AN_ADDRESS_OF_ITS_OWN.test(path) && findFile(path.split(/[?#]/)[0]); if (!f) return undefined;
+  const size = statSync(f).size; if (size > 6e6) { besideThePage.add(path); warn(`${path} is ${(size / 1e6).toFixed(1)} MB — not inlining; the packed file will need it alongside. Use a smaller image, or send the two files together`); return undefined; }
+  inlined++; return `data:${MIME[extname(f).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(f).toString('base64')}`;
+}
+const withDataIn = (css, folder) => css.replace(/@import[^;]*;|url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (whole, quote, url) => { const path = url?.trim(), data = path && !HAS_AN_ADDRESS_OF_ITS_OWN.test(path) && dataOf(relative(baseDir, resolve(folder, path))); return data ? `url(${data})` : whole; });
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2' };
+const SHOWS_A_FILE = /^<(?:img|image|doc-shot|video|audio|source|link(?=[^>]*\srel=["'][^"']*icon))\b/i;
 let packed = html; let inlined = 0;
 if (!lintOnly) {
-  packed = packed.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"':]+\.css)["'][^>]*>/gi, (m, href) => { const f = findFile(href); if (!f) { warn(`stylesheet ${href} not found — left as a link. Correct the path and pack again`); return m; } inlined++; return `<style>/* ${basename(href)} */\n${readFileSync(f, 'utf8')}\n</style>`; });  // any other local stylesheet
-  packed = packed.replace(/<script\b[^>]*src=["']([^"':]+\.js)["'][^>]*>\s*<\/script>/gi, (m, src) => { const f = findFile(src); if (!f) { warn(`script ${src} not found — left as a link. Correct the path and pack again`); return m; } inlined++; return `<script>\n${readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`; });   // ubc: labels.js and the like
-  const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm' };
-  packed = packed.replace(/(<(?:img|doc-shot|video|source)\b[^>]*?\ssrc=["'])([^"']+)(["'])/gi, (m, pre, src, post) => {
-    if (/^(data:|https?:|#)/.test(src)) return m; const f = findFile(src); if (!f) { warn(`asset ${src} not found — left as-is. Correct the path and pack again`); return m; }
-    const size = statSync(f).size; if (size > 6e6) { warn(`${src} is ${(size / 1e6).toFixed(1)} MB — not inlining; the packed file will need it alongside. Use a smaller image, or send the two files together`); return m; }
-    inlined++; return `${pre}data:${MIME[extname(f).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(f).toString('base64')}${post}`;
-  });
+  packed = packed.replace(/(<style\b[^>]*>)([\s\S]*?)(?=<\/style\s*>)/gi, (whole, tag, css) => tag + withDataIn(css, baseDir));
+  packed = packed.replace(/<link\b(?=[^>]*\srel=["']stylesheet["'])[^>]*\shref=["']([^"':]+\.css)["'][^>]*>/gi, (m, href) => { const f = findFile(href); if (!f) return m; inlined++; return `<style>/* ${basename(href)} */\n${withDataIn(readFileSync(f, 'utf8'), dirname(f))}\n</style>`; });  // any other local stylesheet
+  packed = packed.replace(/<script\b[^>]*src=["']([^"':]+\.js)["'][^>]*>\s*<\/script>/gi, (m, src) => { const f = findFile(src); if (!f) return m; inlined++; return `<script>\n${readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`; });   // ubc: labels.js and the like
+  packed = packed.replace(/<script\b[^>]*text\/plain[\s\S]*?<\/script\s*>|<([a-z][\w-]*)\b(?:"[^"]*"|'[^']*'|[^"'>])*>/gi, (tag, name) => (!name ? tag : (SHOWS_A_FILE.test(tag) ? tag.replace(/(\s(?:src|poster|(?:xlink:)?href)=["'])([^"']+)/gi, (m, pre, path) => { const data = dataOf(path); return data ? pre + data : m; }) : tag).replace(/\sstyle="[^"]*"/i, (style) => withDataIn(style, baseDir))));
+  const { remote, outside, byScripts } = whatThePageLoads(packed);
+  if (remote.length) err(`the packed page must work with no network, and it loads ${remote.join(', ')} — save each one in ./assets/ of the course, write that path in the page and pack again`);
+  if (outside.length) err(`the packed page is one file, and it still needs ${outside.join(', ')} — correct the path of each one that is absent, and load the others with <link rel="stylesheet">, <script src>, <img src>, <image href> or url() in a style`);
+  if (byScripts.length) warn(`a script can load ${byScripts.join(', ')} — the packed page has no network: keep these data in the script, or take the call out`);
   for (const { marker, packedTag } of runtimeTags.values()) {
     packed = packed.replace(marker, () => packedTag);
     inlined++;
