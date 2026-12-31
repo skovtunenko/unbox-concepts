@@ -169,7 +169,7 @@ const bad = [
   ['a state that cannot be reached', 'lessons/0001-image.html', 'created -start-> running : start', 'created -start-> created : start', /unreachable/],
   ['a top claim that does not start with the name of the concept', 'lessons/0001-image.html', '<p><b>Registry</b> is a server', '<p>Registry is a server', /name of the concept in <b>/, 0],
   ['a lesson that links to the whole map and not to its box', 'lessons/0001-image.html', 'concepts.html#image"', 'concepts.html"', /no link to its box on the map/, 0],
-  ['a lesson that does not say where its box is on the map', 'lessons/0001-image.html', /<p><a href="\.\.\/reference\/concepts\.html#image">.*<\/p>/, '', /no link to its box on the map/, 0],
+  ['a lesson with no link to the map before its outline', 'lessons/0001-image.html', /<p><a href="\.\.\/reference\/concepts\.html#image">.*<\/p>/, '', /no link to its box on the map/, 0],
   ['a lesson with no visual above the outline', 'lessons/0001-image.html', /<doc-flow label="Docker: from[\s\S]*?<\/doc-flow>/, '', /no visual above the outline/, 0],
   ['a lesson where no concept links to another', 'lessons/0001-image.html', /<a href="#(container|image)">([^<]*)<\/a>/g, '$2', /no concept links to another concept/, 0],
   ['a lesson with no link to its self-check page', 'lessons/0001-image.html', '<a href="0001-image-check.html">Self-check</a>', '', /has no link to it/, 0],
@@ -315,6 +315,12 @@ test('a style that changes the look of a ready block gives a warning that names 
   assert.match(lessonWhere('</main>', '<div class="card" style="padding: 0">Text.</div></main>').out, /⚠ a style="…" of the page changes the look of a ready block: div\.card — /);
   for (const rule of ['.own doc-seq { margin: 0; grid-area: a; }', 'doc-example .own { padding: 0; }', 'doc-seq + p { color: var(--ink-2); }', 'doc-example svg text { fill: var(--ink-2); }', '.own .frame rect { fill: none; }', '/* .card { padding: 0; } */', '.own > doc-flow { min-width: 0; width: 50%; position: sticky; top: 0; break-inside: avoid; }', '.own:has(.card, .kv:not(.x)) { display: grid; }', 'svg .card rect { fill: none; }', 'figure .why { opacity: .5; }']) assert.doesNotMatch(styled(rule, inText).out, /⚠|✗/, rule);
   assert.doesNotMatch(styled('.match { stroke-width: 3; }', inDrawing.replace('<rect ', '<rect class="match" ')).out, /⚠|✗/);
+});
+test('a style for a class name that the page gives to its own signs gives a warning, and a name of your own or a place inside your own block does not', () => {
+  const CLASH = /⚠ a <style> of the page has a rule for \.go: the page gives this name to its own buttons and signs, .* such as \.my-go/;
+  assert.match(styled('.go { margin: 14px 0 0; }', inText).out, CLASH);
+  assert.match(styled('@media (max-width: 700px) { .turn:hover, .go > b { margin: 0; } }', inText).out, /has a rule for \.turn:hover and \.go > b: the page gives these names to its own buttons and signs/);
+  for (const rule of ['.my-go { margin: 0; }', '.own .go { margin: 0; }', '#order .go { margin: 0; }', 'svg .go { opacity: .5; }', '.own.go { margin: 0; }']) assert.doesNotMatch(styled(rule, inText).out, /⚠|✗/, rule);
 });
 test('a corner or a shadow of your own in the text gives a warning that names the variables of the page, and in a drawing it does not', () => {
   const corner = styled('.own { border-radius: 37px; }', inText); assert.equal(corner.code, 0, corner.out);

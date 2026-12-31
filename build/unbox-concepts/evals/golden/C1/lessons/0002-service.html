@@ -11,8 +11,7 @@
   <p class="dek">Which fields decide where a request goes? What changes if a Pod fails?</p>
 </header>
 <main>
-  <div class="tldr"><p>A typical Service gives clients a stable address. Kubernetes tracks the changing list of backend addresses separately. For a new connection, network rules can translate the Service address into the address of one ready Pod.</p></div>
-  <p>On the <a href="../reference/concepts.html#service">map</a> a Service sits in Networking, ahead of the Pod. See <a href="0001-pod.html">lesson 01</a>.</p>
+  <div class="tldr"><p>A typical <a href="../reference/concepts.html#service">Service</a> gives clients a stable address. Kubernetes tracks the changing list of backend addresses separately. For a new connection, network rules can translate the Service address into the address of one ready <a href="0001-pod.html">Pod</a>.</p></div>
   <figure class="draw mid">
 <p class="mk-label">How a connection inside the cluster reaches a backend</p>
 <svg viewBox="0 0 760 430" role="img" aria-label="Service and EndpointSlice records above. Below, kube-proxy on the client Node builds network rules that direct traffic to a Pod."><defs><marker id="s1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>

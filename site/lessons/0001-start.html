@@ -1,27 +1,164 @@
 <header>
-  <h1>How a course starts</h1>
-  <p class="dek">What occurs between your first message and lesson one?</p>
+  <h1>How a course grows</h1>
+  <p class="dek">What do you do, what does the agent do, and when does a new lesson appear?</p>
 </header>
 <main>
-  <div class="tldr"><p>You send a topic. The agent asks why you learn it, then shows a map of the whole topic. It writes the first lesson only after your yes.</p></div>
-  <p>You are at <a href="../reference/concepts.html#mission">Mission</a> on the map, beside the <a href="#first-message">first message</a> and the <a href="#sources">sources</a>.</p>
-  <doc-machine name="begin" label="The chat before lesson one: walk through it" caption="Select the next box to say your part. The agent moves when you do.">
-<script type="text/plain">
-machine begin initial topic
-state topic      # You think of a topic.
-state questions  # The agent asks why you learn it, where to keep the files and if you want a self-check.
-state map        # The agent shows the map of the whole topic. It waits for you.
-state lesson final  # The agent writes lesson one.
-| topic | questions | map | lesson |
-topic -send-> questions : you send it
-questions -answer-> map : you answer
-map -agree-> lesson : you agree
-</script>
-  </doc-machine>
-  <div class="try" data-step="walk" data-comment="Step: walk to lesson one"><div><p class="todo"><b>Try it.</b> Go from <b>topic</b> to <b>lesson</b>, box by box.</p><p class="after"><b>Done.</b> You spoke three times before the lesson. If the map is wrong, say so: the agent changes it and shows it again.</p></div></div>
+  <div class="tldr"><p>You set up a course one time: the <a href="../reference/concepts.html#mission">mission</a>, the folder and the map. Then lessons come one by one, and your remarks on each lesson shape the next.</p></div>
+  <figure class="course-loop">
+<p class="mk-label">One course, from the topic to the next lesson</p>
+<svg viewBox="0 0 760 392" role="group" aria-label="The course is set up one time: first message, three answers, map and glossary. Then a loop repeats for each lesson: lesson, your remarks, an optional self-check, the agent updates the course, and you choose the next concept.">
+<g class="frame" data-comment="Once: set up the course"><rect x="8" y="8" width="744" height="102" rx="12"/><text class="name" x="24" y="32">Once: set up the course</text></g>
+<g class="frame" data-comment="Again for each lesson"><rect x="8" y="140" width="744" height="244" rx="12"/><text class="name" x="24" y="162">Again for each lesson</text></g>
+<path class="link main" data-comment="You send the topic" d="M208 69H286"/><text class="verb" x="246" y="60">you send</text>
+<path class="link main" data-comment="You answer three questions" d="M470 69H548"/><text class="verb" x="508" y="60">you answer</text>
+<path class="link main" data-comment="You agree with the map" d="M640 96V172"/><text class="verb" x="640" y="129">you agree</text>
+<path class="link main" data-comment="You read the lesson" d="M640 228V312"/><text class="verb" x="640" y="274">you read</text>
+<path class="link main" data-comment="You paste your remarks into the chat" d="M550 354H212"/><text class="verb" x="380" y="374">you paste your remarks into the chat</text>
+<path class="link dash" data-comment="You can take a self-check" d="M550 328H510V282H472"/>
+<path class="link dash" data-comment="You paste the answers of the self-check" d="M290 282H250V328H212"/>
+<path class="link main" data-comment="The lesson lists what is left" d="M120 314V230"/><text class="verb" x="120" y="276">the lesson lists what is left</text>
+<path class="link main" data-comment="You choose, and a new lesson appears" d="M210 201H548"/><text class="verb" x="380" y="191">you choose: a new lesson appears</text>
+<g role="button" tabindex="0" class="box" data-to="topic" data-group="start" data-comment="First message"><rect x="28" y="42" width="180" height="54" rx="9"/><text class="name" x="118" y="65" text-anchor="middle">1 · First message</text><text x="118" y="83" text-anchor="middle">You name the topic</text></g>
+<g role="button" tabindex="0" class="box" data-to="answers" data-group="start" data-comment="Three answers"><rect x="290" y="42" width="180" height="54" rx="9"/><text class="name" x="380" y="65" text-anchor="middle">2 · Three answers</text><text x="380" y="83" text-anchor="middle">Why, where, self-check</text></g>
+<g role="button" tabindex="0" class="box" data-to="map" data-group="pages" data-comment="Map and glossary"><rect x="550" y="42" width="180" height="54" rx="9"/><text class="name" x="640" y="65" text-anchor="middle">3 · Map and glossary</text><text x="640" y="83" text-anchor="middle">The whole topic first</text></g>
+<g role="button" tabindex="0" class="box" data-to="lesson" data-group="pages" data-comment="Lesson"><rect x="550" y="174" width="180" height="54" rx="9"/><text class="name" x="640" y="197" text-anchor="middle">4 · Lesson</text><text x="640" y="215" text-anchor="middle" id="which-lesson">Lesson 01</text></g>
+<g role="button" tabindex="0" class="box" data-to="remarks" data-group="remarks" data-comment="Your remarks"><rect x="550" y="314" width="180" height="54" rx="9"/><text class="name" x="640" y="337" text-anchor="middle">5 · Your remarks</text><text x="640" y="355" text-anchor="middle">On any part of the page</text></g>
+<g role="button" tabindex="0" class="box" data-to="check" data-group="pages" data-comment="Self-check"><rect x="290" y="255" width="180" height="54" rx="9"/><text class="name" x="380" y="278" text-anchor="middle">Self-check</text><text x="380" y="296" text-anchor="middle">Optional</text></g>
+<g role="button" tabindex="0" class="box" data-to="update" data-group="memory" data-comment="Course update"><rect x="30" y="314" width="180" height="54" rx="9"/><text class="name" x="120" y="337" text-anchor="middle">6 · Course update</text><text x="120" y="355" text-anchor="middle">Pages and records</text></g>
+<g role="button" tabindex="0" class="box" data-to="next" data-group="start" data-comment="Next concept"><rect x="30" y="174" width="180" height="54" rx="9"/><text class="name" x="120" y="197" text-anchor="middle">7 · Next concept</text><text x="120" y="215" text-anchor="middle">You choose</text></g>
+</svg>
+<figcaption>Select a box, or play your part below. The chat is an example.</figcaption>
+  </figure>
+  <div class="phases" aria-live="polite">
+    <section class="phase" data-phase="topic" data-comment="1 · Name the topic">
+      <h3 data-toc="off">1 · Name the topic</h3>
+      <div class="sides"><div class="chat"><div class="say you"><b>You</b><p>use unbox concepts to learn Kubernetes</p></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="answers">Send it</button></p></div><div class="disk"><p class="empty"><b>On your disk</b> No files before you answer.</p></div></div>
+    </section>
+    <section class="phase" data-phase="answers" data-comment="2 · Answer three questions">
+      <h3 data-toc="off">2 · Answer three questions</h3>
+      <div class="sides"><div class="chat"><div class="say agent"><b>Agent</b><ol><li>What do you want to understand, and why?</li><li>Where do I keep the files? I suggest <code>./kubernetes</code>.</li><li>Do you want a self-check with each lesson?</li></ol></div><div class="say you"><b>You</b><ol><li>What happens when a container crashes? I know Docker.</li><li>That folder is fine.</li><li>Yes.</li></ol></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="map">Send the answers</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  + MISSION.md   # why, questions, self-check
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="map" data-comment="3 · Check the map">
+      <h3 data-toc="off">3 · Check the map</h3>
+      <div class="sides"><div class="chat"><div class="say agent"><b>Agent</b><p>Source: the Kubernetes documentation. Here is <a href="../examples/kubernetes/reference/concepts.html">the map of the whole topic</a>. Which part do I open first? I suggest Pod.</p></div><div class="say you"><b>You</b><p>Open Pod.</p></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="lesson">Agree</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  + RESOURCES.md   # the sources
+  reference/
+    + concepts.html   # the map
+    + glossary.html   # the terms
+  learning-records/
+    + 0001-docker-is-known.md   # what you told it
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="lesson" data-comment="4 · Read lesson 01">
+      <h3 data-toc="off">4 · Read lesson 01</h3>
+      <div class="sides"><div class="chat"><div class="say agent"><b>Agent</b><p><a href="../examples/kubernetes/lessons/0001-pod.html">Lesson 01, Pod</a>, is open in your browser.</p></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="remarks">Read and comment</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    ~ concepts.html   # link to the lesson
+    ~ glossary.html   # new terms
+  lessons/
+    + 0001-pod.html
+    + 0001-pod-check.html
+  learning-records/
+    0001-docker-is-known.md
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="remarks" data-comment="5 · Mark what you want to change">
+      <h3 data-toc="off">5 · Mark what you want to change</h3>
+      <div class="sides"><div class="chat"><div class="say you"><b>You</b><p>On the arrow <b>crash</b>: <q>Give an example.</q></p></div><p>You can take the self-check now, or skip it.</p><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="check">Take the self-check</button> <button type="button" class="nw-btn" data-to="update">Skip it and paste the remark</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    concepts.html
+    glossary.html
+  lessons/
+    0001-pod.html
+    0001-pod-check.html
+  learning-records/
+    0001-docker-is-known.md
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="check" data-comment="Optional · Check yourself">
+      <h3 data-toc="off">Optional · Check yourself</h3>
+      <div class="sides"><div class="chat"><div class="say you"><b>You</b><p>A crash restarts the container. The Pod stays.</p></div><p>The page checks your choices. Your agent checks your own words.</p><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="update">Paste the remark and the answers</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    concepts.html
+    glossary.html
+  lessons/
+    0001-pod.html
+    0001-pod-check.html
+  learning-records/
+    0001-docker-is-known.md
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="update" data-comment="6 · The course changes">
+      <h3 data-toc="off">6 · The course changes</h3>
+      <div class="sides"><div class="chat"><div class="say agent"><b>Agent</b><p>Lesson 01 now has an example of a crash.</p></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="next">See what is left</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    concepts.html
+    glossary.html
+  lessons/
+    ~ 0001-pod.html
+    0001-pod-check.html
+  learning-records/
+    0001-docker-is-known.md
+    + 0002-crash.md   # only if you showed it
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="next" data-comment="7 · Choose the next concept">
+      <h3 data-toc="off">7 · Choose the next concept</h3>
+      <div class="sides"><div class="chat"><p>The end of lesson 01 lists what is <b>not covered yet</b>: Service, Deployment, Volume. The agent recommends Service.</p><div class="say you"><b>You</b><p>Open Service.</p></div><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="lesson-2">Open lesson 02</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    concepts.html
+    glossary.html
+  lessons/
+    0001-pod.html
+    0001-pod-check.html
+  learning-records/
+    0001-docker-is-known.md
+    0002-crash.md
+</script></doc-tree></div></div>
+    </section>
+    <section class="phase" data-phase="lesson-2" data-comment="4 again · Read lesson 02">
+      <h3 data-toc="off">4 again · Read lesson 02</h3>
+      <div class="sides"><div class="chat"><div class="say agent"><b>Agent</b><p><a href="../examples/kubernetes/lessons/0002-service.html">Lesson 02, Service</a>, is open. It builds on what you know about Pods.</p></div><p>The loop is closed. Stop when you know enough, or continue from the same folder in a new chat.</p><p class="chat-turn"><button type="button" class="nw-btn primary" data-to="topic">Start over</button></p></div><div class="disk"><doc-tree label="On your disk"><script type="text/plain">
+kubernetes/
+  MISSION.md
+  RESOURCES.md
+  reference/
+    ~ concepts.html   # link to the lesson
+    ~ glossary.html   # new terms
+  lessons/
+    0001-pod.html
+    0001-pod-check.html
+    + 0002-service.html
+    + 0002-service-check.html
+  learning-records/
+    0001-docker-is-known.md
+    0002-crash.md
+</script></doc-tree></div></div>
+    </section>
+  </div>
+  <div class="try" data-step="walk" data-comment="Step: go around the loop"><div><p class="todo"><b>Try it.</b> Play your part with the buttons until <b>lesson 02</b> appears.</p><p class="after"><b>Done.</b> Each lesson started with your answer. The agent writes one lesson at a time.</p></div></div>
 
-  <h2>What you say and what it reads</h2>
-  <div class="try" data-step="open" data-comment="Step: open a row"><div><p class="todo"><b>Try it.</b> Select a row to open it.</p><p class="after"><b>Done.</b> A lesson keeps its details closed. You open only what you need.</p></div></div>
+  <h2>What your answers decide</h2>
   <doc-plan open="0">
     <doc-claim id="first-message" data-group="start">
       <p><b>First message</b> names what you want to learn.</p>
@@ -38,7 +175,7 @@ map -agree-> lesson : you agree
 ## Why
 My team moves to Kubernetes. I know Docker.
 ## Questions
-- What restarts a failed Pod?
+- What happens when a container crashes?
 ## Self-check
 yes: 2027-01-12, “yes, please”
 </script>
@@ -46,12 +183,15 @@ yes: 2027-01-12, “yes, please”
       <doc-pin line="5" title="Questions">The map shows the parts that answer them.</doc-pin>
       </doc-code>
       </doc-example>
-      <ul><li>“I want to understand it” is a complete reason.</li></ul>
+      <table><thead><tr><th>The agent asks</th><th>Your answer decides</th></tr></thead><tbody>
+        <tr><td>What do you want to understand, and why?</td><td>Which questions the map answers and what the lessons keep short. “I want to understand it” is a complete reason.</td></tr>
+        <tr><td>Where do I keep the files?</td><td>The <a href="0004-files.html#course-folder">course folder</a> on your disk. A new chat continues from it.</td></tr>
+        <tr><td>Do you want a self-check?</td><td>If each lesson gets a page with questions. You can change this later.</td></tr></tbody></table>
     </doc-claim>
     <doc-claim id="sources" data-group="start">
       <p><b>Sources</b> are the texts that support each statement of a <a href="0002-pages.html#lesson">lesson</a>.</p>
       <ul><li>If you give a link or a folder, it is the primary source.</li><li>Else, the agent finds trusted sources and names the main ones in the chat, above the map.</li></ul>
     </doc-claim>
   </doc-plan>
-  <p>Source: <a href="{{repo}}/SKILL.md">SKILL.md</a> and <a href="{{repo}}/MISSION-FORMAT.md">MISSION-FORMAT.md</a>. Next: <a href="0002-pages.html">how to move between the pages</a>.</p>
+  <p>Source: <a href="{{repo}}/SKILL.md">SKILL.md</a>, <a href="{{repo}}/MISSION-FORMAT.md">MISSION-FORMAT.md</a> and <a href="{{repo}}/CONCEPT-FORMAT.md#what-comes-next">What comes next</a>. Next: <a href="0002-pages.html">how to find your place</a>.</p>
 </main>

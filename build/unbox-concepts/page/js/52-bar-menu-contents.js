@@ -61,6 +61,11 @@ function sharePanes(toc) {
   $$('.nw-list', toc).forEach((box) => { const a = $('[aria-current], .on', box); if (a && !toc._placed) keepInView(a); edges(box); });
   toc._placed = true;
 }
+/* ubc: the number of a lesson is a stop on the line of the course */
+function withStop(name) {
+  const [, number, title] = /^(\d+) · (.+)$/.exec(name) || [];
+  return number ? [h('span', { class: 'nw-stop' }, number), ' ', title] : name;
+}
 function addressOfPage(course) {
   if (/-check(?:\.packed)?\.html$/.test(location.pathname)) return null;
   const lesson = location.pathname.match(/\/lessons\/\d*(\d\d)-/);
@@ -83,7 +88,7 @@ function buildToc() {
   const first = course.findIndex(([href]) => /\/lessons\//.test(href)), pins = first > 0 && first < 5 ? first : 0;
   const checks = (i) => /-check\.html$/.test(bare(course[i][0])) && i > 0 && bare(course[i - 1][0]) === bare(course[i][0]).replace('-check.html', '.html');
   const mk = () => {
-    const pages = course.map(([href, name], i) => link({ href, class: checks(i) ? 'sub' : null, 'aria-current': bare(href) === bare(location.href) ? 'page' : null }, name));
+    const pages = course.map(([href, name], i) => link({ href, class: checks(i) ? 'sub' : null, 'aria-current': bare(href) === bare(location.href) ? 'page' : null }, withStop(name)));
     const toc = h('div', { class: 'nw-toc' }, pane(window.TOPIC || T.pages, 'nw-course', pages.slice(pins), pages.slice(0, pins)), pane(T.contents, 'nw-contents', items.map((it) => link({ href: '#' + it.el.id, class: it.cls }, [it.no ? h('span', { class: 'nw-no' }, it.no) : null, it.no ? ' ' : null, it.text]))));
     new ResizeObserver(() => sharePanes(toc)).observe(toc); return toc;
   };

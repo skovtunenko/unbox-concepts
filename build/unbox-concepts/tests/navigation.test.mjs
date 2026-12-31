@@ -13,7 +13,7 @@ const SETTLED_MS = 120;
 const LANDED_MS = 300;
 const WIDE = [1440, 900], NARROW = [360, 740], SMALLEST = [320, 640];
 const LESSON = 'lessons/0001-image.html', MAP = 'reference/concepts.html', GLOSSARY = 'reference/glossary.html', CHECK = 'lessons/0001-image-check.html';
-const COURSE = ['Concept map', 'Glossary', '01 · Image', 'Self-check 01'];
+const COURSE = ['Concept map', 'Glossary', '01 Image', 'Self-check 01'];
 const js = (value) => JSON.stringify(value);
 
 const MENU_AT_THE_LEFT = /\.nw-toc\.rail|\.nw-theme\.rail|\.nw-toc-btn|\.has-toc|\.nw-mini\b/;
@@ -77,7 +77,7 @@ describe('navigation of a course', { skip }, () => {
   after(async () => { await page?.close(); discard(folder); });
 
   describe('the course links', () => {
-    for (const [file, current] of [[LESSON, '01 · Image'], [MAP, 'Concept map'], [GLOSSARY, 'Glossary'], [CHECK, 'Self-check 01']]) {
+    for (const [file, current] of [[LESSON, '01 Image'], [MAP, 'Concept map'], [GLOSSARY, 'Glossary'], [CHECK, 'Self-check 01']]) {
       test(`${file} has them in the rail on a wide screen, in the order of the manifest, with itself marked`, async () => {
         await load(file); assert.deepEqual(await links('.nw-toc.rail .nw-course a'), COURSE); assert.deepEqual(await links('.nw-toc.rail [aria-current="page"]'), [current]); assert.equal(await run("getComputedStyle(document.querySelector('.nw-toc-btn')).display"), 'none');
       });
@@ -100,6 +100,16 @@ describe('navigation of a course', { skip }, () => {
 
     test('the title over them is the topic of the course', async () => {
       await load(LESSON); assert.equal(await run("document.querySelector('.nw-toc.rail .nw-course > .ttl').textContent"), 'Docker'); assert.equal(await run("document.querySelector('.nw-toc.rail .nw-course').getAttribute('aria-label')"), 'Docker');
+    });
+
+    test('each lesson is a stop with its number, and one line joins the first stop with the last one', async () => {
+      const line = (box) => run(`(() => { const links = [...document.querySelectorAll('${box} .nw-course .nw-list a')], middle = (r) => r.top + r.height / 2; const parts = links.map((a) => { const s = getComputedStyle(a, '::before'), r = a.getBoundingClientRect(); return s.content === 'none' || s.display === 'none' ? null : { from: r.top + parseFloat(s.top), to: r.bottom - parseFloat(s.bottom) }; }).filter(Boolean); const stops = links.flatMap((a) => [...a.querySelectorAll('.nw-stop')]).map((stop) => middle(stop.getBoundingClientRect())); return { numbers: links.flatMap((a) => [...a.querySelectorAll('.nw-stop')].map((stop) => stop.textContent)), starts: Math.abs(parts[0]?.from - stops[0]), ends: Math.abs(parts.at(-1)?.to - stops.at(-1)), gaps: parts.slice(1).filter((part, i) => part.from > parts[i].to + .5).length, parts: parts.length }; })()`);
+      for (const [size, box] of [[WIDE, '.nw-toc.rail'], [NARROW, '.nw-sheet']]) {
+        await load('lessons/0015-x.html', size); if (size === NARROW) { await click('.nw-toc-btn'); await page.passes(SETTLED_MS); }
+        const { numbers, starts, ends, gaps, parts } = await line(box);
+        assert.deepEqual(numbers, Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'))); assert.ok(starts <= 1 && ends <= 1, js({ starts, ends })); assert.equal(gaps, 0); assert.equal(parts, 39);
+      }
+      await load(LESSON); assert.equal((await line('.nw-toc.rail')).parts, 0, 'one lesson has no line');
     });
 
     test('they stand at the same place on each page', async () => {

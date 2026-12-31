@@ -18,6 +18,15 @@ const design = pageOf('Free design', `
 <h2>Notes</h2><ul id="notes"><li>First item. See <a href="#intro">the start</a>.</li><li>Second item.</li></ul>
 <table><tr><th>Tag</th><td>moves</td></tr><tr><th>Digest</th><td>stays</td></tr></table>
 `, { head: '<style>.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .box { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }</style>', header: '', course: false });
+const narrowDrawings = pageOf('Narrow drawings', `
+<figure id="narrow"><p class="mk-label">A drawing in the middle of a wide card</p><svg viewBox="0 0 300 200"><g data-comment="First"><rect x="10" y="10" width="280" height="60"/></g><g data-comment="Second"><rect x="10" y="120" width="280" height="60"/></g></svg></figure>
+<doc-machine name="narrow" label="A machine in the middle of a wide card"><script type="text/plain">
+machine narrow initial on
+state on
+state off
+| on | off |
+on -stop-> off : stop
+</script></doc-machine>`, { course: false });
 
 describe('feedback on any element of a page', { skip }, () => {
   let folder, page;
@@ -59,6 +68,7 @@ describe('feedback on any element of a page', { skip }, () => {
   before(async () => {
     folder = workspace('feedback-');
     writeFileSync(join(folder, 'lessons/design.html'), design);
+    writeFileSync(join(folder, 'lessons/narrow.html'), narrowDrawings);
     writeFileSync(join(folder, 'lessons/russian.html'), design.replace('lang="en"', 'lang="ru"'));
     page = await open(pathToFileURL(join(folder, 'lessons/design.html')).href, folder, 'document.documentElement.dataset.nwReady', '1200,900');
   });
@@ -362,6 +372,13 @@ describe('feedback on any element of a page', { skip }, () => {
     test('a box drawn over a drawing takes what it holds, and a click on a node still goes to its concept and opens no window', async () => {
       await see('doc-flow'); const b = await box('doc-flow .fig-frame svg'); await drag([b.left + 2, b.top + 2], [b.right - 2, b.bottom - 2]); assert.match(await path(), /Group · \d+ blocks$/); assert.equal(await run('location.hash'), ''); await press('Escape');
       await see('doc-flow'); await click(await spot('doc-flow g.node[data-node="reg"]')); assert.equal(await run('location.hash'), '#registry'); assert.equal(await path(), null);
+    });
+
+    for (const [what, card, frame] of [['a drawing', '#narrow', '.fig-frame'], ['a machine', 'doc-machine', '.mc-fig']]) test(`a box that starts on the empty ground beside ${what} takes the parts that it holds and selects no text`, async () => {
+      await load('narrow.html'); await see(card); const ground = await box(`${card} ${frame}`), art = await box(`${card} svg`);
+      assert.ok(art.left - ground.left > 40, 'the drawing leaves no empty ground at its side');
+      await drag([ground.left + 6, ground.top + 4], [ground.right - 6, ground.bottom - 4]);
+      assert.match(await path(), /Group · [23] blocks$/); assert.equal(await run('getSelection().toString()'), '');
     });
 
     test('a named relation of a drawing takes a mark of its own', async () => {

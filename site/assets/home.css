@@ -2,6 +2,7 @@
 .end { margin-top: 32px; color: var(--ink-3); font-size: var(--fs-small); }
 .works { position: absolute; inset: 0 0 auto; z-index: 5; background: var(--paper); }
 html { scroll-padding-top: 24px; }
+body { --col: 900px; }
 body:has(> .works) { padding-top: 62px !important; }
 body:has(> .works) .nw-toc.rail { padding-top: 56px; }
 .draw svg a > rect.nw-inner { fill: none !important; stroke-width: 1 !important; opacity: .6; pointer-events: none; }
@@ -19,53 +20,47 @@ body:has(> .works) .nw-toc.rail { padding-top: 56px; }
 .cmd pre code { padding: 0; border: 0; background: none; font: inherit; }
 .copy { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font: var(--fw-title) var(--fs-small)/1 var(--sans); cursor: pointer; }
 .get > p { margin: 10px 0 0; }
-.mast, .demo-head, .routes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.mast, .demo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .mast, .demo-head { justify-content: space-between; }
 .mast { margin-bottom: 12px; }
 .mast h1 { margin: 0; }
+.kind { margin-right: auto; padding: 5px 10px; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--sans); }
 .mast .repo, .mast .repo[data-host] { display: inline-flex; gap: 7px; align-items: center; padding: 9px 12px; font-size: var(--fs-small); font-weight: var(--fw-title); }
 .mast .repo[data-host]::after { display: none; }
 header .dek { max-width: none; font-size: var(--fs-h4); }
+.asks { margin: 16px 0 14px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--card); }
+.asks p { max-width: none; margin: 0; padding: 12px 16px; }
+.asks .say-this { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; background: var(--ink); color: var(--paper); font: var(--fw-text) var(--fs-body)/var(--lh-small) var(--mono); }
+.asks .say-this::before { content: ">" / ""; color: var(--ink-3); }
+.asks .say-this b { padding: 0 6px; border-bottom: 2px solid var(--accent); font-weight: var(--fw-title); }
+.asks ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.asks li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-content: start; max-width: none; margin: 0; padding: 14px 16px; }
+.asks li + li { border-left: 1px solid var(--line); }
+.asks svg { grid-row: 1 / 3; width: 44px; height: 54px; }
+.asks svg * { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.asks svg .sheet { fill: var(--paper); stroke: var(--ink); }
+.asks svg .on { stroke: var(--accent); stroke-width: 2.5; }
+.asks li b { font: var(--fw-medium) var(--fs-h3)/var(--lh-title) var(--serif); }
+.asks li span { color: var(--ink-2); font-size: var(--fs-small); line-height: var(--lh-small); }
 #for, .personal { color: var(--ink-2); margin: 0 0 8px; }
 main h2 { margin-top: 24px; }
-.demo h4 { margin: 0; }
-.network { display: grid; grid-template-columns: 39% 1fr 39%; align-items: center; padding: 12px 0; }
-.network fieldset { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--blue); border-radius: var(--r-sm); background: var(--blue-soft); }
-.network legend { padding: 2px 6px; border-radius: var(--r-mark); background: var(--blue-soft); font-weight: var(--fw-title); font-size: var(--fs-small); }
-.network label { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px; cursor: pointer; border-radius: var(--r-chip); }
-.network label:has(:checked), .network label:hover { background: var(--card); }
-.network input { flex: none; margin: 0; accent-color: var(--blue); }
-.network svg { display: block; width: 100%; height: 100%; contain: size; min-height: 0; align-self: stretch; fill: none; stroke: var(--green); stroke-width: 2; }
-.network path { visibility: hidden; vector-effect: non-scaling-stroke; }
-.network path.match { visibility: visible; }
-.pods { align-self: stretch; display: grid; grid-auto-rows: 1fr; }
-.pods a { position: relative; display: grid; align-content: center; margin: 4px 0; padding: 6px 12px; border: 1px dashed var(--field-line); border-radius: var(--r-sm); color: var(--ink-2); text-decoration: none; }
-.pods a.match { border: 1px solid var(--green); background: var(--green-soft); color: var(--ink); }
-.pods a.match::before { content: "✓"; position: absolute; right: 12px; top: 6px; color: var(--green); }
-.pods a:hover b, .open-lesson:hover { text-decoration: underline; }
+.open-lesson:hover { text-decoration: underline; }
 .demo-head { margin: 28px 0 12px; }
 .demo-head h2 { margin: 0; padding: 0; }
-.outcome { display: block; border-top: 1px solid var(--line); padding-top: 12px; }
 .open-lesson { background: var(--accent); color: var(--on-fill); padding: 10px 14px; border-radius: var(--r-sm); font-weight: var(--fw-title); text-decoration: none; }
-.routes { font-size: var(--fs-small); color: var(--ink-2); }
-.routes span { margin-left: auto; }
+.asked { max-width: none; margin: 0 0 8px; padding: 14px 18px; border-left: 3px solid var(--accent); border-radius: 0 var(--r) var(--r) 0; background: var(--sunk); }
+.asked span { display: block; color: var(--ink-2); font-size: var(--fs-small); }
+.asked q { font: var(--fw-medium) var(--fs-h3)/var(--lh-title) var(--serif); }
+.k8s h3 { margin: 24px 0 10px; }
+.k8s .place rect:first-of-type { stroke: var(--accent); stroke-width: 4; }
 @media (max-width: 640px) {
   .mast { gap: 6px; }
+  .mast h1 { flex: 1 0 100%; }
+  .asks ul { grid-template-columns: 1fr; }
+  .asks li + li { border-top: 1px solid var(--line); border-left: 0; }
   .mast .repo, .mast .repo[data-host] { padding: 8px; gap: 4px; }
   header .dek { font-size: var(--fs-body); }
-  .demo { padding: 12px; }
-  .demo h4 { font-size: var(--fs-title); }
   .demo-head { margin-top: 16px; }
   .open-lesson { font-size: var(--fs-small); }
-  .network { grid-template-columns: 46% 1fr 44%; }
-  .network fieldset { padding: 4px; }
-  .network label { gap: 4px; padding: 6px 2px; }
-  .network samp { font-size: var(--fs-micro); overflow-wrap: anywhere; }
-  .pods a { padding: 4px 6px; }
-  .pods a.match::before { top: 4px; right: 6px; }
-  .routes { gap: 4px 14px; }
-  .routes span { margin-left: 0; }
-  .demo + .routes { display: grid; grid-template-columns: auto auto 1fr; }
-  .demo + .routes span { grid-column: 1; }
   .nw-hint { position: static; margin: 16px auto; }
 }

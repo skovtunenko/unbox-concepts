@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { open } from './browser.mjs';
 import { forgetWhatThePageSaved, until as untilIn, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
-import { discard, pageOf, workspace } from './workspace.mjs';
+import { discard, pageOf, pageWithDek, workspace } from './workspace.mjs';
 
 const PAGE_READS_A_SELECTION_AFTER_MS = 120;
 const SETTLED_MS = 60;
@@ -124,6 +124,7 @@ describe('one remark for several blocks of a page', { skip }, () => {
     folder = workspace('groups-');
     writeFileSync(join(folder, 'lessons/groups.html'), english);
     writeFileSync(join(folder, 'lessons/groups-ru.html'), russian);
+    writeFileSync(join(folder, 'lessons/header.html'), pageWithDek('Header', '<p id="a">Alpha is the first block.</p>'));
     page = await open(pathToFileURL(join(folder, 'lessons/groups.html')).href, folder, 'document.documentElement.dataset.nwReady', WIDE.join(','));
   });
   after(async () => {
@@ -195,6 +196,16 @@ describe('one remark for several blocks of a page', { skip }, () => {
       assert.equal(await hint(), 'The selected blocks take one remark.');
       assert.equal(await run('getSelection().toString().length > 20'), true);
       assert.equal(await run("document.querySelectorAll('.nw-take').length"), 0);
+    });
+
+    test('a selection of text over the blocks above the main part of the page puts the tray up too', async () => {
+      await load('header.html');
+      await select('body > header h1', 'body > header .dek');
+      assert.equal(await count(), '2 blocks');
+      await run('getSelection().removeAllRanges()');
+      assert.ok(await until("document.querySelector('.nw-tray').hidden"));
+      await select('body > header .dek', '#a');
+      assert.equal(await count(), '2 blocks');
     });
 
     test('a drag of the "+" and a box over a drawing put the tray up while the mouse button is down', async () => {
