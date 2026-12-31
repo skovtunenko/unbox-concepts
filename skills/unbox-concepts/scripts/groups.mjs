@@ -4,6 +4,8 @@
 //   groupOfEachConcept(glossary) returns a Map from the id of a row of the glossary to the id of its group.
 //   groupProblems(html, { groups, concepts, flowOf }) returns [{ index, text, isError }]: the place in html and what to correct.
 //   flowOf(inner) returns { nodes: [{ id, name, href, group }] } for the text inside a <doc-flow>.
+import { elementAt } from './claims.mjs';
+
 const LOOKS = 32;
 const GROUP_ID = /^[a-z][a-z0-9-]*$/;
 const EXAMPLE = 'window.GROUPS = [["build", "Build"], ["run", "Run"]];';
@@ -13,6 +15,8 @@ const COLOUR_IN_PLACE_OF_A_GROUP = [
   /class=["'][^"']*\bpill (?:blue|accent|purple|green)\b/gi,
 ];
 const COLOUR_OF_THE_PAGE = /var\(\s*--(?:blue|accent|purple|green)(?:-soft)?\s*[,)]/i;
+const COLOURS_OF_STATES = ['red', 'amber'];
+const SIGNED = /<\w+\b[^>]*\sdata-sign=["'][^"'][^>]*>/gi;
 const SIGN_OF_AUTHOR = /\sdata-sign=["'][^"']/i;
 const HATCH = /\sclass=["'](?:[^"']*\s)?hatch[\s"']/i;
 
@@ -53,6 +57,11 @@ export function groupOfEachConcept(glossary) {
   return concepts;
 }
 
+const takes = (drawing, colour) => new RegExp(`var\\(\\s*--${colour}(?:-soft)?\\s*[,)]`, 'i').test(drawing);
+function statesWithNoSign(drawing) {
+  const signed = [...drawing.matchAll(SIGNED)].map(({ index }) => elementAt(drawing, index)).join('');
+  return COLOURS_OF_STATES.filter((colour) => takes(drawing, colour) && !takes(signed, colour)).map((colour) => `var(--${colour})`).join(' and ');
+}
 function drawingsIn(html) {
   return [...html.matchAll(/<svg\b[\s\S]*?<\/svg\s*>/gi)];
 }
@@ -86,6 +95,7 @@ export function groupProblems(html, { groups, concepts, flowOf }) {
     ...COLOUR_IN_PLACE_OF_A_GROUP.flatMap((form) => [...seen.matchAll(form)]).map((m) => ({ index: m.index, text: `a colour in place of a group — write data-group="…" with the id of a group of assets/course.js: ${list}`, isError: true })),
     ...groupsNamed(html, flowOf).filter(({ group }) => !known.has(group)).map(({ index, group }) => ({ index, text: `no group "${group}" in assets/course.js — its groups are ${list}. Use one of them, or add a new one at the end`, isError: true })),
     ...drawingsIn(seen).filter(([drawing]) => COLOUR_OF_THE_PAGE.test(drawing) && !SIGN_OF_AUTHOR.test(drawing)).map((m) => ({ index: m.index, text: 'a drawing takes var(--blue), var(--accent), var(--purple) or var(--green) — put data-group="…" on the box: the page gives it the colour of its group and names the group under the drawing. For a colour with another meaning, write data-sign="what it means" on one element that has it', isError: false })),
+    ...drawingsIn(seen).filter(([drawing]) => statesWithNoSign(drawing)).map((m) => ({ index: m.index, text: `a drawing takes ${statesWithNoSign(m[0])} and its key does not say what the colour means — write data-sign="what it means" on one element that has it`, isError: false })),
     ...drawingsIn(seen).filter(([drawing]) => HATCH.test(drawing) && !SIGN_OF_AUTHOR.test(drawing)).map((m) => ({ index: m.index, text: 'class="hatch" with no meaning — write data-sign="what it means" on one hatched element: the key shows it', isError: true })),
     ...[...boxesOfDrawings(seen), ...claims(seen), ...nodes(html, flowOf)].flatMap((place) => placeProblem(place, concepts)),
   ].sort((a, b) => a.index - b.index);

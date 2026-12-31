@@ -116,6 +116,7 @@ describe('the marks of a group and the ways to choose its blocks', { skip }, () 
     await mouse('mousePressed', start, { button: 'left', buttons: 1, clickCount: 1 });
     await glide(start, end, { button: 'left', buttons: 1 });
     await mouse('mouseReleased', end, { button: 'left', clickCount: 1 });
+    await page.passes(SETTLED_MS);
     assert.ok(await until("document.querySelector('.nw-tray')?.hidden === false"), `the drag from ${from} to ${to} puts no tray up`);
   };
   const selectAllOf = async (from, to) => {

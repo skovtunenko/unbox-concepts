@@ -192,7 +192,7 @@ describe('the small map of the course in the menu', { skip }, () => {
     assert.equal(await windowOverThePage(), 'glossary.html?peek#config');
     assert.match(await run('location.href'), /lessons\/pod\.html$/);
     await closeTheWindow();
-    await pointAt('#plain');
+    await pointAt('#plain ~ p');
     await untilLit(['pod']);
     await mouse(await besideTheBoxes(), true);
     assert.ok(await until("!!document.querySelector('.nw-peek.map')"));

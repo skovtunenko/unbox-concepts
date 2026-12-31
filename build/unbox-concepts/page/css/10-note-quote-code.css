@@ -18,7 +18,7 @@ doc-note[tone="rule"] {
 doc-note[tone="rule"]::before { content: none; }
 doc-note[tone="rule"] > .note-sheet {
   padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border: 1px solid var(--rim);
   border-radius: var(--r-sm);
   background: var(--card);
 }
@@ -41,7 +41,7 @@ doc-note[tone="rule"] .note-rule-mark {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 5px;
+  border-radius: var(--r-code);
   background: var(--ink);
   color: var(--paper);
   font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--mono);
@@ -137,7 +137,7 @@ doc-contrast .ct-label {
 /* ── doc-quote (provenance) ───────────────────────── */
 doc-quote { display: block; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; }
 doc-quote .q-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); }
-doc-quote .q-via { font-weight: var(--fw-title); font-size: var(--fs-micro); padding: 2px 6px; border-radius: 4px; background: var(--ink); color: var(--paper); }
+doc-quote .q-via { font-weight: var(--fw-title); font-size: var(--fs-micro); padding: 2px 6px; border-radius: var(--r-mark); background: var(--ink); color: var(--paper); }
 doc-quote[via="prompt"] .q-via { background: var(--accent); } doc-quote[via="slack"] .q-via { background: var(--purple); }
 doc-quote[via="github"] .q-via, doc-quote[via="pr"] .q-via { background: var(--ink); } doc-quote[via="transcript"] .q-via { background: var(--blue); }
 doc-quote[via="doc"] .q-via { background: var(--amber); }
@@ -150,6 +150,7 @@ doc-quote[via="prompt"] .q-body, doc-quote[via="transcript"] .q-body { font-fami
 doc-code { display: block; margin: 0 0 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--code-bg); overflow: hidden; container-type: inline-size; }
 doc-code > script { display: none; }
 .c-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); min-height: 32px; }
+.c-head:has(.c-edited:not(:empty)) { flex-wrap: wrap; row-gap: 4px; }
 .c-file { min-width: 0; color: var(--ink); font-weight: var(--fw-title); overflow-wrap: anywhere; }
 .c-lines { color: var(--ink-3); } .c-lang { flex: none; margin-left: auto; font-size: var(--fs-micro); color: var(--ink-3); }
 .c-cap { padding: 8px 14px; font-size: var(--fs-small); color: var(--ink-2); border-bottom: 1px solid var(--line-2); background: var(--card); }

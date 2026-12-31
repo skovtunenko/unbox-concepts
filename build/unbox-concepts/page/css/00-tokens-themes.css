@@ -63,11 +63,20 @@
   --sans: "Anthropic Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: "Anthropic Serif", ui-serif, Georgia, "Times New Roman", serif;
   --mono: "Anthropic Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --col: 740px; --wide: 1080px; --beside: 40px; --r: 12px; --r-sm: 8px;
+  --col: 740px; --wide: 1080px; --beside: 40px;
+  --r: 12px; --r-bar: 10px; --r-sm: 8px; --r-chip: 6px; --r-code: 5px; --r-mark: 4px; --r-pill: 99px;
+  --edge: 12%; --edge-hover: 28%;
+  --rim: color-mix(in srgb, var(--ink) 20%, transparent); --rim-hover: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --rim-window: color-mix(in srgb, var(--ink) 22%, transparent); --rim-double: 3px double color-mix(in srgb, var(--ink) 45%, transparent);
   --shadow: none; --float: 0 2px 8px var(--shade);
+  --lift-window: 0 14px 36px -10px var(--shade-deep), 0 4px 10px var(--shade);
+  --lift-dialog: 0 20px 50px -12px var(--shade-deep), 0 4px 14px var(--shade);
+  --lift-menu: 0 8px 24px -4px var(--shade), 0 2px 6px var(--shade);
+  --well: inset 0 1.5px 3px var(--shade);
+  --t-press: .12s; --t-tint: .16s; --t-move: .22s; --ease-move: cubic-bezier(.22, 1, .36, 1);
 }
 [data-group] {
-  --tone: light-dark(oklch(calc(.45 + .12 * var(--shade, 0)) calc(.15 * var(--chroma, 0)) var(--hue, 0)), oklch(calc(.7 + .12 * var(--shade, 0)) calc(.12 * var(--chroma, 0)) var(--hue, 0)));
+  --tone: light-dark(oklch(calc(.45 + .12 * var(--tone-step, 0)) calc(.15 * var(--chroma, 0)) var(--hue, 0)), oklch(calc(.7 + .12 * var(--tone-step, 0)) calc(.12 * var(--chroma, 0)) var(--hue, 0)));
   --tone-soft: color-mix(in srgb, var(--tone) 12%, var(--card));
   --tone-ink: color-mix(in srgb, var(--tone) 60%, var(--ink));
   --dots-of-tone: radial-gradient(circle, color-mix(in srgb, var(--tone) 60%, transparent) 1px, transparent 1.4px) 0 0 / 5px 5px;

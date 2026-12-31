@@ -5,8 +5,8 @@
   .nw-hint { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } .nw-hint .nw-btn { min-height: 44px; }
   .nw-pop.feedback { position: fixed; inset: auto 0 0 0 !important; width: auto; max-width: 640px; margin: 0 auto; max-height: 86vh; overflow: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .nw-signs { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; } .nw-sign { grid-column: span 4; width: 100%; height: 52px; border-radius: var(--r); } .nw-sign:nth-child(-n + 4) { grid-column: span 3; } .nw-sign small { display: block; margin-top: 4px; font: var(--fw-text) var(--fs-micro)/var(--lh-solid) var(--sans); color: inherit; }
-  .nw-ask .nw-btn { min-height: 44px; } .nw-slot { height: 94px; } .nw-chips button { white-space: normal; } .pl-depth button { min-height: 44px; } .nw-pop textarea, .nw-pop.feedback textarea, .nw-pop.feedback .nw-path, doc-code .c-edit { font-size: var(--fs-body); } .nw-chips button, .nw-drop, .nw-foot .nw-btn, .nw-pop .nw-link { min-height: 44px; } .nw-pop.feedback .nw-path button { min-height: 32px; }
+  .nw-ask .nw-btn { min-height: 44px; } .nw-slot { height: 94px; } .nw-chips .nw-pair { white-space: normal; } .pl-depth button { min-height: 44px; } .nw-pop textarea, .nw-pop.feedback textarea, .nw-pop.feedback .nw-path, doc-code .c-edit { font-size: var(--fs-body); } .nw-chips button, .nw-drop, .nw-foot .nw-btn, .nw-pop .nw-link { min-height: 44px; } .nw-pop.feedback .nw-path button { min-height: 32px; }
 }
-@media (max-width: 640px) { .pl-tools { justify-content: flex-start; } .pl-depth { width: 100%; } .pl-depth button { flex: 1 1 auto; min-width: 0; padding: 0 2px; } .pl-depth .nw-i { display: none; } }
+@media (max-width: 640px) { .pl-tools { justify-content: flex-start; } .pl-depth { width: 100%; } .pl-depth button { flex: 1 1 auto; padding: 0 2px; white-space: normal; overflow-wrap: normal; } .pl-depth .nw-i { display: none; } }
 @media (max-width: 640px) { main, body > header { overflow-wrap: anywhere; } }
 @media (prefers-reduced-motion: reduce) { .nw-plus { transition: none; } }

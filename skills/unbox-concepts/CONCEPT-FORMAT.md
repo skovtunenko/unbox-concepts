@@ -1,51 +1,157 @@
 # Concept Format
 
-How to break down a topic and show it, on each lesson and each reference page. Teach visually, from general to specific. Unless the user chooses otherwise, teach each concept before the concepts that depend on it. Say each thing one time.
-
-## The course
-
-- **The order of the work.** For a new topic: the workspace and the mission, the resources, one line in the chat that names the main sources and their roles, the groups of concepts, the map with its tests, the glossary, the map in the chat and the yes of the user to it, the first lesson, and its self-check page if the mission says yes. After each lesson: add its new concepts to the glossary, link the box of the lesson on the map to the lesson, then check the workspace. Before you draw the map or change more than a link on it, read [MAP-FORMAT.md](./MAP-FORMAT.md).
-- **Three places of a concept.** Each answers its own question: the map says where the concept stands, the glossary says what it is, and the lesson shows how it works. Link them both ways.
-- **Self-check, when the user wants it.** Questions stand on a page of their own, never inside the lesson. A task that tests the user, such as recall from memory, is a question too. When `MISSION.md` says yes, or the user asks to be tested, read [SELF-CHECK-FORMAT.md](./SELF-CHECK-FORMAT.md).
+How a lesson opens one concept, and the blocks for it. The rules of [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) hold here too.
 
 ## The lesson
 
-- **A lesson opens one black box.** Name the lesson after one concept on a map, or after a part of it that has no map of its own. The topic itself is not a lesson: the map shows it. Each lesson, lesson one too, is one level below the maps: it shows what is inside the box and how that works. For lesson one, open the concept that the user chose, else the one that the most relations of the map rest on. Each other box that the lesson names is a link, not an opened concept. A lesson of steps, written only on request, opens no box: it uses concepts that the course already explained.
-- **The first screen.** Start with the question that the lesson answers, and one line that says where the box is on the map, with a link to the `id` of the box. When a real example plays the parts of the map, give each one both names: "Google, the authorization server". Then show the parts and relations of the box in one visual, with each concept that the lesson opens. Test this visual: strike each box and each relation that a map already shows. What is left must still answer the question of the lesson. A second copy of the map fails, and so does the map with one part highlighted. For a complex problem, show what each part receives, does and passes on.
-- **Depth on request.** The answer to the question of the lesson stands open: under the first visual, explain in plain words how the thing works, so that the reader understands it before the first tap. Only the detail is closed: the user opens one concept at a time, and each makes sense with its deeper levels closed. For purpose, connect the problem to what solves it. A name and a list of facts alone fail. When a question remains, use it as the label of a fold. Each deeper layer adds a mechanism, a reason or a limit. Stop when the question is answered. The whole lesson has 600 words at most: count the open text and the first level of each concept, and leave out the folds and the deeper levels.
-- **What comes next.** The newest lesson ends with each concept of the maps that no lesson has opened, with the question that it answers, under a plain heading such as "Not covered yet". A part with a map of its own is one row, with a link to each of its concepts. [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) says how to take this list over from the lesson before. The user chooses the next move: in the chat, in the choice under this table, or in a response. Otherwise, follow the mission.
-- **Choose the facts.** Start with the question the learner wants to answer. Use these prompts to select facts for this concept. Omit a fact if it adds nothing to the answer.
+- **A lesson opens one black box.** Name the lesson after one concept on a map, or after a part of it that has no map of its own. The topic itself is not a lesson: the map shows it. Each lesson, lesson one too, is one level below the maps: it shows what is inside the box and how that works. Each other box that the lesson names is a link, not an opened concept: the check does not see this, so compare it yourself. Only when the user asks how to do something or how to start, write a lesson of steps: it opens no box and uses concepts that the course already explained.
+- **Which box.** The one that the user chose, in the chat, on the page or in a response. Else, for lesson one, the concept that the most relations of the map rest on; later, the one that serves the mission most and is just beyond what the learning records show. Unless the user chooses otherwise, teach each concept before the concepts that depend on it.
+- **The first screen.** Start with the one question that the lesson answers, from the user or from the place of the concept in the topic, and one line that says where the box is on the map, with a link to the `id` of the box. When a real example plays the parts of the map, give each one both names: "Google, the authorization server". Then show the parts and relations of the box in one visual, with each concept that the lesson opens. Here a concept can stand as one box; its other views get their own drawing in its part. Strike each box and each relation that a map already shows: what is left must still answer the question. A second copy of the map fails, and so does the map with one part highlighted. For a complex problem, show what each part receives, does and passes on.
+- **Depth on request.** The answer to the question stands open: under the first visual, explain in plain words how the thing works, so that the reader understands it before the first tap. For purpose, connect the problem to what solves it. A name and a list of facts alone fail. Only the detail is closed: the user opens one concept at a time, and each makes sense with its deeper levels closed. Label a fold with the question that remains. Each deeper layer adds a mechanism, a reason or a limit. Stop when the question is answered. The whole lesson has 600 words at most: the open text and the first level of each concept, without the folds and the deeper levels.
+- **Each concept.** Start with one sentence that says what it does in the system: its role and the parts that it works with. Then give the facts that it needs, if any, and its own visual when a picture shows it better than text. Diagrams can link concepts across cards. Write explanations as bullets and sub-bullets, one fact per bullet.
+- **From the known.** Tie each new concept to one the user already knows, from the mission and the learning records, and name that one in the open text. Keep familiar ground short. Explain the differences and where a familiar comparison fails.
+- **Choose the facts.** Take only what adds to the answer:
   - Meaning: what it is, the problem it solves, what you would do without it, why it works this way.
   - Place: what contains it, links and counts at each end, dependencies, where its responsibility ends.
   - Operation: parts, mechanism, life cycle, states, who manages it, inputs and outputs, what the learner controls.
   - Use: cost, limits, growth under load, defaults, what you can undo, where to see it.
   - Comparison: familiar equivalents, differences, alternatives, trade-offs, common mistakes and good practice.
   - Fit: when to use it or avoid it, consequences of a poor choice. Name a decision only if the learner has one to make.
-- **True to the source.** A summary, a caption, a label in a drawing, a definition of the glossary and an answer key are claims too: when the source gives an exception, keep it or write "by default". When a page is written and before you show it, make a separate pass over it, the map and the glossary too: the check of the workspace lists the statements to compare. Open the cited section again for each one and find the sentence that says it. Without such a sentence, take the word out. When you correct a statement, correct it in each drawing, card, caption and term that repeats it. A requirement of an optional specification holds only for a system that uses it: name that condition.
-- **The physical form.** Say it where it helps the reader to picture the concept or to compare it: name the thing and where it exists, such as a process on a machine or a record in a database. For a property, show the action or state where you can observe it.
-- **From the known.** Tie each new concept to one the user already knows, from the mission and the learning records. Keep familiar ground short. Explain the differences and where a familiar comparison fails.
-- **An example follows the rule.** State the general point first. Use a real example from the material, its primary source or the learner. Check what the reader must know to follow it against the mission, learning records and earlier explanations. If a step or a field of an example needs an unfamiliar idea, explain it first or beside it, simplify the example or save it for later. Invent one only when there is no real one, and state each assumption (who, how many, for each what) before the number or the step that uses it. Each definition and each overview holds with the example removed. Mark each example, and each example value in a general drawing, as [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) says.
+- **The end.** Remind the user to ask you followup questions. In the newest lesson, add "What comes next" below.
 
-## The drawings
+## The outline: `doc-plan` and `doc-claim`
 
-- **Show, then tell.** Start each concept with one sentence that says what it does in the system: its role and the parts that it works with. Then give the facts that it needs, if any, and one visual that shows it, picked by the question, as the table of [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) says. Each card can have its own diagram, and diagrams can link concepts across cards. Write explanations as bullets and sub-bullets, one fact per bullet.
-- **Draw the mechanism.** The operation that causes a change stands on its arrow, a node has the name that the reader types or sees in the system, and the parts that two things share are aligned, so that the difference shows.
-- **One point of view.** Draw what a file says, what runs, who does what, or what happens in time. The title says what the drawing shows and from which point of view: `Pod manifest: which program reads which field`. The caption says what to notice. A file and a running program are different kinds of thing. When a drawing holds two kinds, let the reader tell them apart: by the words in the box, by a frame with the kind in its name, or by another sign of your choice. In the visual at the top of a lesson, a concept can stand as one box; its other views get their own drawing in its part.
-- **Signs of relations.** Use these signs on each page, and check the direction and each count against a source.
-  - One way, A acts on B: a line with one arrow head, from the one that acts. When the arrows of a drawing show something else, such as where the data go, keep that one meaning in the whole drawing and say it in the caption. There and back: two lines, each with its own verb, such as push and pull. Draw one line with two heads only when the lesson teaches a notation that has it. The direction has no meaning, such as two parts that share a network: a line with no head.
-  - How many: a small count at each end of the line, beside the box that it counts: `1`, `0..1`, `N` for any number. A line with no count says one to one, so write the counts on each other line. A command, such as push, needs none.
-  - A is a part of B: the box of A inside the frame of B, not a line. More than one A in B: say how many beside its name. When A outlives B, say so in the label or the caption.
-  - A dashed or a bold line: you decide what it means, one meaning in a drawing, and the key says it. With no meaning from you, the key says that a dashed line is “not always” and that a bold line is the main path.
-  - All else is the verb on the line: is a kind of, creates, reads, replaces. Each line has one. Do not use signs that the user must learn first, such as the diamonds of UML or a crow's foot.
-- **Colour and links.** Name the groups of concepts before you draw the map, as many as the topic has. Give each concept its group and no colour: the page does the rest. Amber and red are for traps. A box with no group stays white. The other means are yours, and all are equal: a frame, its thickness, a fill, a hatch or another pattern, a highlight, a badge on the corner of a box for a risk, a number for the step that makes the box. Be inventive. Two conditions hold: the key explains each sign, through `data-sign` or the name on a frame, and a sign has one meaning and one look in the whole course. The page already uses two signs: a double frame opens a map, and a dashed outline marks an example value. Make each mention of another concept a link to it, and give the way back: only the outline of [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) adds it itself.
+Use it for the detail under the open explanation, when a concept splits into parts that open one by one. Each `doc-claim` is one concept inside the black box. A child claim is a part that the reader can study separately. For more depth on the same concept, use a closed `<details>` with the next question in `<summary>`; it also works outside an outline.
 
-## The page
+```html
+<doc-plan>
+  <doc-claim id="image" data-group="build">
+    <p><b>Image</b> is a read-only template: a file system and the start settings.</p>   <!-- one sentence, 16 words at most, the name first -->
+    <dl class="kv"><dt>What it is physically</dt><dd>Layer archives and one JSON file on the disk.</dd></dl>   <!-- facts, if any -->
+    <doc-example label="…" invented><doc-mock …>…</doc-mock></doc-example>   <!-- one visual -->
+    <ul><li>One fact for each bullet, with a link: <a href="#container">containers</a>.</li></ul>
+    <details><summary>Why can two containers share this image?</summary>
+      <p>Each container reads the same image layers and writes its changes to a separate layer.</p>
+    </details>
+    <doc-claim id="image-tag">   <!-- depth on request -->
+      <p><b>Tag</b> is a label that can point to a different image later.</p>
+      <ul><li>…</li></ul>
+    </doc-claim>
+  </doc-claim>
+</doc-plan>
+```
 
-- **You choose the form.** For each concept, choose the structure and the visual that show it best: your own layout, drawings in SVG, small interactions. There is no fixed list of sections or diagram types: two concepts of different shape get pages of different form. The blocks of [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) are a set of tools, not a frame.
-- **No idle elements.** Each element helps the reader to understand or to act: leave out a count, a number or a label that repeats what the page shows, such as "4 concepts" above a table of four rows. Box, open and closed are words of this file: on a page, write the name of the part.
-- **Check it.** Check the workspace as [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) says. The check does not see if the lesson opens a second box of the map: compare this yourself. For phones, inspect the delivered view with cards open: padding, wrapping and button overlap. In each drawing, no words lie over other words or a border, and no line goes through words or through a box that it does not join. The rest of the layout is yours.
+- Use 5 top claims at most and 3 levels at most. A top claim holds what each reader needs; child claims and `<details>` hold only what some readers need.
+- `data-group` is the id of a group in `GROUPS`. The `id` of such a claim is the `id` of its row in the glossary. The page adds the link back to each claim that a link points at.
 
-## The words
+## Pick the visual by the question
 
-- **Plain words.** In English, write all prose in ASD-STE100 Simplified Technical English: approved words, one meaning for each; one topic and 25 words at most in a sentence, 20 in an instruction; active voice; simple tenses; an instruction is a command, with the condition first; `must` for a rule and `can` for what is possible; noun groups of 3 words at most; no idioms, metaphors or contractions. In each other language, write with the same rules and the common short words of that language, labels included.
-- **Names.** One thing has one name on all pages. The names and verbs of the topic are permitted. A label, an object or a setting that the reader finds or types in the product keeps the name that the product shows, in each language and inside a sentence, also when the language has a word for it: Deployment type, not a translation of it. Translate another term only when the language of the user has an established word for it, as many have for a branch or a commit of Git. Code and quotes stay as they are.
+| The question | The block |
+|---|---|
+| What are the parts and how do they connect? | `doc-flow` or your own SVG, both in [PAGE-BLOCKS.md](./PAGE-BLOCKS.md) |
+| How does it change in time? What are its states? | `doc-machine` |
+| Who calls whom, in what order? | `doc-seq` |
+| What is it on the disk? | `doc-tree` |
+| What does the code or the config look like? | `doc-code` with `doc-pin` |
+| What does the command print, what does the user see? | `doc-mock` |
+| What is the shape of the data? | `doc-schema` |
+| How do two things differ? | `doc-contrast`, a `<table>`, or `<div class="cols">` with two `<div class="card">` |
+| How much? | an SVG chart that you write |
+| What does one case look like? | `doc-example` with any of these blocks inside |
+| What must the reader not forget? | `doc-note`, `doc-aside`, `<dl class="kv">` |
+
+Each block takes `caption="…"`, and the title of the drawing in `label="…"`; `doc-code` and `doc-schema` take it in `title="…"`. The `title` of a `doc-mock` stands in the bar of its window. The text of a block is its first child, `<script type="text/plain">`; a `doc-mock` holds real HTML in a `<template>`.
+
+```html
+<doc-machine name="ctr" label="One container: its life in time" caption="Tap a state.">
+<script type="text/plain">
+machine ctr initial created
+state created  # No process yet.
+state running  # The process runs.
+state exited   # The process ended. Its data stay.
+state removed final  # The data are gone.
+| created | running |
+| removed | exited  |
+created -start-> running : start
+running -stop->  exited  : stop
+exited  -rm->    removed : rm
+</script>
+</doc-machine>
+```
+
+Each event name is one word and is different for each arrow out of a state. Use 8 states at most. Place the states round a square, as above: when a way back runs beside the way there, one label covers the other, and the check does not see it.
+
+```html
+<doc-seq label="docker pull: the calls in order" caption="Only the missing layers come down.">
+<script type="text/plain">
+participants: cli "docker" @run, reg "Registry" @ship, disk "Disk"
+cli -> reg : manifest of api:1.4.0?
+reg -> cli : list of layers
+note over cli: compares with the disk
+--- later ---
+</script>
+</doc-seq>
+```
+
+Use 4 participants at most. An arrow carries a call, not a sentence. `dash="an answer"` on the `<doc-seq>` draws each `-->` dashed and puts the meaning in the key.
+
+```html
+<doc-tree label="Layers: the files on the host" caption="One layer is stored one time.">
+<script type="text/plain">
+/var/lib/docker/overlay2/
+  4c1f…/diff/     # layer: the base system
+  + e93d…/diff/   # layer: your binary
+</script>
+</doc-tree>
+```
+
+Indent to nest. `# note` is one short clause. A line that starts with `+`, `-` or `~` is marked as new, removed or changed.
+
+```html
+<doc-code title="Dockerfile" lang="dockerfile" hl="3">
+<script type="text/plain">
+FROM golang:1.23
+COPY go.mod go.sum ./
+RUN go mod download
+</script>
+  <doc-pin line="3" tone="ok" title="Cache">Runs again only when this line or something above it changes.</doc-pin>
+</doc-code>
+```
+
+Show the shortest extract that makes the point. `doc-pin line="N"` puts a note of one clause under that line; `tone="info|warn|risk|ok"`. `hl="2,4-5"` marks lines. `diff` with lines that start with `+`, `-` or a space shows a change.
+
+```html
+<doc-example label="One image on a computer" invented>
+<doc-mock frame="terminal" label="The images on this computer" title="docker image ls"><template><span class="dim">$</span> docker image ls
+api   1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">24.1MB</span></template></doc-mock>
+</doc-example>
+```
+
+`frame="terminal|browser|phone|desktop|none"`. Terminal helpers: `<b>`, `.dim .g .r .y .b .m`. A terminal is as wide as its card. For other frames, set `w="…"` to 640 or less and draw the smallest region that makes the point.
+
+- `<doc-schema lang="json" title="image config">` holds a data shape, with its text in a `<script>` as in `doc-code`. `lang` is required. Show only the members that explain the data.
+- `<doc-note tone="info|warn|risk|ok|idea|rule"><strong>Trap</strong> …</doc-note>`. `tone="rule"` is for an invariant or a rule that always holds.
+- `<doc-aside label="Footnote">…</doc-aside>` holds a footnote, a nuance or a historical remark (`label` is optional).
+- `<doc-contrast><div>Wrong mental model.</div><div>What actually happens.</div></doc-contrast>` puts a misconception beside reality. The labels are “Do not confuse” and “Actually”, or your own from `bad="…"` and `good="…"`.
+- `<dl class="kv"><dt>How many a Node can hold</dt><dd>…</dd></dl>` holds facts, directly after the first sentence of the claim. Each label is a phrase that the reader understands alone.
+- `<span class="pill" data-group="build"></span>` names a group in text. The page fills it.
+
+## What comes next
+
+The newest lesson ends with each concept of the maps that no lesson has opened and that the user does not know yet, with the question that it answers, under a plain heading such as "Not covered yet". A part with a map of its own is one row, with a link to each of its concepts. A new lesson takes the table and the choice under it over, and the lesson before gets a link to the new one in their place.
+
+```html
+<table data-not-covered>   <!-- the first column links to each concept -->
+  <thead><tr><th>Part</th><th>The question that it answers</th></tr></thead>
+  <tbody><tr><td><a href="../reference/glossary.html#volume">Volume</a></td><td>Where do the data stay?</td></tr></tbody>
+</table>
+<doc-ask id="next" role="radiogroup" aria-labelledby="next-q"><p id="next-q">What would you like to explore next?</p>
+  <div class="opts-row">
+    <label><input type="radio" name="next" value="volume" checked> Volume</label>   <!-- one option for each row; the value is the fragment of its first link -->
+  </div>
+  <label><input type="radio" name="next" value="own"> My own subject</label>
+  <textarea name="next.own" rows="1" aria-label="My own subject" placeholder="For example: how to read the logs of a container"></textarea>
+</doc-ask>
+```
+
+An option names the whole row, including a group of concepts. Mark the recommended topic `checked`, so that no change is a full answer. It is a preference: omit `test`.

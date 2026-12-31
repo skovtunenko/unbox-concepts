@@ -4,7 +4,6 @@
 html { scroll-padding-top: 24px; }
 body:has(> .works) { padding-top: 62px !important; }
 body:has(> .works) .nw-toc.rail { padding-top: 56px; }
-@media (max-width: 720px) { .works svg { display: none !important; } .works a { padding: 0 7px !important; } }
 .draw svg a > rect.nw-inner { fill: none !important; stroke-width: 1 !important; opacity: .6; pointer-events: none; }
 .get { margin-block: 4px 24px; }
 .get fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; border: 0; }

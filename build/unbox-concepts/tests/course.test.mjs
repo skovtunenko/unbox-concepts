@@ -1,19 +1,20 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pageOf, skill, temporary } from './workspace.mjs';
 
-const { claimsOf, unexplainedIn } = await import(pathToFileURL(join(skill, 'scripts/claims.mjs')).href);
+const { claimsOf, meaningsIn, nestingsIn, unexplainedIn } = await import(pathToFileURL(join(skill, 'scripts/claims.mjs')).href);
 
 const MAP = 'reference/concepts.html', GLOSSARY = 'reference/glossary.html', COURSE = 'assets/course.js';
 const FIRST = 'lessons/0001-pod.html', SECOND = 'lessons/0002-service.html';
 
 const box = (href, name, at, id = '') => `<a href="${href}" data-comment="${name}" data-group="parts"${id && ` id="${id}"`}><rect x="${at * 200 + 10}" y="10" width="140" height="50"/><text x="${at * 200 + 20}" y="40">${name}</text></a>`;
 const row = (id, name, ...links) => `<tr id="${id}"><td><b>${name}</b> ${links.map((link) => `<a href="${link}">where it is</a>`).join(' ')}</td><td>A thing.</td><td>A record.</td></tr>`;
-const claim = (id, name) => `<doc-claim id="${id}" data-group="parts"><p><b>${name}</b> is a part of the topic.</p><dl class="kv"><dt>What it is physically</dt><dd>A record.</dd></dl><table><tr><td>One</td></tr></table></doc-claim>`;
+const claim = (id, name) => `<doc-claim id="${id}" data-group="parts"><p><b>${name}</b> is new.</p><dl class="kv"><dt>What it is physically</dt><dd>A record.</dd></dl><table><tr><td>One</td></tr></table></doc-claim>`;
 const notCovered = (...ids) => `<h2>Not covered yet</h2><table data-not-covered><thead><tr><th>Part</th><th>Question</th></tr></thead><tbody>${ids.map((id) => `<tr><td><a href="../reference/glossary.html#${id}">${id}</a></td><td>How does it work with a <a href="../reference/glossary.html#pod">Pod</a>?</td></tr>`).join('')}</tbody></table>`;
 const choice = '<doc-ask id="next"><p>What next?</p><label><input type="radio" name="next" value="volume" checked>Volume</label><label><input type="radio" name="next" value="own">Another topic</label><textarea name="next.own"></textarea></doc-ask>';
 const flowTo = (id) => `<doc-flow label="The parts at work" caption="One part."><script type="text/plain">\none = One [@parts #${id}]\n</script></doc-flow>`;
@@ -113,6 +114,14 @@ describe('the check of a whole course', () => {
     assert.doesNotMatch(linked.out, /first screen/);
   });
 
+  test('warns about a top claim with no group and no row in the glossary, and not about one inside another claim', () => {
+    const bare = (id) => `<doc-claim id="${id}"><p><b>Selector</b> matches.</p><table><tr><td>One</td></tr></table></doc-claim>`;
+    const { code, out } = check([[SECOND, '<doc-plan>', `<doc-plan>${bare('endpoint')}`]]);
+    assert.equal(code, 0, out);
+    assert.match(out, /⚠ lessons\/0002-service\.html: "?endpoint"? opens in this lesson with no group and no row in the glossary/);
+    assert.doesNotMatch(check([[SECOND, '</table></doc-claim>', `</table>${bare('endpoint')}</doc-claim>`]]).out, /no group and no row/);
+  });
+
   test('when each concept is open, no table is necessary', () => {
     const { code, out } = check([[MAP, box('glossary.html#volume', 'Volume', 2), ''], [GLOSSARY, row('volume', 'Volume', 'concepts.html#volume'), ''], [SECOND, notCovered('volume'), '']]);
     assert.equal(code, 0, out);
@@ -142,16 +151,164 @@ describe('the check of a whole course', () => {
       <doc-flow label="The parts" caption="Each part runs alone."><script type="text/plain">\na -> b : sends requests to [1:N]\n</script></doc-flow>
       <doc-code><script type="text/plain">\nrun it 5 times now\n</script><doc-pin line="1" title="Runs">It must run again here.</doc-pin></doc-code>
       <p>The answer is in <a href="https://example.com/9068">RFC 9068, section 6</a>.</p>${notCovered('volume')}${choice}`);
-    assert.deepEqual(statements, ['a → b: sends requests to [1:N]', 'It has one network address.', 'Не больше чем один адрес.', 'Він має лише свою адресу.', 'Each part runs alone.', 'Runs: It must run again here.']);
+    assert.deepEqual(statements, ['a → b: sends requests to [1:N]', 'It has one network address.', 'It has an address.', 'Не больше чем один адрес.', 'Він має лише свою адресу.', 'Each part runs alone.', 'Runs: It must run again here.', 'The answer is in RFC , section .']);
+  });
+
+  test('takes each whole sentence that stands open before the first tap, and from the closed parts only those with a number or an absolute word', () => {
+    const statements = claimsOf(`<p class="dek">Volume is the box that a container writes to.</p><div class="tldr"><p>A path with a mount leads to a folder that stays.</p></div><details><summary>Why?</summary><p>The driver keeps the folder.</p></details>
+      <doc-plan><doc-claim id="rights"><p><b>Rights</b> are the facts that the server connects.</p><ul><li>The client can read the facts.</li></ul></doc-claim></doc-plan>`);
+    assert.deepEqual(statements, ['Volume is the box that a container writes to.', 'A path with a mount leads to a folder that stays.', 'Rights are the facts that the server connects.']);
+  });
+
+  test('a concept that the user knows stays on the map and in the glossary, and leaves the list of the next topics', () => {
+    const known = [GLOSSARY, '<tr id="volume">', '<tr id="volume" data-known>'];
+    const listed = check([known]);
+    assert.equal(listed.code, 1, listed.out);
+    assert.match(listed.out, /0002-service\.html: the table data-not-covered lists "volume", which the user already knows/);
+    const { code, out } = check([known, [SECOND, notCovered('volume') + choice, '']]);
+    assert.equal(code, 0, out);
+    assert.equal(out, '✓ course check clean: 4 pages\n');
+  });
+
+  test('refuses two pages that draw one nesting in opposite directions', () => {
+    const nested = (outer, inner) => `<figure><p class="mk-label">One nesting</p><svg viewBox="0 0 300 200"><g class="frame"><rect x="5" y="5" width="280" height="180"/><text class="name" x="9" y="20">${outer}: a frame</text></g><g class="box"><rect x="20" y="60" width="90" height="50"/><text class="name" x="25" y="80">${inner}</text></g></svg><figcaption>A box.</figcaption></figure>`;
+    const pagesWith = (outer, inner) => check([[FIRST, '<p>Next', `${nested('Node', 'Pod')}<p>Next`], [SECOND, '<h2>Not covered yet', `${nested(outer, inner)}<h2>Not covered yet`]]);
+    assert.match(pagesWith('Pod', 'Node').out, /✗ lessons\/0002-service\.html: "node" stands inside "pod" here, and lessons\/0001-pod\.html draws "pod" inside "node"/);
+    assert.equal(pagesWith('Node', 'Pod').code, 0);
   });
 
   test('lists each relation of a drawing with the names of both its ends, also one with no number and no absolute word', () => {
     const drawn = (block, text) => `<${block} label="The parts">\n<script type="text/plain">\n${text}\n</script></${block}>`;
     const arrow = (more, inside = '') => `<svg viewBox="0 0 9 9">${more}<path class="link dash"${inside} d="M0 0H9"/></svg>`;
-    assert.deepEqual(claimsOf(drawn('doc-flow', 'img = Image / layers [@build #image]\nctr = Container [@run]\n| img | ctr |\nimg => ctr : docker run [1:N]\nctr --> img : comes from')), ['Image → Container: docker run [1:N]', 'Container → Image: comes from']);
+    assert.deepEqual(claimsOf(drawn('doc-flow', 'img = Image / layers [@build #image]\nctr = Container [@run]\n| img | ctr |\nimg => ctr : docker run [1:N]\nctr --> img : comes from')), ['Image → Container: docker run [1:N]', 'Container ⇢ Image: comes from']);
     assert.deepEqual(claimsOf(drawn('doc-seq', 'participants: cli "docker" @run, reg "Registry" @ship\ncli -> reg : asks for layers')), ['docker → Registry: asks for layers']);
     assert.deepEqual(claimsOf(drawn('doc-machine', 'machine m initial wait\nstate wait\nstate run\nwait -start-> run : policy: yes\nrun -stop-> wait')), ['wait → run: policy: yes', 'run → wait: stop']);
     assert.deepEqual(claimsOf(arrow('', ' data-comment="Role gives rights"') + arrow('<g data-on="1" data-comment="App calls API">') + arrow('')), ['Role gives rights', 'App calls API']);
+  });
+
+  test('lists the relations of the state machine that CONCEPT-FORMAT.md shows, whatever spaces stand in a line', () => {
+    const doc = readFileSync(join(skill, 'CONCEPT-FORMAT.md'), 'utf8');
+    const machine = /^<doc-machine[\s\S]*?<\/doc-machine>/m.exec(doc)[0];
+    assert.deepEqual(claimsOf(machine).filter((one) => one.includes('→')), ['created → running: start', 'running → exited: stop', 'exited → removed: rm']);
+    for (const line of ['a -> b: runs', 'a ->b : runs', 'a  ->  b  :  runs', 'a ==> b : runs']) assert.deepEqual(claimsOf(`<doc-flow><script type="text/plain">\n${line}\n</script></doc-flow>`), ['a → b: runs'], line);
+  });
+
+  test('lists the right answer of each question of a self-check page and the caption of each block', () => {
+    const ask = (inner) => `<doc-ask test id="q"><p>Which one?</p>${inner}</doc-ask>`;
+    assert.deepEqual(claimsOf(ask('<label><input type="radio" name="q" value="a"> Pod</label><label><input type="radio" name="q" value="b" data-ok> Node</label>')), ['Which one? ✓ Node']);
+    assert.deepEqual(claimsOf(ask('<ol class="rank"><li data-pos="2">Run</li><li data-pos="1">Build</li></ol>')), ['Which one? ✓ Build · Run']);
+    assert.deepEqual(claimsOf(ask('<ul class="match" data-options="A file|A process"><li data-ok="A process">Container</li></ul>')), ['Which one? ✓ Container = A process']);
+    assert.deepEqual(claimsOf(ask('<textarea name="q"></textarea>')), []);
+    assert.deepEqual(claimsOf('<doc-schema lang="json" title="Data" caption="A Pod has 2 addresses."><script type="text/plain">{}</script></doc-schema>'), ['A Pod has 2 addresses.']);
+  });
+
+  test('lists each open sentence as the reader sees it', () => {
+    assert.deepEqual(claimsOf('<doc-machine label="One Pod"><script type="text/plain">\nmachine m initial wait\nstate wait  # The node pulls the image.\nstate run final  # The process works.\nwait -start-> run\n</script></doc-machine>'), ['wait → run: start', 'wait: The node pulls the image.', 'run: The process works.']);
+    assert.deepEqual(claimsOf('<b>Dashed paths are not in use.</b><div>A group holds the services.</div><p>The left side shows <span class="pill" data-group="node"></span> and its parts.</p>'), ['Dashed paths are not in use.', 'A group holds the services.', 'The left side shows node and its parts.']);
+    assert.deepEqual(claimsOf('<doc-flow><script type="text/plain">\na = Image\nb = Volume\n| a | b | .\n</script></doc-flow>'), []);
+  });
+
+  test('finds a number in the digits and the sentences of other scripts', () => {
+    const text = '<p>الزر يرسل ٩ نبضات الآن.</p><p>押すと9回点灯する。灯りが消える。灯りは?</p>';
+    assert.deepEqual(claimsOf(`<details>${text}</details>`), ['الزر يرسل ٩ نبضات الآن.', '押すと9回点灯する。']);
+    assert.deepEqual(claimsOf(text), ['الزر يرسل ٩ نبضات الآن.', '押すと9回点灯する。', '灯りが消える。']);
+  });
+
+  test('compares the name of a glossary row that has no bold text, and takes a row whose name is the link to the map', () => {
+    const plain = (cell) => check([[GLOSSARY, '<td><b>Volume</b> <a href="concepts.html#volume">where it is</a>', `<td>${cell}`]]);
+    const wrong = plain('Disk <a href="concepts.html#volume">on the map</a> <a href="../lessons/0002-service.html">lesson</a>');
+    assert.equal(wrong.code, 1, wrong.out);
+    assert.match(wrong.out, /concepts\.html: "volume" is "Volume" on the map and "Disk" in the glossary/);
+    for (const cell of ['<a href="concepts.html#volume">Volume</a> (short: vol.) keeps files', 'Volume <a href="concepts.html#volume">on the map</a>', '<a href="concepts.html#volume">Volume</a>']) assert.equal(plain(cell).out, '✓ course check clean: 4 pages\n');
+  });
+
+  test('--compared prints the statements that it records for the first time', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]);
+    const first = checkAgain(folder, '--compared');
+    assert.equal(first.code, 0, first.out);
+    assert.match(first.out, /recorded for the first time .*\n  lessons\/0001-pod\.html\n {6}· A Pod gets only 2 addresses\.\n/);
+    assert.doesNotMatch(checkAgain(folder, '--compared').out, /recorded for the first time/);
+  });
+
+  test('warns about a lesson with no self-check page only when the mission says yes', () => {
+    const { folder } = check(), says = (answer) => { writeFileSync(join(folder, 'MISSION.md'), `# Mission: Kubernetes\n\n## Self-check\n${answer}: 2026-12-31, "the words"\n`); return checkAgain(folder); };
+    const wanted = says('yes');
+    assert.equal(wanted.code, 0, wanted.out);
+    for (const name of ['0001-pod', '0002-service']) assert.match(wanted.out, new RegExp(`⚠ lessons/${name}\\.html: MISSION\\.md says yes to self-check, and this lesson has no page — write lessons/${name}-check\\.html`));
+    assert.equal(says('no').out, '✓ course check clean: 4 pages\n');
+  });
+
+  test('a dashed answer of a doc-seq is no second meaning of the dashed line', () => {
+    assert.deepEqual(meaningsIn('<doc-seq dash="an answer"></doc-seq><doc-flow dash="optional"></doc-flow>', 'dash'), ['optional']);
+  });
+
+  test('reads no nesting from a box that a transform moves', () => {
+    const drawn = (more) => `<svg viewBox="0 0 600 200"><g class="frame"><rect x="5" y="5" width="280" height="180"/><text class="name" x="9" y="20">Node</text></g><g${more}><g class="mark"><circle r="4"/></g><g class="box"><rect x="20" y="60" width="90" height="50"/><text class="name" x="25" y="80">Pod</text></g></g><g class="box"><rect x="120" y="60" width="90" height="50"/><text class="name" x="125" y="80">Agent</text></g></svg>`;
+    assert.deepEqual(nestingsIn(drawn('')), [['pod', 'node'], ['agent', 'node']]);
+    assert.deepEqual(nestingsIn(drawn(' transform="translate(300,0)"')), [['agent', 'node']]);
+    assert.deepEqual(nestingsIn(drawn('').replace('</svg>', () => `${'<path transform="scale(2)" d="M0 0"/>'.repeat(20_000)}</svg>`)), [['pod', 'node'], ['agent', 'node']]);
+  });
+
+  test('a new wording of a Primary line opens nothing, and a changed address or revision is named', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]);
+    const source = (...lines) => writeFileSync(join(folder, 'RESOURCES.md'), `# Resources\n\n${lines.map((line) => `- **Primary** — ${line}\n`).join('')}`);
+    const shop = (revision, use) => `\`/work/shop\` (working tree at \`${revision}\`, local edits). ${use}`, docs = '[Docs](https://example.com/docs). All parts.';
+    source(shop('a43d92e', 'Order code.'), docs);
+    assert.equal(checkAgain(folder, '--compared').code, 0);
+    source('[The documentation](https://example.com/docs). Each part, with examples.', shop('a43d92e', 'Order code for tracing purchases.'));
+    assert.equal(checkAgain(folder).code, 0);
+    source(shop('b51c003', 'Order code.'), docs);
+    const { code, out } = checkAgain(folder);
+    assert.equal(code, 1, out);
+    assert.match(out, /0001-pod\.html: a Primary line of RESOURCES\.md changed \(\*\*Primary\*\* — `\/work\/shop` \(working tree at `b51c003`, local edits\)\. Order code\.\): 1 statement\(s\) not compared/);
+    source(docs);
+    assert.match(checkAgain(folder).out, /a Primary line of RESOURCES\.md changed \(one is gone\): 1 statement/);
+  });
+
+  test('a new version in the words after a Primary address opens the statements', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]);
+    const source = (words) => { writeFileSync(join(folder, 'RESOURCES.md'), `- **Primary** — [Docs](https://example.com/docs). ${words}\n`); return folder; };
+    checkAgain(source('Version 1.31. All parts.'), '--compared');
+    assert.equal(checkAgain(source('Each part of the version 1.31, and when to use it.')).code, 0);
+    const { code, out } = checkAgain(source('Version 1.36. All parts.'));
+    assert.equal(code, 1, out);
+    assert.match(out, /a Primary line of RESOURCES\.md changed \(.*Version 1\.36\./);
+  });
+
+  test('a damaged record of the comparison gives a message, and --compared writes it again', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]);
+    for (const text of ['', '{}', '[1]', '["a"']) {
+      writeFileSync(join(folder, 'assets/compared.json'), text);
+      const { code, out } = checkAgain(folder);
+      assert.equal(code, 1, out);
+      assert.match(out, /assets\/compared\.json is empty or damaged: --compared writes it again: 1 statement\(s\)/);
+      assert.doesNotMatch(out, /Error|\n\s+at /);
+      assert.equal(checkAgain(folder, '--compared').code, 0);
+      assert.equal(checkAgain(folder).code, 0);
+    }
+  });
+
+  test('a record of an earlier version, with one fingerprint of the full Primary lines, stays valid', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]), record = join(folder, 'assets/compared.json');
+    const line = '- **Primary** — [Docs](https://example.com/docs). All parts.';
+    writeFileSync(join(folder, 'RESOURCES.md'), `${line}\n`);
+    checkAgain(folder, '--compared');
+    const saved = JSON.parse(readFileSync(record, 'utf8')).filter((one) => !one.startsWith('source:'));
+    writeFileSync(record, JSON.stringify([...saved, `source:${createHash('sha256').update(line).digest('hex').slice(0, 12)}`]));
+    assert.equal(checkAgain(folder).code, 0);
+  });
+
+  test('opens each statement again when a Primary line of RESOURCES.md changed', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]), resources = join(folder, 'RESOURCES.md');
+    const source = (revision, more = '') => writeFileSync(resources, `# Kubernetes Resources\n\n## Knowledge\n\n- **Primary** — /work/shop at ${revision}.\n${more}`);
+    source('a43d92e');
+    assert.equal(checkAgain(folder, '--compared').code, 0);
+    source('a43d92e', '- Another source.\n');
+    assert.equal(checkAgain(folder).code, 0);
+    source('b51c003');
+    const { code, out } = checkAgain(folder);
+    assert.equal(code, 1, out);
+    assert.match(out, /· A Pod gets only 2 addresses\./);
   });
 
   test('warns about an arrow with no name and about a hatch with two meanings', () => {
@@ -165,13 +322,28 @@ describe('the check of a whole course', () => {
     assert.doesNotMatch(out, /no name|meanings/);
   });
 
+  test('warns about a bold line with two meanings', () => {
+    const bold = (meaning) => `<figure><p class="mk-label">One line</p><svg viewBox="0 0 90 20"><path class="link main" data-comment="Pod reads Volume" data-sign="${meaning}" d="M0 9H90"/></svg><figcaption>A line.</figcaption></figure>`;
+    const { out } = check([[FIRST, '<p>Next', `${bold('the default')}<p>Next`], [SECOND, '<h2>Not covered yet', `${bold('the change')}<h2>Not covered yet`]]);
+    assert.match(out, /⚠ lessons\/0002-service\.html: the bold line has 2 meanings in this course: "the default", "the change"/);
+  });
+
+  test('names a short option of a command until this lesson or an earlier one explains it', () => {
+    const command = '<doc-code><script type="text/plain">\ndocker run -d -p 80:80 app\n</script></doc-code>';
+    assert.deepEqual(unexplainedIn(command), ['-d', '-p']);
+    const joined = '<doc-code><script type="text/plain">\ndocker run -it --name api --rm app\n</script></doc-code>';
+    assert.deepEqual(unexplainedIn(`${joined}<p>The name of the container is api, and rm deletes it.</p>`), ['-it', '--name', '--rm']);
+    assert.deepEqual(unexplainedIn(`${joined}<p><code>-i</code> and <code>-t</code> open a terminal, <code>--name</code> names it, <code>--rm</code> deletes it.</p>`), []);
+    assert.deepEqual(unexplainedIn(`${command}<p><code>-d</code> runs it in the background.</p>`, '<p><code>-p</code> opens a port.</p>'), []);
+  });
+
   test('names the options of a command that no text explains', () => {
-    const command = (more) => `<doc-code><script type="text/plain">\naz create --kind AIServices --sku S0\n</script><doc-pin line="1" title="Kind">The type of the account.</doc-pin></doc-code>${more}`;
+    const command = (more) => `<doc-code><script type="text/plain">\naz create --kind AIServices --sku S0\n</script><doc-pin line="1" title="--kind">The type of the account.</doc-pin></doc-code>${more}`;
     assert.deepEqual(unexplainedIn(command('')), ['--sku']);
-    assert.deepEqual(unexplainedIn(command('<p>The SKU is the price level.</p>')), []);
+    assert.deepEqual(unexplainedIn(command('<p><code>--sku</code> is the price level.</p>')), []);
     const { code, out } = check([[FIRST, '<p>Next', `${command('')}<p>Next`]]);
     assert.equal(code, 0, out);
-    assert.match(out, /⚠ lessons\/0001-pod\.html: the code shows "--sku", which no text of the page explains/);
+    assert.match(out, /⚠ lessons\/0001-pod\.html: the code shows "--sku", which no text of the page explains — name each one in a doc-pin/);
   });
 
   test('a folder with no pages and a flag for one page exit 2', () => {

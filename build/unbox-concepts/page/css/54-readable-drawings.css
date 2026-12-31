@@ -11,8 +11,14 @@
 :is(.fig-frame, .mc-fig, .mk-port).more-after {
   --after: 28px;
 }
+svg {
+  direction: ltr;
+}
 .mk-port {
   position: relative;
+}
+[dir="rtl"] .mk-scaler {
+  transform-origin: top right;
 }
 .mk-port.scrolls {
   overflow-x: auto;

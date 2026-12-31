@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { open } from './browser.mjs';
-import { forgetWhatThePageSaved, landed, until as untilIn, visit } from './browser.mjs';
+import { WIDE_FONT, forgetWhatThePageSaved, landed, setFont, until as untilIn, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, pageOf, workspace } from './workspace.mjs';
 
@@ -123,8 +123,8 @@ describe('feedback on any element of a page', { skip }, () => {
       const text = await response(); assert.match(text, /Action: Remove: I know this\nComment:\n```text\ntoo dense\n```\n/); assert.doesNotMatch(text, /Explain again/);
     });
 
-    for (const [file, generic, specific] of [['design.html', 'Too generic', 'Too specific'], ['russian.html', 'Слишком общо', 'Слишком узко']]) for (const width of [1200, 320]) test(`each reason has a hint and fits its button, and "${generic}" and "${specific}" reach the agent, at ${width} px`, async () => {
-      await load(file, [width, 900]); if (width < 640) { await click(await spot('#intro')); await click(await spot('#intro')); } else await openOn('#intro'); await act(1);
+    for (const [file, generic, specific] of [['design.html', 'Too generic', 'Too specific'], ['russian.html', 'Слишком общо', 'Слишком узко']]) for (const width of [1200, 320]) for (const [font, family] of [['the font of the system', ''], ['a wide font', WIDE_FONT]]) test(`each reason has a hint and fits its button, and "${generic}" and "${specific}" reach the agent, at ${width} px in ${font}`, async () => {
+      await load(file, [width, 900]); await setFont(page, family); if (width < 640) { await click(await spot('#intro')); await click(await spot('#intro')); } else await openOn('#intro'); await act(1);
       const reasons = await run("[...document.querySelectorAll('.nw-chips button')].map((b) => [b.textContent, !!b.title && b.title !== 'undefined', b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight])");
       assert.equal(reasons.length, 6); assert.deepEqual(reasons.filter(([, hint, fits]) => !hint || !fits), []);
       assert.ok(await run("document.querySelector('.nw-chips').offsetHeight <= document.querySelector('.nw-slot').clientHeight"));

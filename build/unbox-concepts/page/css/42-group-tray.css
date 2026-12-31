@@ -1,5 +1,5 @@
 /* ubc: the tray of a group and the ruler of a group. The tray is the one bar at the bottom of the window while the reader chooses the blocks of one remark: the count, a bead for each place, one hint, Done and Cancel. Its columns have fixed sizes, so nothing in it moves when the count changes, and it never covers the response button. On a phone it takes the place of the bottom bar. The ruler is a thin strip at the right edge of the window with one tick for each place of the group in use. */
-.nw-tray { position: fixed; z-index: 46; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; box-sizing: border-box; width: min(720px, 100vw - 2 * (var(--nw-bar-w, 0px) + 36px)); display: grid; grid-template: "head beads acts" auto "hint hint hint" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; padding: 10px 12px 10px 16px; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-top: 3px double color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: 0 14px 36px -10px var(--shade-deep), 0 4px 10px var(--shade); font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); }
+.nw-tray { position: fixed; z-index: 46; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; box-sizing: border-box; width: min(720px, 100vw - 2 * (var(--nw-bar-w, 0px) + 36px)); display: grid; grid-template: "head beads acts" auto "hint hint hint" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; padding: 10px 12px 10px 16px; border: 1px solid var(--rim-window); border-top: var(--rim-double); border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: var(--lift-window); font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); }
 .nw-tray[hidden] { display: none; }
 .nw-tray.up { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: min(720px, 100vw - 36px); }
 @media (min-width: 641px) and (hover: hover) { .nw-choosing body { padding-bottom: 200px; } }
@@ -7,29 +7,29 @@
 .nw-tray-count { min-width: 12ch; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nw-tray-beads { grid-area: beads; position: relative; display: flex; gap: 8px; min-height: 24px; margin: 0; padding: 7px 8px 7px 2px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; --before: 0px; --after: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); } .nw-tray-beads.more-before { --before: 24px; } .nw-tray-beads.more-after { --after: 24px; }
 .nw-tray-beads li { position: relative; flex: none; display: flex; margin: 0; }
-.nw-tray-bead { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--accent) 88%, var(--ink)); color: var(--paper); font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
+.nw-tray-bead { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 88%, var(--ink)); color: var(--paper); font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
 .nw-tray-out { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--card); cursor: pointer; opacity: 0; } .nw-tray-out .nw-i { width: 12px; height: 12px; stroke-width: 2; } .nw-tray-out::after { content: ""; position: absolute; inset: -5px -5px 0 0; }
 .nw-tray-beads li:focus-within .nw-tray-out { opacity: 1; }
 @media (hover: hover) { .nw-tray-beads li:hover .nw-tray-out { opacity: 1; } .nw-tray-out:hover { background: var(--red); } }
 .nw-tray-acts { grid-area: acts; display: flex; gap: 8px; }
 .nw-tray .nw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; white-space: nowrap; }
-.nw-tray kbd { margin-left: 6px; padding: 2px 5px; border: 1px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 5px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono); }
+.nw-tray kbd { margin-left: 6px; padding: 2px 5px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: var(--r-code); background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono); }
 .nw-tray-hint { grid-area: hint; margin: 0; color: var(--ink-2); }
 .nw-tray :focus-visible, .nw-ruler :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 640px), (hover: none) {
   .nw-tray, .nw-tray.up { left: 0; right: 0; bottom: 0; width: auto; max-width: 640px; margin: 0 auto; translate: none; grid-template: "head beads" auto "hint hint" auto "acts acts" auto / auto minmax(0, 1fr); gap: 8px 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
   .nw-tray-count { min-width: 0; }
-  .nw-tray-beads li { align-items: center; border-radius: 18px; background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  .nw-tray-beads li { align-items: center; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
   .nw-tray-bead { min-width: 32px; height: 36px; padding: 0 2px 0 10px; background: none; font-size: var(--fs-small); }
   .nw-tray-out { position: static; width: 32px; height: 36px; background: none; box-shadow: none; opacity: 1; } .nw-tray-out .nw-i { width: 14px; height: 14px; } .nw-tray-out::after { content: none; }
   .nw-tray-acts .nw-btn { flex: 1; min-height: 44px; } .nw-tray kbd { display: none; }
   .nw-choosing .nw-bar { visibility: hidden; }
   .nw-layer.nw-ruler { display: none; }
 }
-.nw-layer.nw-ruler { position: fixed; z-index: 44; left: auto; right: 16px; top: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: 10px; border-radius: 5px; background: var(--line-2); }
+.nw-layer.nw-ruler { position: fixed; z-index: 44; left: auto; right: 16px; top: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: 10px; border-radius: var(--r-pill); background: var(--line-2); }
 .nw-layer.nw-ruler[hidden] { display: none; }
-.nw-ruler-view { position: absolute; left: 0; right: 0; min-height: 8px; border-radius: 5px; background: var(--line); pointer-events: none; }
-.nw-ruler button { position: absolute; left: 2px; width: 6px; min-height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--accent); cursor: pointer; }
+.nw-ruler-view { position: absolute; left: 0; right: 0; min-height: 8px; border-radius: var(--r-pill); background: var(--line); pointer-events: none; }
+.nw-ruler button { position: absolute; left: 2px; width: 6px; min-height: 6px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--accent); cursor: pointer; }
 .nw-ruler button.in { left: 0; width: 10px; background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
 .nw-ruler button::after { content: ""; position: absolute; right: -2px; top: calc(-1 * var(--hit-up, 9px)); bottom: calc(-1 * var(--hit-down, 9px)); width: 24px; } .nw-ruler button.in::after { right: 0; }
 @media (forced-colors: active) { .nw-tray { border-color: CanvasText; } .nw-tray-bead, .nw-ruler button { border: 1px solid ButtonText; } }

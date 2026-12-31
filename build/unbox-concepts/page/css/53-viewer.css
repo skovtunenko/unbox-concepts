@@ -69,9 +69,9 @@
   margin-block: -1px;
   margin-inline-start: auto;
   padding: 0 11px 0 9px;
-  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+  border-color: var(--rim);
   color: var(--ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent), 0 1px 2px var(--shade);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) var(--edge), transparent), 0 1px 2px var(--shade);
 }
 .nw-view-open::after {
   content: "";
@@ -97,11 +97,11 @@ dialog.nw-view :focus-visible {
   .nw-view-open,
   .nw-view-btn,
   .nw-view-pad-btn {
-    transition: border-color .16s ease, box-shadow .16s ease, color .16s ease, background-color .16s ease, transform .12s ease;
+    transition: border-color var(--t-tint) ease, box-shadow var(--t-tint) ease, color var(--t-tint) ease, background-color var(--t-tint) ease, transform var(--t-press) ease;
   }
-  .nw-view-open > .nw-view-i { transition: color .16s ease; }
+  .nw-view-open > .nw-view-i { transition: color var(--t-tint) ease; }
   .nw-view-i.open::before,
-  .nw-view-i.open::after { transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
+  .nw-view-i.open::after { transition: transform var(--t-move) var(--ease-move); }
   .nw-view-open:not([aria-disabled="true"]):active,
   .nw-view-btn:not([aria-disabled="true"]):active,
   .nw-view-btn[data-hit="on"],
@@ -113,15 +113,15 @@ dialog.nw-view :focus-visible {
 }
 @media (hover: hover) {
   .nw-view-open:not([aria-disabled="true"]):hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
-    box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 30%, transparent), 0 3px 6px var(--shade);
+    border-color: var(--rim-hover);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) var(--edge-hover), transparent), 0 3px 6px var(--shade);
   }
   .nw-view-open:not([aria-disabled="true"]):hover > .nw-view-i { color: var(--accent); }
   .nw-view-open:not([aria-disabled="true"]):hover > .nw-view-i.open::before { transform: translate(1.5px, -1.5px); }
   .nw-view-open:not([aria-disabled="true"]):hover > .nw-view-i.open::after { transform: translate(-1.5px, 1.5px); }
   .nw-view-btn:not([aria-disabled="true"], [aria-pressed="true"]):hover,
   .nw-view-pad-btn:not([aria-disabled="true"]):hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+    border-color: var(--rim-hover);
     color: var(--ink);
   }
   .nw-view-btn:not([aria-disabled="true"], [aria-pressed="true"]):hover > .nw-view-i,
@@ -259,9 +259,9 @@ dialog.nw-view [hidden] {
   min-width: 36px;
   min-height: 36px;
   padding: 0 11px 0 9px;
-  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  border-color: var(--rim);
   color: var(--ink);
-  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) var(--edge), transparent);
 }
 .nw-view-zoom > .nw-view-btn {
   min-width: 30px;
@@ -321,7 +321,7 @@ dialog.nw-view [hidden] {
   text-align: center;
 }
 .nw-view-btn[aria-haspopup][aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  border-color: var(--rim-hover);
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -329,7 +329,7 @@ dialog.nw-view [hidden] {
   color: var(--accent);
 }
 .nw-view-btn.nw-view-pct[aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  border-color: var(--rim-hover);
   background: var(--card);
   color: var(--accent);
 }
@@ -347,7 +347,7 @@ dialog.nw-view [hidden] {
   border: 1px solid var(--line);
   border-radius: calc(var(--r-sm) + 4px);
   background: var(--card);
-  box-shadow: 0 8px 24px -4px var(--shade), 0 2px 6px var(--shade);
+  box-shadow: var(--lift-menu);
   overscroll-behavior: contain;
 }
 .nw-view-menu-end {
@@ -428,10 +428,10 @@ dialog.nw-view [hidden] {
 }
 @media (prefers-reduced-motion: no-preference) {
   .nw-view-pan.glide {
-    transition: transform .18s ease-out;
+    transition: transform var(--t-move) ease-out;
   }
   .nw-view-stage.glide {
-    transition: background-position .18s ease-out;
+    transition: background-position var(--t-move) ease-out;
   }
 }
 .nw-view-pop {
@@ -446,7 +446,7 @@ dialog.nw-view [hidden] {
   border: 1px solid var(--line);
   border-radius: calc(var(--r-sm) + 5px);
   background: var(--sunk);
-  box-shadow: 0 8px 24px -4px var(--shade), 0 2px 6px var(--shade);
+  box-shadow: var(--lift-menu);
 }
 .nw-view-note {
   position: absolute;
@@ -457,7 +457,7 @@ dialog.nw-view [hidden] {
   margin: 0 auto;
   padding: 7px 14px;
   border: 1px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: var(--paper);
   font: var(--fw-strong) var(--fs-small)/var(--lh-solid) var(--sans);
@@ -474,9 +474,9 @@ dialog.nw-view [hidden] {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  border-color: var(--rim);
   color: var(--ink);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) var(--edge), transparent);
 }
 .nw-view-pad-btn > .nw-view-i {
   width: 14px;

@@ -140,10 +140,10 @@ define('doc-draft', (el) => {
   let cur = S.drafts[id] ?? orig; let editing = false;
   $$(':scope > script', el).forEach((s) => s.remove()); [...el.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
   const flag = h('span', { class: 'c-edited' }); const body = h('div');
-  const btnEdit = h('button', { class: 'nw-btn', style: 'margin-left:auto;padding:5px 9px' }); const btnRevert = h('button', { class: 'nw-btn danger', style: 'padding:5px 9px' }, 'Revert');
+  const btnEdit = h('button', { class: 'nw-btn', style: 'margin-left:auto;padding:5px 9px' }); const btnRevert = h('button', { class: 'nw-btn danger', style: 'padding:5px 9px' }, T.revert);
   const render = () => {
-    body.innerHTML = ''; flag.textContent = cur !== orig ? '✎ edited — diff goes in your response' : ''; btnRevert.hidden = cur === orig; btnEdit.textContent = editing ? 'Done' : 'Edit';
-    if (editing) { const ta = h('textarea', { class: 'c-edit', spellcheck: 'false' }); ta.value = cur; const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, window.innerHeight * .7) + 'px'; }; ta.addEventListener('input', () => { cur = ta.value; S.drafts[id] = cur; if (cur === orig) delete S.drafts[id]; flag.textContent = cur !== orig ? '✎ edited' : ''; btnRevert.hidden = cur === orig; fit(); save(); }); body.append(ta); requestAnimationFrame(fit); setTimeout(() => ta.focus(), 0); }
+    body.innerHTML = ''; flag.textContent = cur !== orig ? '✎ ' + T.editedSend : ''; btnRevert.hidden = cur === orig; btnEdit.textContent = editing ? T.done : T.edit;
+    if (editing) { const ta = h('textarea', { class: 'c-edit', spellcheck: 'false' }); ta.value = cur; const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, window.innerHeight * .7) + 'px'; }; ta.addEventListener('input', () => { cur = ta.value; S.drafts[id] = cur; if (cur === orig) delete S.drafts[id]; flag.textContent = cur !== orig ? '✎ ' + T.edited : ''; btnRevert.hidden = cur === orig; fit(); save(); }); body.append(ta); requestAnimationFrame(fit); setTimeout(() => ta.focus(), 0); }
     else { const html = cur === orig ? esc(cur) : (NW.diffWords(orig, cur) ?? esc(cur)); body.append(h('div', { class: 'c-body', style: 'padding:10px 14px;white-space:pre-wrap', html })); }
   };
   btnEdit.onclick = () => { editing = !editing; render(); }; btnRevert.onclick = () => { cur = orig; delete S.drafts[id]; editing = false; render(); save(); };

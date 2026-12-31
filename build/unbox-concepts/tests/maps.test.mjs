@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { open, PEEK, SMALL_MAP, TEXTS_WITH_LOW_CONTRAST, clickOn, errorsOf, holds, inFrame, until as untilIn, visit, watchErrors } from './browser.mjs';
+import { open, NARROW_FONT, PEEK, SMALL_MAP, TEXTS_WITH_LOW_CONTRAST, WIDE_FONT, clickOn, errorsOf, holds, inFrame, setFont, until as untilIn, visit, watchErrors } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, pageOf, skill, workspace } from './workspace.mjs';
 
@@ -120,12 +120,16 @@ describe('the maps of a topic that does not fit on one', { skip }, () => {
   beforeEach(() => load('reference/concepts.html'));
   after(async () => { await page?.close(); discard(folder); });
 
-  test('the card of a map at the limit of its size fits on a laptop screen', async () => {
+  test('the card of a map at the limit of its size fits on a laptop screen, and a wide font adds one line of the caption at most', async () => {
     writeFileSync(join(folder, 'concepts.html'), mapPage({ whole: figure('The cluster at work: which programs and objects it has, where each one stands and how they act on each other', WHOLE, { size: [870, 520] }).replace(CAPTION, 'One word, '.repeat(24)) }).replaceAll('../assets', 'assets'));
     await load('concepts.html', SCREEN);
     assert.ok(await until("document.querySelector('.fig-frame').dataset.scale >= 0.98"));
-    const height = await run("document.querySelector('figure').getBoundingClientRect().height");
-    assert.ok(height <= SCREEN[1], `${height}`);
+    const lineOfCaption = await run("parseFloat(getComputedStyle(document.querySelector('figcaption')).lineHeight)");
+    for (const [family, most] of [[NARROW_FONT, SCREEN[1]], [WIDE_FONT, SCREEN[1] + lineOfCaption]]) {
+      await setFont(page, family);
+      const height = await run("document.querySelector('figure').getBoundingClientRect().height");
+      assert.ok(height <= most, `${height} in ${family}`);
+    }
   });
 
   test('the key under a map says what a double frame and a box with no fill mean, and only where the map has one', async () => {

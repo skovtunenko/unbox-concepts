@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { open } from './browser.mjs';
 import { partNames, partsFolder } from '../page/build.mjs';
-import { clickOn, forgetWhatThePageSaved, still, until as untilIn, visit } from './browser.mjs';
+import { WIDE_FONT, clickOn, forgetWhatThePageSaved, setFont, still, until as untilIn, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, pageOf, workspace } from './workspace.mjs';
 
@@ -122,6 +122,10 @@ a -> b : читает
   <table id="flags"><thead><tr><th>docker run</th><th>Поле контейнера в манифесте</th></tr></thead><tbody><tr><td><code id="flag">-e LOG_LEVEL=info</code></td><td><code>env</code></td></tr><tr><td><code>--restart</code>, по умолчанию <code>no</code></td><td><code>restartPolicy</code> у всего Pod</td></tr></tbody></table>
   ${MACHINE('told', 'Нажми на состояние. Первый сбой: новый запуск сразу.')}
   ${MACHINE('untold', 'Первый сбой: новый запуск сразу.')}
+  ${MACHINE('graph', 'Пуск меняет состояние.').replace('<doc-machine ', '<doc-machine graph ').replace('state running', 'state running final')}
+  ${MACHINE('blocks', 'Пуск меняет состояние.').replace('<doc-machine ', '<doc-machine blocks ').replace('state running', 'state running final')}
+  <doc-schema id="schema" lang="json" title="Манифест"><script type="text/plain">{}</script></doc-schema>
+  <doc-mock frame="desktop" title="Окно" w="300"><template><p>Окно</p></template><doc-pin at="20,20" title="Окно"></doc-pin></doc-mock>
   <p>См. <a id="inside" href="#pod">Pod</a>.</p>
   <doc-claim id="inner"><p>Сеть общая для всех контейнеров одного Pod.</p></doc-claim>
 </doc-claim>
@@ -307,13 +311,15 @@ describe('the base of a page', { skip }, () => {
     assert.equal(await run("getComputedStyle(document.querySelector('#out'), '::after').content"), '"kubernetes.io"');
   });
 
-  test('on the narrowest phone each step of the outline control stands inside its track with its whole name', async () => {
+  for (const [font, family] of [['the font of the system', ''], ['a wide font', WIDE_FONT]]) test(`on the narrowest phone each step of the outline control stands inside its track with its whole name, in ${font}`, async () => {
     await load(TEXTS, NARROWEST);
-    const [track, steps] = await run("(() => { const edges = (node) => { const box = node.getBoundingClientRect(); return [box.left, box.right]; }; return [edges(document.querySelector('.pl-depth')), [...document.querySelectorAll('.pl-depth button')].map((button) => [...edges(button), ...edges(button.querySelector('span'))])]; })()");
+    await setFont(page, family);
+    const [track, steps] = await run("(() => { const edges = (node) => { const box = node.getBoundingClientRect(); return [box.left, box.right]; }; return [edges(document.querySelector('.pl-depth')), [...document.querySelectorAll('.pl-depth button')].map((button) => [...edges(button), ...edges(button.querySelector('span')), Math.round(button.querySelector('span').offsetHeight / parseFloat(getComputedStyle(button).lineHeight)), button.textContent])]; })()");
     assert.equal(steps.length, 3);
-    for (const [left, right, nameLeft, nameRight] of steps) {
+    for (const [left, right, nameLeft, nameRight, lines, name] of steps) {
       assert.ok(left >= track[0] && right <= track[1], `a step from ${left} to ${right} in a track from ${track[0]} to ${track[1]}`);
       assert.ok(nameLeft >= left && nameRight <= right, `a name from ${nameLeft} to ${nameRight} in a step from ${left} to ${right}`);
+      assert.ok(lines <= name.split(' ').length, `"${name}" breaks inside a word: ${lines} lines`);
     }
   });
 
@@ -331,5 +337,17 @@ describe('the base of a page', { skip }, () => {
     await openAll();
     assert.equal(await run("document.querySelector('#told .mc-now i')"), null);
     assert.equal(await run("document.querySelector('#untold .mc-now i').textContent"), 'Нажми на состояние');
+  });
+
+  test('a state machine, an editable schema and a pin speak the language of the page', async () => {
+    await load(TEXTS);
+    await openAll();
+    const said = () => run(`(() => {
+      const spoken = (one) => [...one.childNodes].map((node) => node.nodeType === 3 ? node.data : '').join('') + ' ' + ['::before', '::after'].map((side) => getComputedStyle(one, side).content.replace(/^(?:none|normal)$/, '')).join(' ') + ' ' + (one.getAttribute('aria-label') ?? '');
+      return [...document.querySelectorAll('#graph, #blocks, #schema, .nw-pin-dot, #graph :not(svg *), #blocks *, #schema :not(pre *, table *)')].map(spoken).filter((text) => /[A-Za-z]{2,}/.test(text) && !/^\\s*(?:created|running|start|json)\\b/.test(text)).map((text) => text.trim());
+    })()`);
+    assert.deepEqual(await said(), []);
+    await run("document.querySelector('#graph .mc-ev:not([disabled])').click(); document.querySelector('#schema .nw-btn').click(); true");
+    assert.deepEqual(await said(), []);
   });
 });

@@ -3,7 +3,7 @@ define('doc-seq', (el) => {
   const m = NW.parseSeq(srcOf(el)); errBox(el, m.errors, 'doc-seq');
   const n = m.actors.length; const wrapA = (t) => t.length > 18 && /[\s/]/.test(t) ? (() => { const mid = Math.round(t.length / 2); let at = -1; for (let d = 0; d < mid; d++) { if (/[\s/]/.test(t[mid - d])) { at = mid - d; break; } if (/[\s/]/.test(t[mid + d])) { at = mid + d; break; } } return at > 0 ? [t.slice(0, at + (t[at] === ' ' ? 0 : 1)).trim(), t.slice(at + 1).trim()] : [t]; })() : [t];
   m.actors.forEach((a) => { a.lines = wrapA(a.label); });
-  const COL = clamp(Math.ceil(Math.max(...m.actors.map((a) => Math.max(...a.lines.map((l) => l.length)) * 7.4 + 44))), 112, 240), PAD = 24, TOP = 20, AH = m.actors.some((a) => a.lines.length > 1) ? 44 : 34;
+  const COL = clamp(Math.ceil(Math.max(...m.actors.map((a) => Math.max(...a.lines.map(columnsOf)) * 7.4 + 44))), 112, 240), PAD = 24, TOP = 20, AH = m.actors.some((a) => a.lines.length > 1) ? 44 : 34;
   const X = (id) => PAD + m.actors.findIndex((a) => a.id === id) * COL + COL / 2;
   let W = PAD * 2 + n * COL; let y = TOP + AH + 18; let maxRight = 0;
   const root = svg('svg', { class: 'nw seq', xmlns: SVGNS }); root.append(arrowDefs());
@@ -26,7 +26,7 @@ define('doc-seq', (el) => {
     y += textH + (self ? 34 : 20);
   });
   const H = y + 16; W = Math.max(W, Math.ceil(maxRight + 16)); $$('.sdiv line', root).forEach((l) => l.setAttribute('x2', W - PAD + 10));
-  m.actors.forEach((a) => { const x = X(a.id); lifeG.append(svg('line', { class: 'life', x1: x, x2: x, y1: TOP + AH, y2: H - 8 })); const tw = Math.max(80, Math.min(COL - 10, Math.max(...a.lines.map((l) => l.length)) * 7.4 + 24)); const ag = svg('g', { class: 'actor', 'data-group': a.group || null }, svg('rect', { x: x - tw / 2, y: TOP, width: tw, height: AH, rx: 6 })); a.lines.forEach((l, k) => ag.append(svg('text', { x, y: TOP + AH / 2 + (k - (a.lines.length - 1) / 2) * 14 }, l))); lifeG.append(ag); });
+  m.actors.forEach((a) => { const x = X(a.id); lifeG.append(svg('line', { class: 'life', x1: x, x2: x, y1: TOP + AH, y2: H - 8 })); const tw = Math.max(80, Math.min(COL - 10, Math.max(...a.lines.map(columnsOf)) * 7.4 + 24)); const ag = svg('g', { class: 'actor', 'data-group': a.group || null }, svg('rect', { x: x - tw / 2, y: TOP, width: tw, height: AH, rx: 6 })); a.lines.forEach((l, k) => ag.append(svg('text', { x, y: TOP + AH / 2 + (k - (a.lines.length - 1) / 2) * 14 }, l))); lifeG.append(ag); });
   root.setAttribute('viewBox', `0 0 ${W} ${H}`); root.setAttribute('width', W); root.setAttribute('height', H);
   $$(':scope > script', el).forEach((s) => s.remove()); [...el.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
   const frame = h('div', { class: 'fig-frame' }); frame.append(root);
@@ -48,14 +48,14 @@ define('doc-schema', (el) => {
   const pins = $$(':scope > doc-pin', el); el.replaceChildren();
   let cur = S.drafts[id] ?? base, editing = false;
   const btn = (txt, fn, cls = '') => h('button', { class: 'nw-btn ' + cls, style: 'padding:5px 9px', onclick: fn }, txt);
-  const revert = () => btn('Revert', () => { cur = base; delete S.drafts[id]; editing = false; render(); save(); }, 'danger');
+  const revert = () => btn(T.revert, () => { cur = base; delete S.drafts[id]; editing = false; render(); save(); }, 'danger');
   const render = () => {
     const changed = cur !== base; const c = h('doc-code', { id: id + '-text' }); c._nw = true;
     if (editing) {
       const ta = h('textarea', { class: 'c-edit', spellcheck: 'false', 'aria-label': label }); ta.value = cur;
       const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, window.innerHeight * .7) + 'px'; };
       ta.addEventListener('input', () => { cur = ta.value; if (cur === base) delete S.drafts[id]; else S.drafts[id] = cur; fit(); save(); });
-      c.append(h('div', { class: 'c-head' }, h('span', { class: 'c-file' }, label), h('span', { class: 'c-lang' }, el.getAttribute('lang') || ''), btn('Done', () => { editing = false; render(); })), ta);
+      c.append(h('div', { class: 'c-head' }, h('span', { class: 'c-file' }, label), h('span', { class: 'c-lang' }, el.getAttribute('lang') || ''), btn(T.done, () => { editing = false; render(); })), ta);
       el.replaceChildren(c); requestAnimationFrame(fit); setTimeout(() => ta.focus({ preventScroll: true }), 0); return;
     }
     ['lang', 'caption', 'wrap'].forEach((k) => { if (el.hasAttribute(k)) c.setAttribute(k, el.getAttribute(k)); });
@@ -63,7 +63,7 @@ define('doc-schema', (el) => {
     else { ['file', 'lines', 'start', 'sha', 'hl'].forEach((k) => { if (el.hasAttribute(k)) c.setAttribute(k, el.getAttribute(k)); }); if (!file) c.setAttribute('title', label); if (isDiff) c.setAttribute('diff', ''); }
     c.append(h('script', { type: 'text/plain' }, changed ? NW.diffLines(base, cur).map((x) => x.t + x.s).join('\n') : raw)); if (!changed) c.append(...pins.map((p) => p.cloneNode(true)));
     code(c);
-    c.querySelector('.c-head').append(changed ? h('span', { class: 'c-edited' }, '✎ edited') : '', btn('Edit', () => { editing = true; render(); }), changed ? revert() : '');
+    c.querySelector('.c-head').append(changed ? h('span', { class: 'c-edited' }, '✎ ' + T.edited) : '', btn(T.edit, () => { editing = true; render(); }), changed ? revert() : '');
     el.replaceChildren(c);
   };
   el._diff = () => (cur !== base ? { label, diff: NW.unifiedDiff(base, cur, label) } : null);

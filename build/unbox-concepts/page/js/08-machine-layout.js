@@ -44,9 +44,9 @@ NW.parseMachine = function parseMachine(text) {
 /** Layer states left→right by BFS distance from initial; branches stack vertically. Returns { W, H, pos:{id:[x,y]}, NW: width, NH } */
 NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
   const ids = m.order; if (!ids.length) return { W: 0, H: 0, pos: {} };
-  const longest = Math.max(...ids.map((id) => m.states[id].label.length));
+  const longest = Math.max(...ids.map((id) => columnsOf(m.states[id].label)));
   const NWID = clamp(Math.ceil(longest * 7.6 + 30), 90, 180), NH = 36;
-  const evLen = Math.max(0, ...m.events.map((e) => (m.short ? (e.label || e.ev) : e.ev + (e.label ? ' · ' + e.label : '')).length));
+  const evLen = Math.max(0, ...m.events.map((e) => columnsOf(m.short ? (e.label || e.ev) : e.ev + (e.label ? ' · ' + e.label : ''))));
   const GX = clamp(Math.ceil(evLen * 6.6 + 30), 70, 200), GY = 60, PAD = 20;
   if (m.grid?.length) { const pos = {}; let W = 0, H = 0; m.grid.forEach((row, r) => row.forEach((id, c) => { if (!id) return; const x = PAD + c * (NWID + GX), y = PAD + r * (NH + GY); pos[id] = [x, y]; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); })); return { W, H: H + 8, pos, NW: NWID, NH, GX, GY, dir: 'LR', grid: true }; }
   const depth = { [m.initial]: 0 }; const q = [m.initial]; while (q.length) { const u = q.shift(); m.events.forEach((e) => { if (e.from === u && depth[e.to] == null) { depth[e.to] = depth[u] + 1; q.push(e.to); } }); }
