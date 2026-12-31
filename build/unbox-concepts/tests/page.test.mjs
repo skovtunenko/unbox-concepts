@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, unlinkSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import { skill, workspace } from './workspace.mjs';
 
 const run = (page, ...args) => { try { return { code: 0, out: execFileSync('node', [join(skill, 'scripts/page.mjs'), page, ...args], { encoding: 'utf8' }) }; } catch (e) { return { code: e.status, out: e.stdout + e.stderr }; } };
@@ -363,6 +364,96 @@ test('--pack puts the local fonts and pictures of the styles and the drawings in
   const left = (html) => { const file = join(workspace(), 'lessons/0001-image.html'); change(file, '</main>', `${html}</main>`); const out = run(file, '--pack'); assert.equal(out.code, 1, out.out); return out.out; };
   assert.match(left('<img alt="A" src="data:image/png;base64,AA" srcset="data:image/png;base64,AA 1x, ../assets/page.js 2x">'), /one file, and it still needs picture \.\.\/assets\/page\.js — /);
   assert.match(left('<style>@import "more.css";</style><img alt="A" src="absent.png">'), /it still needs picture absent\.png, style more\.css — /);
+});
+
+test('the check without --pack refuses each file of the page from the network, also one that a style, a script or a frame loads, and a link to a source stays', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html');
+  writeFileSync(join(d, 'assets/course.css'), '@import "part.css";');
+  writeFileSync(join(d, 'assets/part.css'), '@font-face { font-family: Own; src: url(https://a.example/own.woff2); }');
+  writeFileSync(join(d, 'assets/own.js'), 'picture.src = "https://a.example/late.png";');
+  writeFileSync(join(d, 'assets/demo.html'), '<script src="https://a.example/chart.js"></script>');
+  change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"><script src="../assets/own.js"></script></head>');
+  change(page, '</main>', '<img alt="A" src="https://a.example/a.png"><doc-shot src="//a.example/shot.png"></doc-shot><iframe title="A demo" src="../assets/demo.html"></iframe><img alt="B" src="https://приклад.укр/b.png"><p><a href="https://a.example/article.html">An article</a></p></main>');
+  const r = run(page), line = r.out.split('\n').find((one) => one.includes('from the network')); assert.equal(r.code, 1, r.out);
+  for (const part of ['picture https://a.example/a.png', 'picture //a.example/shot.png', 'font https://a.example/own.woff2', 'https://a.example/late.png', 'script https://a.example/chart.js', 'picture https://приклад.укр/b.png', './assets/']) assert.ok(line.includes(part), part);
+  assert.ok(!line.includes('article.html')); assert.equal(r.out.match(/✗ (?!\d)/g).length, 1, r.out);
+  assert.equal(run(d).code, 1);
+  const linked = join(workspace(), 'lessons/0001-image.html'); change(linked, '</main>', '<p><a href="https://a.example/a.png">A source</a></p></main>');
+  const kept = run(linked); assert.equal(kept.code, 0, kept.out); assert.doesNotMatch(kept.out, /⚠|✗/);
+});
+test('the check without --pack names each file that is absent where the browser looks for it, and accepts each one that is there', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'), other = join(d, 'other'); mkdirSync(other);
+  writeFileSync(join(other, 'a b.png'), ''); writeFileSync(join(d, 'assets/course.css'), '.own { background: url("ground.png?v=1"); } @font-face { font-family: Own; src: url(own.woff2); }');
+  change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"><script type="module">import three from "three";</script></head>');
+  change(page, '</main>', '<img alt="A" src="../assets/a%20b.png"><doc-shot src="shot.png"></doc-shot><img alt="B" src="file:///absent/b.png"></main>');
+  const r = run(page, '--root', other); assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /✗ the page needs picture ground\.png\?v=1 in course\.css, font own\.woff2 in course\.css, picture \.\.\/assets\/a%20b\.png, picture shot\.png, picture file:\/\/\/absent\/b\.png, and the course has no such file — save it in \.\/assets\//);
+  for (const name of ['assets/a b.png', 'assets/ground.png', 'assets/own.woff2', 'lessons/shot.png']) writeFileSync(join(d, name), '');
+  change(page, '<img alt="B" src="file:///absent/b.png">', '');
+  const whole = run(page); assert.equal(whole.code, 0, whole.out);
+  symlinkSync(join(skill, 'SKILL.md'), join(d, 'assets/far.png')); change(page, '</main>', '<img alt="C" src="../assets/far.png"></main>');
+  assert.match(run(page).out, /✗ the page needs picture \.\.\/assets\/far\.png, and the course has no such file/);
+});
+test('the check without --pack accepts a file with a space, a bracket or the word secret in its name, and an address that no code loads', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html');
+  for (const name of ['my pic.png', 'a(1).png', "it's.png", 'secret.png', 'my part.css']) writeFileSync(join(d, 'assets', name), '');
+  writeFileSync(join(d, 'assets/course.css'), `@import "my part.css"; .a { background: url("my pic.png"), url('a(1).png'), url("it's.png"); }`);
+  writeFileSync(join(d, 'assets/own.js'), '// picture.src = "https://a.example/a.png";\n/* fetch("https://a.example/b.json") */\nexport const HOME = "https://a.example/", API = "/api/v1"; // import("https://a.example/c.js")\nexport default "/api/v2";');
+  change(page, '</head>', '<link rel="stylesheet" href="../assets/course.css"><script type="module" src="../assets/own.js"></script><script type="application/json">{ "code": "fetch(\'https://a.example/d.json\')" }</script></head>');
+  change(page, '</main>', '<img alt="A" src="../assets/secret.png"></main>');
+  const r = run(page); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /⚠|✗/);
+});
+
+const inScript = (code, type = '') => `<script${type}>${code}</script>`, MODULE = ' type="module"';
+for (const [what, html, files = {}] of [
+  ['a call in a comment after a semicolon', inScript('let n = 0;//fetch("https://a.example/a")')],
+  ['a call in a string', inScript('const sample = \'fetch("https://a.example/a")\';')],
+  ['an import in the text of a template', inScript('const sample = `\nimport x from "./absent.js"\n`;')],
+  ['a call in a string after an expression with a quote', inScript('const q = /["\']/g, w = 4 / 2 / 1, s = "fetch(\'https://a.example/a\')";')],
+  ['an address that a script joins from parts, and one that is no file', inScript('const n = "a"; photo.src = "../assets/" + n; photo.src = `../assets/${n}.png`; photo.src = "../assets/slide.png".replace("slide", n); one.src = "src"; fetch("data");')],
+  ['a call in a string after an arrow and an expression with a quote', inScript('const quoted = (s) => /["\']/.test(s), sample = "photo.src = \'a.png\'";')],
+  ['a sample of HTML that a script reads as text', inScript('fetch("../assets/sample.html").then((r) => r.text());'), { 'assets/sample.html': '<img alt="A" src="https://a.example/a.png">' }],
+  ['a script that a worker loads from its own folder', inScript('new Worker("../assets/worker.js");'), { 'assets/worker.js': 'importScripts("./helper.js");', 'assets/helper.js': '' }],
+  ['a name with a quote in a script', inScript('new Image().src = \'../assets/it\\\'s.png\';'), { "assets/it's.png": '' }],
+  ['an address of a script in ./assets/ that starts at the page', '<script src="../assets/deep/own.js"></script>', { 'assets/deep/own.js': 'new Image().src = "../assets/a.png"; import("./part.js");', 'assets/a.png': '', 'assets/deep/part.js': '' }],
+  ['words in a string of a style', '<style>.a::after { content: "@important"; } .b::after { content: \'url(example.png)\'; }</style>'],
+  ['a comma in a name of srcset', '<img alt="A" src="../assets/a,b.png" srcset="../assets/a,b.png 1x, ../assets/a,b.png 2x">', { 'assets/a,b.png': '' }],
+]) test(`the check without --pack accepts ${what}`, () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'); mkdirSync(join(d, 'assets/deep'));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(d, name), text);
+  change(page, '</main>', `${html}</main>`); const r = run(page); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /⚠|✗/);
+});
+for (const [what, html, address] of [
+  ['a call after a string with two slashes', inScript('const s = " // "; fetch("https://a.example/foo");'), 'https://a.example/foo'],
+  ['a call after an expression with a quote', inScript('const q = /["\']/g; fetch("https://a.example/foo");'), 'https://a.example/foo'],
+  ['an import after a semicolon', inScript('const n = 1; import "https://a.example/x.js";', MODULE), 'script https://a.example/x.js'],
+  ['an import with a comment before its address', inScript('import /* helper */ "https://a.example/x.js";', MODULE), 'script https://a.example/x.js'],
+  ['an import() with a comment before its address', inScript('import(/* @vite-ignore */ "https://a.example/x.js");'), 'https://a.example/x.js'],
+  ['an absent import after a semicolon', inScript('const n = 1; import { a } from "./absent.js";', MODULE), 'script ./absent.js'],
+  ['an absent picture of a script', inScript('new Image().src = "../assets/absent.png"'), 'file ../assets/absent.png'],
+  ['an absent import() of a script', inScript('import("../assets/absent.js");'), 'script ../assets/absent.js'],
+  ['a remote part of srcset after a data address', '<img alt="A" src="data:image/png;base64,AA" srcset="data:image/svg+xml,%3Csvg/%3E, https://a.example/b.png 2x">', 'picture https://a.example/b.png'],
+]) test(`the check without --pack refuses ${what}`, () => {
+  const page = join(workspace(), 'lessons/0001-image.html'); change(page, '</main>', `${html}</main>`);
+  const r = run(page); assert.equal(r.code, 1, r.out); assert.ok(r.out.includes(address), r.out);
+});
+test('--pack warns about a call after a string with two slashes, and refuses an import after a semicolon', () => {
+  const called = join(workspace(), 'lessons/0001-image.html'); change(called, '</main>', inScript('const s = " // "; fetch("https://a.example/foo");') + '</main>');
+  assert.match(run(called, '--pack').out, /⚠ a script can load https:\/\/a\.example\/foo — /);
+  const imported = join(workspace(), 'lessons/0001-image.html'); change(imported, '</main>', inScript('const n = 1; import "https://a.example/x.js";', MODULE) + '</main>');
+  const r = run(imported, '--pack'); assert.equal(r.code, 1, r.out); assert.match(r.out, /must work with no network, and it loads script https:\/\/a\.example\/x\.js/);
+});
+test('the check without --pack refuses a picture outside the course also with --root, and reads a linked style from the place of its link', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html'), other = workspace(); writeFileSync(join(other, 'there.png'), '');
+  mkdirSync(join(d, 'lib')); writeFileSync(join(d, 'lib/colors.css'), '.a { background: url(a.png); }'); writeFileSync(join(d, 'assets/a.png'), ''); symlinkSync('../lib/colors.css', join(d, 'assets/linked.css'));
+  change(page, '</head>', '<link rel="stylesheet" href="../assets/linked.css"></head>'); assert.equal(run(page).code, 0, run(page).out);
+  change(page, '</main>', `<img alt="A" src="${pathToFileURL(join(other, 'there.png'))}"></main>`);
+  assert.match(run(page, '--root', other).out, /✗ the page needs picture file:.*there\.png, and the course has no such file/);
+});
+test('the check without --pack reads a script with 150000 addresses, many empty lines and many signs of a comment in a string', () => {
+  const d = workspace(), page = join(d, 'lessons/0001-image.html');
+  writeFileSync(join(d, 'assets/own.js'), Array.from({ length: 150000 }, (_, i) => `i.src="//a.example/${i}";`).join('') + '\n'.repeat(400_000) + `const text = "${'/* '.repeat(400_000)}";`); change(page, '</main>', '<script src="../assets/own.js"></script></main>');
+  const r = spawnSync('node', [join(skill, 'scripts/page.mjs'), page, '--quiet'], { encoding: 'utf8', timeout: 60_000 }); assert.equal(r.status, 1); assert.equal(r.stderr, ''); assert.match(r.stdout, /✗ 1 error/);
 });
 
 test('counts the words of a table that the first tap opens, and not those of the list of the next topics', () => {

@@ -4,6 +4,7 @@
 [![release](https://img.shields.io/github/v/release/skovtunenko/unbox-concepts?sort=date)](https://github.com/skovtunenko/unbox-concepts/releases/latest)
 [![runtime](https://img.shields.io/badge/runtime-Bun%20or%20Node.js-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![license](https://img.shields.io/github/license/skovtunenko/unbox-concepts)](https://github.com/skovtunenko/unbox-concepts/blob/main/LICENSE)
+[![skillflow](https://img.shields.io/endpoint?url=https%3A%2F%2Fskovtunenko.github.io%2Funbox-concepts%2Fflow%2Fbadge.json)](https://skovtunenko.github.io/unbox-concepts/flow/)
 
 Unbox Concepts is an agent skill that teaches you an unfamiliar topic: a
 technology, a codebase, or a subject with no code. Your agent draws a map of
