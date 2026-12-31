@@ -6,8 +6,10 @@
  ["pages", "glossary", "Glossary", "0002-pages", "The list that says what each concept is.", "The page <code>glossary.html</code>."],
  ["pages", "lesson", "Lesson", "0002-pages", "A short page that shows how one concept works.", "One HTML file in <code>lessons</code>."],
  ["pages", "self-check", "Self-check", "0002-pages", "Questions about one lesson, if you want them.", "One HTML file beside the lesson."],
+ ["pages", "kubernetes", "Kubernetes example", "0002-pages", "The first two lessons of a course for someone who knows Docker.", "A map, a glossary, two lessons and their self-checks."],
  ["remarks", "remark", "Remark", "0003-remarks", "Your note on one place of a page.", "A record in the storage of your browser."],
  ["remarks", "action", "Action", "0003-remarks", "What the agent must do with the place that you marked.", "A button in the remark window."],
  ["remarks", "response", "Response", "0003-remarks", "One text with all your remarks on a page.", "Text that you copy into the chat."],
+ ["memory", "course-folder", "Course folder", "0004-files", "Where your agent saves the course so it can continue in a new chat.", "A folder on disk with HTML pages, Markdown files and shared assets."],
  ["memory", "learning-record", "Learning record", "0003-remarks", "A note about what you understood or knew before.", "One Markdown file in <code>learning-records</code>."]
 ]

@@ -1,4 +1,4 @@
-// build.mjs: builds the website of Unbox Concepts: the home page, the guide that the skill makes about itself, and the examples.
+// build.mjs: builds the website of Unbox Concepts: the home page, the guide that the skill makes about itself, the examples, and flow/, which the SkillFlow badge of the README shows and opens.
 //   node build.mjs [--skill <folder>] [--example <folder>] [--out <folder>] [--compared] [--serve]
 //   --out       default: a new temporary folder
 //   --compared  record that somebody compared the guide with the present files of the skill: writes reviewed.json and assets/compared.json
@@ -12,6 +12,7 @@ import {tmpdir} from "node:os";
 import {dirname, extname, join, resolve} from "node:path";
 import {spawnSync} from "node:child_process";
 import {parseArgs} from "node:util";
+import {deflateRawSync} from "node:zlib";
 import {worksCss, worksNav} from "./works.mjs";
 
 const here = import.meta.dirname, root = [join(here, ".."), join(here, "../../..")].find((folder) => existsSync(join(folder, "skills")));
@@ -49,10 +50,23 @@ for (const name of ["reference/concepts.html", "reference/glossary.html", ...rea
 const DOUBLE_FRAME = /(<a href="#map-[^>]*>)<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="9"\/>/g;
 const wholeMap = source("reference/concepts.html").match(/<figure>[\s\S]*?<\/figure>/)[0]
   .replace(DOUBLE_FRAME, (all, _, x, y, w, h) => `${all}<rect class="nw-inner" x="${+x + 4}" y="${+y + 4}" width="${w - 8}" height="${h - 8}" rx="6"/>`)
+  .replace("../lessons/0002-pages.html#kubernetes", "../examples/kubernetes/reference/concepts.html")
   .replaceAll('href="#map-', 'href="reference/concepts.html#map-').replaceAll("../", "").replace("<figure>", '<figure class="draw">');
-const home = filled(source("home.html"), {map: wholeMap, strip: worksNav("unbox-concepts")});
+const service = readFileSync(join(example, "lessons/0002-service.html"), "utf8");
+const drawing = service.match(/<doc-claim id="selector"[^>]*>[^]*?<svg\b([^]*?)<\/svg>/)?.[1] ?? "";
+const values = Array.from(drawing.matchAll(/<text class="m eg"[^>]*>([\w: ,.-]+)<\/text>/g), m => m[1]);
+if (values.length !== 4 || values[0] !== values[1]) stop("Check the home page against the selector and three Pods in the Service lesson");
+const pods = values.slice(1).map((value, i) => `<a href="examples/kubernetes/lessons/0001-pod.html"><b>Pod ${i + 1}</b><samp>${value}</samp></a>`).join("");
+const selectors = values.slice(1).map((value, i) => `<label><input type="radio" name="selector" value="${value}"${i ? "" : " checked"}><samp>${value}</samp></label>`).join("");
+const home = filled(source("home.html"), {map: wholeMap, strip: worksNav("unbox-concepts"), selectors, pods});
 out["index.html"] = page("", h1(home), home, `<link rel="stylesheet" href="assets/home.css"><style>${worksCss}</style><meta name="generator" content="Unbox Concepts ${version}">`);
 for (const file of readdirSync(join(here, "assets"))) out[`assets/${file}`] = source(`assets/${file}`);
+
+const flow = readFileSync(inEitherLayout("build", "flow.kdl"), "utf8"), flowVersion = flow.match(/^skillflow .*?\bskill-version="([^"]+)"/)?.[1] ?? stop("flow.kdl has no skill-version on its first line");
+const graph = `https://skovtunenko.github.io/skillflow/play/?skill=unbox-concepts#kdl=${deflateRawSync(flow).toString("base64url")}`, LINK_LIMIT = 32_000;
+if (graph.length > LINK_LIMIT) stop(`the link to the flow has ${graph.length} characters, more than ${LINK_LIMIT}`);
+out["flow/index.html"] = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark"><title>Flow graph of Unbox Concepts</title>\n<meta http-equiv="refresh" content="0;url=${graph}">\n</head>\n<body><a href="${graph}">Open the flow graph of Unbox Concepts in SkillFlow</a></body>\n</html>\n`;
+out["flow/badge.json"] = JSON.stringify({schemaVersion: 1, label: "skillflow", message: `v${flowVersion}`, color: "115bcd", logoSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1.5 12 13"><path d="M3 2.5h4v3H3zM9 10.5h4v3H9zM5 5.5V8h6v2.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'});
 
 const shown = join(site, "examples/kubernetes");
 for (const part of ["assets", "lessons", "reference"]) cpSync(join(example, part), join(shown, part), {recursive: true});
@@ -65,11 +79,11 @@ for (const [name, text] of Object.entries(out)) {
 }
 for (const folder of [site, shown]) for (const file of ["page.css", "page.js"]) cpSync(join(skill, "assets", file), join(folder, "assets", file));
 
-const TEACHES = {"SKILL.md": "0001-start", "MISSION-FORMAT.md": "0001-start", "PAGE-BLOCKS.md": "0002-pages", "CONCEPT-FORMAT.md": "0002-pages", "MAP-FORMAT.md": "0002-pages", "SELF-CHECK-FORMAT.md": "0002-pages", "RESPONSE-FORMAT.md": "0003-remarks"};
+const TEACHES = {"SKILL.md": ["0001-start", "0004-files"], "MISSION-FORMAT.md": ["0001-start"], "PAGE-BLOCKS.md": ["0002-pages", "0003-remarks"], "CONCEPT-FORMAT.md": ["0002-pages"], "MAP-FORMAT.md": ["0002-pages"], "SELF-CHECK-FORMAT.md": ["0002-pages"], "RESPONSE-FORMAT.md": ["0003-remarks"]};
 const review = join(here, "reviewed.json"), now = Object.fromEntries(Object.keys(TEACHES).map((file) => [file, createHash("sha256").update(readFileSync(join(skill, file), "utf8").replace(/^  version: .*$/m, "")).digest("hex").slice(0, 12)]));
 if (flags.compared) writeFileSync(review, `${JSON.stringify(now, null, 2)}\n`);
 const before = JSON.parse(readFileSync(review, "utf8"));
-for (const [file, lesson] of Object.entries(TEACHES)) if (before[file] !== now[file]) console.log(`⚠ ${file} changed after the last review: read lessons/${lesson}.html again`);
+for (const [file, lessons] of Object.entries(TEACHES)) if (before[file] !== now[file]) console.log(`⚠ ${file} changed after the last review: read ${lessons.map(lesson => `lessons/${lesson}.html`).join(" and ")} again`);
 
 const check = spawnSync(process.execPath, [join(skill, "scripts/page.mjs"), site, ...(flags.compared ? ["--compared"] : [])], {encoding: "utf8"});
 if (flags.compared) cpSync(join(site, "assets/compared.json"), join(here, "assets/compared.json"));

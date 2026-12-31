@@ -33,7 +33,7 @@ const USAGE = `usage: bun page.mjs workspace [--compared] [--root dir]... [--qui
   --compared      with a workspace: record that you compared each listed statement with its source
   --pack          write the one-file page too; without it the page is only checked
   -o, --out FILE  the page to write with --pack; default: page.packed.html, or page.html for page.src.html
-  --root DIR      a folder to read code and images from; repeat it for more folders; default: the folder of the page
+  --root DIR      a folder to read code from, and images with --pack; repeat it for more folders; default: the folder of the page
   --artifact      with --pack, also write page.artifact.html, without its own <html> and <body>
   --quiet         print only the result
   -h, --help      this text
@@ -402,7 +402,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
       const w = +(a.w || { phone: 390, browser: 1024, terminal: 640, desktop: 900, none: 600 }[a.frame || 'browser'] || 800);
       const ctx2k = html.slice(Math.max(0, idx - 400), idx); const inCols = /<div class="[^"]*\bcols\b[^"]*">(?:(?!<\/div>)[\s\S])*$/.test(ctx2k);
       if (inCols && w > 600) warn(`${at}: w=${w} mock inside .cols — .cols is for mocks ≤600 wide; stack them or use .storyboard`); }
-    else if (tag === 'doc-shot') { if (!a.src) err(`${at}: needs src="" — write the path of the image`); else if (!/^(data:|https?:)/.test(a.src) && !findFile(a.src)) err(`${at}: src="${a.src}" not found — correct the path, or pass --root <dir> for the folder that holds the image`); }
+    else if (tag === 'doc-shot') { if (!a.src) err(`${at}: needs src="" — write the path of the image`); }
     else if (tag === 'doc-draft') { if (!blockSrc(inner).trim()) err(`${at}: empty — put the editable text inside <script type="text/plain">`); if (!a.id) warn(`${at}: give it an id so edits survive a reload`); }
     else if (tag === 'doc-quote') { if (!a.via) warn(`${at}: add via="prompt|slack|github|transcript|doc|tools|…"`); if (!inner.trim()) err(`${at}: empty quote — write the words of the source between the tags`); if (/[{}]/.test(a.from || '')) warn(`${at}: from="${a.from}" contains braces — from= is the literal name/handle the source shows; put role/agent context in where=`);
       if (a.via === 'slack' && a.href && /\/archives\/[A-Z0-9]+\/?$/.test(a.href)) warn(`${at}: href links the channel, not the message — use the permalink (…/p<ts>)`);
@@ -529,24 +529,48 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
 
 /* ── inline assets ── */
 const besideThePage = new Set();
-const HAS_AN_ADDRESS_OF_ITS_OWN = /^(?:[a-z][a-z\d+.-]*:|\/\/|#|$)/i;
+const HAS_AN_ADDRESS_OF_ITS_OWN = /^(?:(?!file:)[a-z][a-z\d+.-]*:|\/\/|#|$)/i;
+const JS_TOKENS = /\/\*[\s\S]*?\*\/|\/\/.*|\/(?<=(?:^|[=>(,:;!&|?{[]|\breturn)\s*\/)(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/|(?:(\b(?:(?:import|fetch|importScripts|Worker)\s*\(|import|from)|\.src\s*=)(?:\s|\/\*[\s\S]*?\*\/)*)?(?:"([^"\\\n]*(?:\\.[^"\\\n]*)*)"|'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`\\]*(?:\\[\s\S][^`\\]*)*)`)(?=(\s*(?:[;,)}\n]|$))|)/g;
+const CSS_TOKENS = /@import\s*(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^"')\s;]+))|url\(\s*(?:"([^"]+)"|'([^']+)'|([^"')\s]+))|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/gi;
+const callsIn = (code) => [...code.matchAll(JS_TOKENS)].filter(([, call]) => call).map(([, call, a, b, c, end]) => ({ call: call.replace(/\s/g, ''), url: a ?? b ?? c, isWhole: end !== undefined && !/\\|\$\{/.test(a ?? b ?? c) }));
 function whatThePageLoads(source) {
   const live = source.replace(/<!--[\s\S]*?-->|<textarea\b[\s\S]*?<\/textarea\s*>/gi, '');
-  const scripts = [...live.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map(([, raw, code]) => ({ type: attrs(raw).type || '', code })).filter(({ type }) => type !== 'text/plain');
+  const scripts = [...live.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map(([, raw, code]) => ({ type: attrs(raw).type || '', code })).filter(({ type }) => /^(?:|module|importmap|(?:text|application)\/(?:javascript|ecmascript))$/i.test(type));
   const page = live.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script\s*>)/gi, '$1');
   const tags = [...page.replace(/(<style\b[^>]*>)[\s\S]*?(?=<\/style\s*>)/gi, '$1').matchAll(/<([a-z][\w-]*)\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi)].map(([, tag, raw]) => ({ tag: tag.toLowerCase(), a: attrs(raw) }));
   const KIND = { script: 'script', link: 'style', iframe: 'page', video: 'video', audio: 'sound' };
-  const inTags = tags.flatMap(({ tag, a }) => [/^(?:img|source|video|audio|track|embed|iframe|script|input|doc-shot)$/.test(tag) && a.src, a.poster, tag === 'object' && a.data, /^(?:image|use|feimage)$/.test(tag) && (a.href ?? a['xlink:href']), tag === 'link' && /stylesheet|icon|preload|prefetch|manifest/i.test(a.rel) && a.href, ...[...(a.srcset || '').matchAll(/(?:^|,)\s*(data:\S+|[^\s,]+)/g)].map(([, url]) => url)].filter(Boolean).map((url) => [KIND[tag] ?? 'picture', unent(url).trim()]));
+  const inTags = tags.flatMap(({ tag, a }) => [/^(?:img|source|video|audio|track|embed|iframe|script|input|doc-shot)$/.test(tag) && a.src, a.poster, tag === 'object' && a.data, /^(?:image|use|feimage)$/.test(tag) && (a.href ?? a['xlink:href']), tag === 'link' && /stylesheet|icon|preload|prefetch|manifest/i.test(a.rel) && a.href, ...[...(a.srcset || '').matchAll(/(?:^|,)\s*([^\s,](?:\S*[^\s,])?)/g)].map(([, url]) => url)].filter(Boolean).map((url) => [KIND[tag] ?? 'picture', unent(url).trim()]));
   const css = [...[...page.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(([, body]) => body), ...tags.flatMap(({ a }) => ['style', 'fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker-start', 'marker-mid', 'marker-end'].map((name) => a[name] || ''))].map((text) => withoutCssComments(unent(text)).replace(/@namespace[^;]*;/gi, '')).join('\n');
-  const inStyles = [...[...css.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map(([, url]) => ['style', url]), ...[...css.replace(/@import[^;]*;/gi, '').matchAll(/url\(\s*["']?([^"')\s]+)/gi)].map(([, url]) => ['picture', url])];
-  const inImports = scripts.flatMap(({ code }) => [...code.matchAll(/^\s*(?:import|export)\b[^"'`;()]*["']([^"'\s]+)["']/gm)]).map(([, url]) => ['script', url]);
-  const isRemote = (url) => /^(?:https?:)?\/\/\w/i.test(url), named = (list) => [...new Set(list.map(([kind, url]) => `${/\.(?:woff2?|ttf|otf|eot)(?:[?#]|$)/i.test(url) ? 'font' : kind} ${url}`))];
-  const loaded = [...inTags, ...inStyles, ...inImports];
+  const inStyles = [...css.matchAll(CSS_TOKENS)].map(([, a, b, c, d, e, f]) => (a ?? b ?? c ? ['style', a ?? b ?? c] : ['picture', d ?? e ?? f])).filter(([, url]) => url);
+  const calls = scripts.filter(({ type }) => type !== 'importmap').flatMap(({ code }) => callsIn(code)), isDeclaration = ({ call }) => /^(?:import|from)$/.test(call);
+  const inImports = calls.filter(isDeclaration).map(({ url }) => ['script', url]), inCalls = calls.filter((one) => !isDeclaration(one));
+  const isRemote = (url) => /^(?:https?:)?\/\/[^\s/]/i.test(url), named = (list) => [...new Set(list.map(([kind, url]) => `${/\.(?:woff2?|ttf|otf|eot)(?:[?#]|$)/i.test(url) ? 'font' : kind} ${url}`))];
+  const loaded = [...inTags, ...inStyles, ...inImports], local = loaded.filter(([, url]) => !HAS_AN_ADDRESS_OF_ITS_OWN.test(url));
+  const isPackageName = (url) => !/^(?:\.{0,2}\/|file:)/i.test(url), fileOf = (one, isFromThePage) => ({ url: one[1], name: named([one])[0], isFromThePage });
   return {
     remote: named(loaded.filter(([, url]) => isRemote(url))),
-    outside: named(loaded.filter(([, url]) => !HAS_AN_ADDRESS_OF_ITS_OWN.test(url) && !besideThePage.has(url))),
-    byScripts: [...new Set(scripts.flatMap(({ type, code }) => [...code.matchAll(type === 'importmap' ? /:\s*"([^"]+)"/g : /(?:\b(?:import|fetch|importScripts|Worker)\s*\(|\.src\s*=)\s*["'`]([^"'`\s]+)/g)].map(([, url]) => url)).filter(isRemote))],
+    outside: named(local.filter(([, url]) => !besideThePage.has(url))),
+    files: [
+      ...local.filter((one) => !inImports.includes(one) || !isPackageName(one[1])).map((one) => fileOf(one)),
+      ...inCalls.filter(({ call, url, isWhole }) => isWhole && !HAS_AN_ADDRESS_OF_ITS_OWN.test(url) && (call === '.src=' ? /\.\w+(?:[?#]|$)/.test(url) : call === 'import(' && !isPackageName(url))).map(({ call, url }) => fileOf([call === 'import(' ? 'script' : 'file', url], call !== 'import(')),
+    ],
+    byScripts: [...new Set([...inCalls.map(({ url }) => url), ...scripts.filter(({ type }) => type === 'importmap').flatMap(({ code }) => [...code.matchAll(/:\s*"([^"]+)"/g)].map(([, url]) => url))].filter(isRemote))],
   };
+}
+const course = real(ws ?? resolve(baseDir, '..'));
+function filesThatDoNotShow(source, folder, { page = folder, where = '', seen = new Set(), fromNetwork = new Set(), absent = new Set() } = {}) {
+  const { remote, byScripts, files } = whatThePageLoads(source);
+  for (const address of [...remote, ...byScripts]) fromNetwork.add(address);
+  for (const { url, name, isFromThePage } of files) {
+    let path; try { path = fileURLToPath(new URL(url, pathToFileURL((isFromThePage ? page : folder) + sep))); } catch {}
+    const file = path && real(path), type = file && /\.(?:(css)|(m?js)|html?)$/i.exec(file);
+    if (!file || relative(course, file).startsWith('..') || !statSync(file).isFile() || !readable(file)) { absent.add(name + where); continue; }
+    if (!type || seen.has(file)) continue;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8'), element = type[1] ? 'style' : type[2] && 'script', next = dirname(path);
+    filesThatDoNotShow(element ? `<${element}>${text.replaceAll(`</${element}`, `<\\/${element}`)}</${element}>` : text, next, { page: element ? page : next, where: ` in ${basename(file)}`, seen, fromNetwork, absent });
+  }
+  return { fromNetwork: [...fromNetwork], absent: [...absent] };
 }
 function dataOf(path) {
   const f = !HAS_AN_ADDRESS_OF_ITS_OWN.test(path) && findFile(path.split(/[?#]/)[0]); if (!f) return undefined;
@@ -557,7 +581,11 @@ const withDataIn = (css, folder) => css.replace(/@import[^;]*;|url\(\s*(["']?)([
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2' };
 const SHOWS_A_FILE = /^<(?:img|image|doc-shot|video|audio|source|link(?=[^>]*\srel=["'][^"']*icon))\b/i;
 let packed = html; let inlined = 0;
-if (!lintOnly) {
+if (lintOnly) {
+  const { fromNetwork, absent } = filesThatDoNotShow(html, baseDir);
+  if (fromNetwork.length) err(`the page loads ${fromNetwork.join(', ')} from the network — save each one in ./assets/ of the course and write that path; only a link to a source, <a href>, leads to a website`);
+  if (absent.length) err(`the page needs ${absent.join(', ')}, and the course has no such file — save it in ./assets/ of the course, or correct the path`);
+} else {
   packed = packed.replace(/(<style\b[^>]*>)([\s\S]*?)(?=<\/style\s*>)/gi, (whole, tag, css) => tag + withDataIn(css, baseDir));
   packed = packed.replace(/<link\b(?=[^>]*\srel=["']stylesheet["'])[^>]*\shref=["']([^"':]+\.css)["'][^>]*>/gi, (m, href) => { const f = findFile(href); if (!f) return m; inlined++; return `<style>/* ${basename(href)} */\n${withDataIn(readFileSync(f, 'utf8'), dirname(f))}\n</style>`; });  // any other local stylesheet
   packed = packed.replace(/<script\b[^>]*src=["']([^"':]+\.js)["'][^>]*>\s*<\/script>/gi, (m, src) => { const f = findFile(src); if (!f) return m; inlined++; return `<script>\n${readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`; });   // ubc: labels.js and the like
