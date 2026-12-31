@@ -15,7 +15,7 @@ export const worksCss = `.works{box-sizing:border-box;display:flex;align-items:c
 .works [aria-current] small{color:color-mix(in srgb,currentColor 72%,transparent)}
 .works svg{width:20px;height:20px;flex:none}
 @media (hover:hover){.works a:not([aria-current]):hover{color:inherit;background:color-mix(in srgb,currentColor 5%,transparent)}}
-@media (max-width:960px){.works small{display:none}}
+@media (max-width:1080px){.works small{display:none}}
 @media (max-width:720px){.works{gap:0;padding-inline:8px}.works a{gap:5px;padding:0 7px;font-size:12px}}
 @media (max-width:480px){.works svg{display:none}.works{justify-content:space-between;padding-inline:4px}.works a{padding:0 5px;white-space:normal;text-align:center}}
 @media print{.works{display:none}}`;
