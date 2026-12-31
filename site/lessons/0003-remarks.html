@@ -3,9 +3,9 @@
   <p class="dek">What do you do when a part is not clear?</p>
 </header>
 <main>
-  <div class="tldr"><p>You mark the place and choose an action. The page puts all your remarks into one text. You paste it into the chat, and the agent corrects your course.</p></div>
+  <div class="tldr"><p>Comment on any part of a lesson, even one word, box or arrow. Paste the feedback into chat so your agent can fix an error or adapt the lesson to you.</p></div>
   <p>You are at <a href="../reference/concepts.html#remark">Remark</a> on the map.</p>
-  <doc-seq label="From a remark to a better page" caption="The agent sees nothing until you paste the text.">
+  <doc-seq id="feedback" label="From a remark to a better page" caption="The agent sees nothing until you paste the text.">
 <script type="text/plain">
 participants: you "You", page "Lesson", agent "Agent"
 you -> page : remark, action
@@ -14,11 +14,12 @@ you -> agent : paste
 agent -> page : correct
 </script>
   </doc-seq>
-  <div class="cols"><div class="card"><h4>On this website</h4><p>All readers see the same page, and your remarks do not change it. The new texts below were written before. If you have the skill, paste your response into your own chat: your agent answers there and offers a course of your own.</p></div><div class="card"><h4>In your own course</h4><p>The page is a file on your computer. Your agent changes it for you, and the new text starts from what you know.</p></div></div>
+  <div class="try" data-step="arrow" data-comment="Step: comment on one arrow"><div><p class="todo"><b>Try it.</b> Point at the <b>paste</b> arrow and select <b>+</b>. On a phone, tap the arrow twice. Write <q>Show me exactly what to paste.</q> Select <b>{{done}}</b>.</p><p class="after"><b>Done.</b> Select <b>{{respond}}</b>. The response identifies the arrow from you to the agent.</p></div></div>
+  <div class="cols"><div class="card"><h4>On this website</h4><p>The examples below are prerecorded. Paste a response into your own chat and your agent can answer there. The public page stays the same.</p></div><div class="card"><h4>In your own course</h4><p>Your agent can edit the files on your disk. Try asking <q>I know Docker. Explain this Pod using a container I already run.</q></p></div></div>
 
   <h2>Mark a place</h2>
   <p>This paragraph is too dense on purpose:</p>
-  <p id="practice">A learning record is persistent evidence of demonstrated understanding, from which the agent derives the zone of proximal development for later sessions.</p>
+  <p id="practice" data-comment="Dense paragraph">A learning record is persistent evidence of demonstrated understanding, from which the agent derives the zone of proximal development for later sessions.</p>
   <div class="try" data-step="remark" data-comment="Step: leave a remark"><div><p class="todo"><b>Try it.</b> Point at the dense paragraph and select <b>+</b> at its left. On a phone, tap the paragraph two times. Choose <b>{{unclear}}</b>, <b>{{example}}</b> or another action. With a mouse, point at a sign to see its name.</p><p class="after"><b>Done.</b> The mark stays beside the paragraph. Select it to change the remark or to write a comment.</p></div></div>
   <div class="try" data-step="respond" data-comment="Step: open the response"><div><p class="todo"><b>Try it.</b> Select <b>{{respond}}</b> and read the text.</p><p class="after"><b>Done.</b> The text names the place, the action and your comment.</p></div></div>
   <section data-comment="The new paragraph">
@@ -29,7 +30,7 @@ agent -> page : correct
   <h2>Say it exactly</h2>
   <doc-plan open="0">
     <doc-claim id="remark" data-group="remarks">
-      <p><b>Remark</b> is about one place: a block, a section or some words.</p>
+      <p><b>Remark</b> identifies the part you marked and what you want to change.</p>
       <div class="try" data-step="phrase" data-comment="Step: mark some words"><div><p class="todo"><b>Try it.</b> Select one word of the <a href="#practice">dense paragraph</a> with the mouse. Then select <b>{{addPhrase}}</b>. On a phone, the button is <b>{{markPhrase}}</b>.</p><p class="after"><b>Done.</b> The remark is only about these words.</p></div></div>
       <ul><li>To write one remark for several blocks, select <b>{{gather}}</b> in the remark window.</li></ul>
     </doc-claim>
@@ -47,5 +48,5 @@ agent -> page : correct
       <ul><li>If you remove a block with the reason <b>{{known}}</b>, the agent writes a record and does not teach it again.</li><li>A lesson that you only read makes no record.</li></ul>
     </doc-claim>
   </doc-plan>
-  <p>Source: <a href="{{repo}}/RESPONSE-FORMAT.md">RESPONSE-FORMAT.md</a> and <a href="{{repo}}/SKILL.md">SKILL.md</a>. Now <a href="../index.html#install">install the skill</a> and start your own course.</p>
+  <p>Source: <a href="{{repo}}/RESPONSE-FORMAT.md">RESPONSE-FORMAT.md</a> and <a href="{{repo}}/SKILL.md">SKILL.md</a>. Next, see <a href="0004-files.html">which files your agent saves on disk</a>.</p>
 </main>

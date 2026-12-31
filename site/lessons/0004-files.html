@@ -1,0 +1,47 @@
+<header>
+  <h1>What the skill saves on disk</h1>
+  <p class="dek">How does a new chat know where you left off?</p>
+</header>
+<main>
+  <div class="tldr"><p>Unbox Concepts is stateful. Your agent creates files on your disk in a <a href="../reference/concepts.html#course-folder">course folder</a> you choose. In a new chat, point the agent to that folder to continue.</p></div>
+  <doc-tree label="Inside the Kubernetes course folder" caption="This example shows the first two lessons. Self-checks are optional.">
+<script type="text/plain">
+kubernetes/
+  MISSION.md   # Your goal and questions
+  RESOURCES.md   # Sources for the course
+  NOTES.md   # Teaching preferences and working notes
+  reference/
+    concepts.html   # Map of the topic
+    glossary.html   # Definitions and links
+  lessons/
+    0001-pod.html   # First lesson
+    0001-pod-check.html   # Optional self-check
+    0002-service.html   # Second lesson
+    0002-service-check.html   # Optional self-check
+  learning-records/
+    0001-docker-is-known.md   # What you already know
+  assets/   # Styles, scripts and images
+</script>
+  </doc-tree>
+  <div class="try" data-step="files" data-comment="Step: read a learning record"><div><p class="todo"><b>Try it.</b> Open the record below. What can your agent skip next time?</p><p class="after"><b>Done.</b> The next lesson can build on Docker without repeating the basics.</p></div></div>
+  <details id="record"><summary>0001-docker-is-known.md</summary>
+    <p>The learner knows Docker and is new to Kubernetes. Use images, registries and <code>docker run</code> as points of comparison. Check how much Docker they know before assuming more.</p>
+    <p>See how the <a href="../examples/kubernetes/lessons/0001-pod.html">Pod lesson</a> starts with a container.</p>
+  </details>
+  <h2>What changes as you learn</h2>
+  <doc-plan open="1">
+    <doc-claim id="course-folder" data-group="memory">
+      <p><b>Course folder</b> keeps your lessons and the information your agent needs for the next session.</p>
+      <table>
+        <thead><tr><th>When</th><th>What your agent does</th></tr></thead>
+        <tbody>
+          <tr><td>At the start</td><td>Records your <a href="0001-start.html#mission">mission</a> and sources, then builds the map and glossary.</td></tr>
+          <tr><td>As you learn</td><td>Adds a numbered lesson, links it from the map and updates the glossary.</td></tr>
+          <tr><td>When you show what you know</td><td>Writes a <a href="0003-remarks.html#learning-record">learning record</a>. Reading a page alone does not count.</td></tr>
+          <tr><td>In a new chat</td><td>Reads your mission, sources, notes and learning records before choosing what to teach next.</td></tr>
+        </tbody>
+      </table>
+    </doc-claim>
+  </doc-plan>
+  <p>Source <a href="{{repo}}/SKILL.md#the-workspace">The workspace</a> · <a href="../index.html#install">Install Unbox Concepts</a></p>
+</main>

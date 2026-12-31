@@ -3,7 +3,7 @@ name: unbox-concepts
 description: Unpacks a topic concept by concept, from the whole map down into each black box, with visuals, so that the user learns it over many sessions. Use when the user says "use unbox concepts" or pastes a response that such a page made.
 license: MIT AND Apache-2.0
 metadata:
-  version: "2026.12.31.4"
+  version: "2026.12.31.9"
   kind: workflow
   state: stateful
   author: skovtunenko
@@ -23,7 +23,7 @@ Use the specified teaching workspace, or the folder that already holds the `MISS
 - `NOTES.md`: each preference that the user expresses about the teaching, and your working notes.
 - `./reference/`: `concepts.html`, the map, and `glossary.html`. Other quick references, such as syntax, algorithms or routines, come with the lessons, as their compressed essence.
 - `./lessons/0001-<dash-case-name>.html` and `./learning-records/0001-<dash-case-name>.md`: each with the next number.
-- `./assets/`: the page script and style, and the components that lessons share. Build from the components already there, and put each new reusable one there, not inline in a lesson.
+- `./assets/`: the page script and style, and the components that lessons share. Build from the components already there, and put each new reusable one there, not inline in a lesson. A drawing that you make stays inline in the page: do not save a copy. Save there only a file from another place that the page cannot do without, such as a photo or a font. An article, documentation or another source stays a link: do not download it.
 
 On return, read the mission, the resources, the notes and the learning records before you decide what to teach.
 
