@@ -1,0 +1,23 @@
+.example-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 14px; color: var(--ink-2); font-size: var(--fs-small); }
+.example-line b { padding: 5px 9px; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--sans); }
+.goes-on { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; margin: 40px 0 0; padding: 18px 20px; border: 2px dashed var(--ink-3); border-radius: var(--r); background: var(--card); }
+.goes-on b { display: block; margin-bottom: 4px; font: var(--fw-medium) var(--fs-h3)/var(--lh-title) var(--serif); }
+.goes-on p { margin: 0; color: var(--ink-2); }
+.goes-on div:last-child { display: grid; gap: 8px; text-align: center; }
+.goes-on a.start { padding: 10px 14px; border-radius: var(--r-sm); background: var(--accent); color: var(--on-fill); font-weight: var(--fw-title); text-decoration: none; }
+.goes-on a.start:hover { text-decoration: underline; }
+.progress svg a:not(.taught) > rect { fill: var(--card); }
+.progress svg a.taught > rect { stroke-width: 3; }
+.progress .stop circle { fill: var(--ink); }
+.progress .stop text { fill: var(--paper); font-weight: var(--fw-title); }
+.yours ol { margin: 0; padding-left: 24px; }
+.yours li { max-width: none; margin: 0 0 12px; }
+.yours input { box-sizing: border-box; width: min(340px, 100%); margin-left: 4px; padding: 8px 10px; border: 1px solid var(--field-line); border-radius: var(--r-sm); background: var(--card); color: var(--ink); font: inherit; }
+.yours .phrase { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; padding: 10px 10px 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.yours .phrase code { padding: 0; border: 0; background: none; overflow-wrap: anywhere; white-space: normal; }
+.nw-toc .nw-course a[href$="/next.html"] { display: flex; flex-direction: column; margin-top: 10px; padding: 9px 10px; border: 1.5px dashed var(--ink-3); font: var(--fw-medium) var(--fs-title)/var(--lh-title) var(--serif); }
+.nw-toc .nw-course a[href$="/next.html"]::before { content: "{{nextStops}}" / ""; order: 1; margin-top: 4px; padding-left: 22px; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="22"><path d="M8 0v5M8 17v5" stroke="%23888" stroke-width="1.5"/><circle cx="8" cy="11" r="5.5" fill="none" stroke="%23888" stroke-width="1.5" stroke-dasharray="2.6 2"/></svg>') repeat-y 0 0; color: var(--ink-2); font: var(--fw-text) var(--fs-small)/22px var(--sans); white-space: pre; }
+.nw-toc .nw-course a[href$="/next.html"][aria-current]::after { top: 16px; }
+@media (min-width: 1180px) and (min-height: 780px) { .nw-toc.rail .nw-course { flex: none; } .nw-toc.rail .nw-course a:not(.sub, [href$="/next.html"]) { padding-block: 4px; } }
+@media (min-width: 1180px) and (max-height: 899px) { .nw-toc.rail .nw-course a[href$="/next.html"]::before { display: none; } }
+@media (max-width: 640px) { .goes-on { grid-template-columns: 1fr; } }

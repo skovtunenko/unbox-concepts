@@ -1,4 +1,9 @@
-.nw-toc .nw-course > .ttl { font: var(--fw-title) var(--fs-h3)/var(--lh-title) var(--sans); letter-spacing: -.025em; }
+@media (min-width: 1180px) and (min-height: 780px) { .nw-toc.rail .nw-course { flex: none; } }
+@media (min-width: 1180px) and (min-height: 780px) and (max-height: 899px) { .nw-toc.rail .nw-contents { display: none; } }
+.nw-toc .nw-course a[href$="/kubernetes/reference/concepts.html"] { margin-top: 8px; padding: 36px 10px 10px; border: 1px solid var(--ink); border-radius: var(--r-sm); background: var(--card) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 34"><g fill="none" stroke="%232b7938" stroke-width="1.6"><path d="M14 8h12v18h12M26 8h12"/><rect x="1.5" y="3" width="13" height="10" rx="3" fill="%23e2efdf"/><rect x="37.5" y="3" width="13" height="10" rx="3" fill="%23e2efdf"/><rect x="37.5" y="21" width="13" height="10" rx="3" fill="%23ae4b29" stroke="%23ae4b29"/></g></svg>') no-repeat right 10px bottom 9px / 44px 29px; }
+.nw-toc .nw-course a[href$="/kubernetes/reference/concepts.html"]::before { content: "Real example" / "Real example: "; position: absolute; inset: 0 0 auto; padding: 6px 10px; border-radius: 7px 7px 0 0; background: var(--ink); color: var(--paper); font: var(--fw-medium) var(--fs-title)/var(--lh-solid) var(--serif); text-decoration: none; }
+.nw-toc .nw-course a[href$="/0001-start.html"] { margin-top: 36px; }
+.nw-toc .nw-course a[href$="/0001-start.html"] > .nw-stop::before { content: "Lessons" / ""; position: absolute; left: -1px; bottom: calc(100% + 10px); font: var(--fw-medium) var(--fs-h3)/var(--lh-solid) var(--serif); color: var(--ink); }
 .try{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:14px 16px;border:1.5px dashed var(--line-2);border-radius:var(--r);background:var(--card)}
 .try::before{content:"";flex:none;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--ink-3);border-radius:50%}
 .try p{margin:0}
@@ -10,3 +15,19 @@
 .recorded [data-answer]:not([hidden]){margin-top:12px}
 @media not all and (min-width: 1180px) and (min-height: 700px) { .by-small-map { display: none } }
 .try b, .try kbd { white-space: nowrap }
+.course-loop .box { cursor: pointer; }
+.course-loop .box.cur > rect { stroke: var(--accent); stroke-width: 4; }
+.course-loop .box:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.phase { margin: 0 0 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.phase[hidden] { display: none; }
+.phase h3 { margin: 0 0 12px; }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.say { margin: 0 0 10px; padding: 10px 14px; border-radius: var(--r); background: var(--sunk); }
+.say.you { margin-left: 28px; background: var(--accent-soft); }
+.say > b, .disk .empty b { display: block; margin-bottom: 4px; font-size: var(--fs-small); }
+.say p { margin: 0; }
+.say ol { margin: 0; padding-left: 20px; }
+.chat-turn { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.disk doc-tree { margin: 0; }
+.disk .empty { color: var(--ink-3); }
+@media (max-width: 700px) { .sides { grid-template-columns: 1fr; } }

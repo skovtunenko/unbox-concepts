@@ -1,0 +1,24 @@
+<header>
+  <h1>To be continued</h1>
+  <p class="dek">This example explains {{taught}}. In your own course, you choose what lesson {{nextNumber}} opens.</p>
+</header>
+<main>
+  {{progress}}
+  <h2 id="yours">Start a map of your own topic</h2>
+  <section class="yours" data-comment="Start your own course">
+    <ol>
+      <li><a href="../../../index.html#install">Install the skill</a> for your agent.</li>
+      <li><label for="topic">Name what you want to understand:</label> <input id="topic" type="text" autocomplete="off" placeholder="OAuth, this codebase, sourdough bread"></li>
+      <li>Paste this into a new chat: <span class="phrase"><code id="phrase">use unbox concepts to learn OAuth</code><button type="button" class="nw-btn primary">Copy</button></span></li>
+    </ol>
+    <p>Your agent asks why you want to learn it and what you know, then draws the map.</p>
+  </section>
+  <h2 id="questions">What the next lessons can answer</h2>
+  {{nextTable}}
+</main>
+<script>
+new MutationObserver((_, ready) => { ready.disconnect(); const last = [...document.querySelectorAll('.taught')].at(-1), frame = last.closest('.fig-frame'); frame.scrollLeft += last.getBoundingClientRect().right + 12 - frame.getBoundingClientRect().right; }).observe(document.documentElement, { attributeFilter: ['data-nw-ready'] });
+const topic = document.querySelector('#topic'), phrase = document.querySelector('#phrase'), copy = document.querySelector('.phrase button');
+topic.oninput = () => { phrase.textContent = `use unbox concepts to learn ${topic.value.trim() || 'OAuth'}`; copy.textContent = 'Copy'; };
+copy.onclick = async () => { await navigator.clipboard.writeText(phrase.textContent); copy.textContent = 'Copied'; };
+</script>

@@ -588,6 +588,7 @@ const membersOf = (g) => { const keys = JSON.parse(keyOf(g).slice(3)); return al
 const hostOf = (part) => { let up = parentOf(part[0]) || root; while (up !== root && !part.every((t) => pathOf(t).includes(up))) up = parentOf(up); return up; };
 const shown = (t) => t.isConnected && faceOf(t).getClientRects().length > 0 && faceOf(t).checkVisibility?.() !== false;
 const all = () => $$('[data-nw-t]').filter((t) => info.has(t));
+const onPage = (node) => root.contains(node) || $$('body > header').some((header) => header.contains(node));
 const live = (t) => (!t || t.isConnected ? t : all().find((n) => keyOf(n) === keyOf(t)) || null);
 
 const TEXT = 'h1, h2, h3, h4, p, li, dd, summary, figcaption, .fig-cap, a, .nw-phrase, .pl-row, tr, .tr-row, .cl-row';
@@ -771,7 +772,7 @@ function extend(t, step) {
   if (!isGroup(t)) from = t; const a = row.indexOf(part.includes(from) ? from : part[0]), ends = [row.indexOf(part[0]), row.indexOf(part.at(-1))]; const end = (ends[0] === a ? ends[1] : ends[0]) + step; if (a < 0 || !row[end]) return;
   const next = row.slice(Math.min(a, end), Math.max(a, end) + 1); active = null; const to = next.length > 1 ? groupOf(next) : next[0]; focusOn(to); dropGroups(); paintMarks(); faceOf(to).scrollIntoView({ block: 'nearest' });
 }
-function selectedBlocks() { const sel = getSelection(); if (!root || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim() || !root.contains(sel.anchorNode) || !root.contains(sel.focusNode)) return null; const part = blocksIn(sel.getRangeAt(0)); return part.length ? part : null; }
+function selectedBlocks() { const sel = getSelection(); if (!root || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim() || !onPage(sel.anchorNode) || !onPage(sel.focusNode)) return null; const part = blocksIn(sel.getRangeAt(0)); return part.length ? part : null; }
 function takePhrase({ range, host }) {
   const letter = (c) => /[\p{L}\p{N}]/u.test(c || ''); const a = range.startContainer, b = range.endContainer; let from = range.startOffset, to = range.endOffset;
   if (a.nodeType === 3) { while (from < a.length && /\s/.test(a.data[from])) from++; while (from > 0 && letter(a.data[from]) && letter(a.data[from - 1])) from--; range.setStart(a, from); }
@@ -1127,10 +1128,15 @@ function moveMarks(a, b) {
   REQS.forEach(([k]) => { const d = S.reqs[reqId(k, ka)]; if (d) S.reqs[reqId(k, kb)] = { ...d, places }; delete S.reqs[reqId(k, ka)]; }); if (S.gone[ka]) S.gone[kb] = { ...S.gone[ka], places }; delete S.gone[ka]; save();
 }
 document.addEventListener('mousedown', (e) => { if (sweep || ((e.shiftKey || e.metaKey || e.ctrlKey) && e.target.closest?.('svg') && root?.contains(e.target))) e.preventDefault(); });
+function drawingUnder({ target, offsetX, offsetY }) {
+  const frame = target.closest?.('.fig-frame, .mc-fig');
+  const onScrollBar = target === frame && (offsetX >= frame.clientWidth || offsetY >= frame.clientHeight);
+  return frame && !onScrollBar ? $(':scope > svg', frame) : null;
+}
 document.addEventListener('pointerdown', (e) => {
   kept = (e.metaKey || e.ctrlKey) && !picking ? offered : null; sweep = null; swept = false; if (!root || picking || pairing || e.button || e.pointerType === 'touch' || touch() || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
-  const at = [e.pageX, e.pageY], no = e.target.closest?.('td.ln'), art = e.target.closest?.('.fig-frame svg'), from = e.target.closest?.('.nw-plus') ? plusFor : no && targetOf(no);
-  if (from && !from.closest('svg') && !isGroup(from)) sweep = { at, from, row: rowOf(from) }; else if (art && root.contains(art) && !e.target.closest('button')) sweep = { at, art };
+  const at = [e.pageX, e.pageY], no = e.target.closest?.('td.ln'), art = drawingUnder(e), from = e.target.closest?.('.nw-plus') ? plusFor : no && targetOf(no);
+  if (from && !from.closest('svg') && !isGroup(from)) sweep = { at, from, row: rowOf(from) }; else if (art && onPage(art) && !e.target.closest('button')) sweep = { at, art };
 });
 document.addEventListener('pointermove', (e) => {
   if (!sweep) return; if (!(e.buttons & 1)) { endSweep(); return; } const { at: [x, y], from, row, art } = sweep; if (!sweep.part && Math.hypot(e.pageX - x, e.pageY - y) < 5) return;
@@ -1164,7 +1170,7 @@ const restoreGroups = () => markKeys('gr:').forEach((key) => { const keys = JSON
 function blocksIn(range) {
   const touched = (t) => { if (!range.intersectsNode(t)) return false; const r = document.createRange(); r.selectNodeContents(t); if (!r.toString().trim()) return true;
     if (range.compareBoundaryPoints(Range.START_TO_START, r) > 0) r.setStart(range.startContainer, range.startOffset); if (range.compareBoundaryPoints(Range.END_TO_END, r) < 0) r.setEnd(range.endContainer, range.endOffset); return !!r.toString().trim(); };
-  const pool = all().filter((t) => t !== root && !isGroup(t) && !inText(t) && !t.closest('svg') && root.contains(t) && shown(t));
+  const pool = all().filter((t) => t !== root && !isGroup(t) && !inText(t) && !t.closest('svg') && onPage(t) && shown(t));
   const inside = (up) => pool.filter((t) => { const p = targetOf(t.parentElement); return (p?.matches('a, .nw-phrase') ? targetOf(p.parentElement) : p || root) === up; });
   const seen = (text) => !!text.data.trim() && text.parentElement.checkVisibility?.() !== false;
   const ownTexts = (t, kids) => {
@@ -1790,6 +1796,11 @@ function sharePanes(toc) {
   $$('.nw-list', toc).forEach((box) => { const a = $('[aria-current], .on', box); if (a && !toc._placed) keepInView(a); edges(box); });
   toc._placed = true;
 }
+/* ubc: the number of a lesson is a stop on the line of the course */
+function withStop(name) {
+  const [, number, title] = /^(\d+) · (.+)$/.exec(name) || [];
+  return number ? [h('span', { class: 'nw-stop' }, number), ' ', title] : name;
+}
 function addressOfPage(course) {
   if (/-check(?:\.packed)?\.html$/.test(location.pathname)) return null;
   const lesson = location.pathname.match(/\/lessons\/\d*(\d\d)-/);
@@ -1812,7 +1823,7 @@ function buildToc() {
   const first = course.findIndex(([href]) => /\/lessons\//.test(href)), pins = first > 0 && first < 5 ? first : 0;
   const checks = (i) => /-check\.html$/.test(bare(course[i][0])) && i > 0 && bare(course[i - 1][0]) === bare(course[i][0]).replace('-check.html', '.html');
   const mk = () => {
-    const pages = course.map(([href, name], i) => link({ href, class: checks(i) ? 'sub' : null, 'aria-current': bare(href) === bare(location.href) ? 'page' : null }, name));
+    const pages = course.map(([href, name], i) => link({ href, class: checks(i) ? 'sub' : null, 'aria-current': bare(href) === bare(location.href) ? 'page' : null }, withStop(name)));
     const toc = h('div', { class: 'nw-toc' }, pane(window.TOPIC || T.pages, 'nw-course', pages.slice(pins), pages.slice(0, pins)), pane(T.contents, 'nw-contents', items.map((it) => link({ href: '#' + it.el.id, class: it.cls }, [it.no ? h('span', { class: 'nw-no' }, it.no) : null, it.no ? ' ' : null, it.text]))));
     new ResizeObserver(() => sharePanes(toc)).observe(toc); return toc;
   };

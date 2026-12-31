@@ -339,10 +339,15 @@ function moveMarks(a, b) {
   REQS.forEach(([k]) => { const d = S.reqs[reqId(k, ka)]; if (d) S.reqs[reqId(k, kb)] = { ...d, places }; delete S.reqs[reqId(k, ka)]; }); if (S.gone[ka]) S.gone[kb] = { ...S.gone[ka], places }; delete S.gone[ka]; save();
 }
 document.addEventListener('mousedown', (e) => { if (sweep || ((e.shiftKey || e.metaKey || e.ctrlKey) && e.target.closest?.('svg') && root?.contains(e.target))) e.preventDefault(); });
+function drawingUnder({ target, offsetX, offsetY }) {
+  const frame = target.closest?.('.fig-frame, .mc-fig');
+  const onScrollBar = target === frame && (offsetX >= frame.clientWidth || offsetY >= frame.clientHeight);
+  return frame && !onScrollBar ? $(':scope > svg', frame) : null;
+}
 document.addEventListener('pointerdown', (e) => {
   kept = (e.metaKey || e.ctrlKey) && !picking ? offered : null; sweep = null; swept = false; if (!root || picking || pairing || e.button || e.pointerType === 'touch' || touch() || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
-  const at = [e.pageX, e.pageY], no = e.target.closest?.('td.ln'), art = e.target.closest?.('.fig-frame svg'), from = e.target.closest?.('.nw-plus') ? plusFor : no && targetOf(no);
-  if (from && !from.closest('svg') && !isGroup(from)) sweep = { at, from, row: rowOf(from) }; else if (art && root.contains(art) && !e.target.closest('button')) sweep = { at, art };
+  const at = [e.pageX, e.pageY], no = e.target.closest?.('td.ln'), art = drawingUnder(e), from = e.target.closest?.('.nw-plus') ? plusFor : no && targetOf(no);
+  if (from && !from.closest('svg') && !isGroup(from)) sweep = { at, from, row: rowOf(from) }; else if (art && onPage(art) && !e.target.closest('button')) sweep = { at, art };
 });
 document.addEventListener('pointermove', (e) => {
   if (!sweep) return; if (!(e.buttons & 1)) { endSweep(); return; } const { at: [x, y], from, row, art } = sweep; if (!sweep.part && Math.hypot(e.pageX - x, e.pageY - y) < 5) return;
@@ -376,7 +381,7 @@ const restoreGroups = () => markKeys('gr:').forEach((key) => { const keys = JSON
 function blocksIn(range) {
   const touched = (t) => { if (!range.intersectsNode(t)) return false; const r = document.createRange(); r.selectNodeContents(t); if (!r.toString().trim()) return true;
     if (range.compareBoundaryPoints(Range.START_TO_START, r) > 0) r.setStart(range.startContainer, range.startOffset); if (range.compareBoundaryPoints(Range.END_TO_END, r) < 0) r.setEnd(range.endContainer, range.endOffset); return !!r.toString().trim(); };
-  const pool = all().filter((t) => t !== root && !isGroup(t) && !inText(t) && !t.closest('svg') && root.contains(t) && shown(t));
+  const pool = all().filter((t) => t !== root && !isGroup(t) && !inText(t) && !t.closest('svg') && onPage(t) && shown(t));
   const inside = (up) => pool.filter((t) => { const p = targetOf(t.parentElement); return (p?.matches('a, .nw-phrase') ? targetOf(p.parentElement) : p || root) === up; });
   const seen = (text) => !!text.data.trim() && text.parentElement.checkVisibility?.() !== false;
   const ownTexts = (t, kids) => {

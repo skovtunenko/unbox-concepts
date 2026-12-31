@@ -69,6 +69,7 @@ const membersOf = (g) => { const keys = JSON.parse(keyOf(g).slice(3)); return al
 const hostOf = (part) => { let up = parentOf(part[0]) || root; while (up !== root && !part.every((t) => pathOf(t).includes(up))) up = parentOf(up); return up; };
 const shown = (t) => t.isConnected && faceOf(t).getClientRects().length > 0 && faceOf(t).checkVisibility?.() !== false;
 const all = () => $$('[data-nw-t]').filter((t) => info.has(t));
+const onPage = (node) => root.contains(node) || $$('body > header').some((header) => header.contains(node));
 const live = (t) => (!t || t.isConnected ? t : all().find((n) => keyOf(n) === keyOf(t)) || null);
 
 const TEXT = 'h1, h2, h3, h4, p, li, dd, summary, figcaption, .fig-cap, a, .nw-phrase, .pl-row, tr, .tr-row, .cl-row';

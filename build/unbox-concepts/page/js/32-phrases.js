@@ -29,7 +29,7 @@ function extend(t, step) {
   if (!isGroup(t)) from = t; const a = row.indexOf(part.includes(from) ? from : part[0]), ends = [row.indexOf(part[0]), row.indexOf(part.at(-1))]; const end = (ends[0] === a ? ends[1] : ends[0]) + step; if (a < 0 || !row[end]) return;
   const next = row.slice(Math.min(a, end), Math.max(a, end) + 1); active = null; const to = next.length > 1 ? groupOf(next) : next[0]; focusOn(to); dropGroups(); paintMarks(); faceOf(to).scrollIntoView({ block: 'nearest' });
 }
-function selectedBlocks() { const sel = getSelection(); if (!root || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim() || !root.contains(sel.anchorNode) || !root.contains(sel.focusNode)) return null; const part = blocksIn(sel.getRangeAt(0)); return part.length ? part : null; }
+function selectedBlocks() { const sel = getSelection(); if (!root || !sel.rangeCount || sel.isCollapsed || !sel.toString().trim() || !onPage(sel.anchorNode) || !onPage(sel.focusNode)) return null; const part = blocksIn(sel.getRangeAt(0)); return part.length ? part : null; }
 function takePhrase({ range, host }) {
   const letter = (c) => /[\p{L}\p{N}]/u.test(c || ''); const a = range.startContainer, b = range.endContainer; let from = range.startOffset, to = range.endOffset;
   if (a.nodeType === 3) { while (from < a.length && /\s/.test(a.data[from])) from++; while (from > 0 && letter(a.data[from]) && letter(a.data[from - 1])) from--; range.setStart(a, from); }
