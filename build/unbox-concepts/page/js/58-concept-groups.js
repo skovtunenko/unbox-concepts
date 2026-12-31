@@ -7,7 +7,7 @@ const isDotted = (at) => at >= 2 * GROUP_COLOURS.length;
 function colourOfGroup(id, at) {
   const [hue, shade] = GROUP_COLOURS[at % GROUP_COLOURS.length];
   const nextRound = Math.floor(at / GROUP_COLOURS.length) % 2;
-  return `${ofGroup(id)} { --hue: ${hue}; --shade: ${Math.abs(nextRound - shade)}; --chroma: 1; --dots: ${isDotted(at) ? 'var(--dots-of-tone)' : 'none'}; }`;
+  return `${ofGroup(id)} { --hue: ${hue}; --tone-step: ${Math.abs(nextRound - shade)}; --chroma: 1; --dots: ${isDotted(at) ? 'var(--dots-of-tone)' : 'none'}; }`;
 }
 document.head.append(h('style', null, [...conceptGroups.keys()].map(colourOfGroup).join('\n')));
 function nameGroups() {

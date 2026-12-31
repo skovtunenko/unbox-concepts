@@ -7,9 +7,9 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
   const wrapSub = (t) => { t = String(t || ''); if (t.length <= 24) return t ? [t] : []; const mid = Math.round(t.length / 2); let at = -1; for (let d = 0; d < mid; d++) { if (/[\s/·,]/.test(t[mid - d])) { at = mid - d; break; } if (/[\s/·,]/.test(t[mid + d])) { at = mid + d; break; } } return at > 0 ? [t.slice(0, at + (t[at] === ' ' ? 0 : 1)).trim(), t.slice(at + 1).trim()] : [t]; };
   Object.values(m.nodes).forEach((n) => { n.lines = wrap(n.label); n.subLines = wrapSub(n.sub); });
   const maxLines = Math.max(...Object.values(m.nodes).map((n) => n.lines.length + n.subLines.length * 0.85));
-  const longest = Math.max(...Object.values(m.nodes).flatMap((n) => { const pad = n.shape === 'actor' ? 22 : 0; return [...n.lines.map((l) => l.length * 7.3 + pad), ...n.subLines.map((l) => l.length * 6.5 + pad)]; }));
+  const longest = Math.max(...Object.values(m.nodes).flatMap((n) => { const pad = n.shape === 'actor' ? 22 : 0; return [...n.lines.map((l) => columnsOf(l) * 7.3 + pad), ...n.subLines.map((l) => columnsOf(l) * 6.5 + pad)]; }));
   const splitLbl = (t) => { t = String(t || ''); if (t.length <= 22) return t ? [t] : []; const mid = Math.round(t.length / 2); let at = -1; for (let d = 0; d < mid; d++) { if (t[mid - d] === ' ') { at = mid - d; break; } if (t[mid + d] === ' ') { at = mid + d; break; } } return at > 0 ? [t.slice(0, at), t.slice(at + 1)] : [t]; };
-  m.edges.forEach((e) => { e.lines = splitLbl(e.label); e.tw = e.lines.length ? Math.max(24, Math.max(...e.lines.map((l) => l.length)) * 6.4 + 12) : 0; e.th = e.lines.length > 1 ? 30 : 18; });
+  m.edges.forEach((e) => { e.lines = splitLbl(e.label); e.tw = e.lines.length ? Math.max(24, Math.max(...e.lines.map(columnsOf)) * 6.4 + 12) : 0; e.th = e.lines.length > 1 ? 30 : 18; });
   const maxLbl = Math.max(0, ...m.edges.map((e) => e.tw ? e.tw + 4 : 0));
   const countWidth = (text) => 7.6 * text.length + 4, awayOf = (text) => Math.max(13, countWidth(text) / 2 + 4), counted = m.groups.length ? m.edges.flatMap((e) => e.counts || []) : [];
   const SIDE = Math.ceil(Math.max(14, ...counted.map((text) => Math.max(23, awayOf(text) + countWidth(text) / 2 + 4)))), ROOM = 2 * (SIDE - 14), UNDER = Math.min(SIDE, 23), ABOVE = counted.length ? 48 : 32;
@@ -32,7 +32,7 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
     const maxN = Math.max(...layers.map((l) => l.length));
     layers.forEach((l, li) => l.forEach((id, k) => { const off = (maxN - l.length) / 2; cells[id] = m.dir === 'LR' ? { c: li, r: k + off } : { c: k + off, r: li }; }));
   }
-  m.groups.forEach((g) => { const columns = g.ids.filter((id) => cells[id]).map((id) => cells[id].c); if (!columns.length) return; const between = Math.max(...columns) - Math.min(...columns); NWID = Math.max(NWID, Math.min(240, Math.ceil((g.label.length * 7.3 + 28 - 2 * SIDE - between * GX) / (between + 1)))); });
+  m.groups.forEach((g) => { const columns = g.ids.filter((id) => cells[id]).map((id) => cells[id].c); if (!columns.length) return; const between = Math.max(...columns) - Math.min(...columns); NWID = Math.max(NWID, Math.min(240, Math.ceil((columnsOf(g.label) * 7.3 + 28 - 2 * SIDE - between * GX) / (between + 1)))); });
   const framesOf = (id) => m.groups.filter((g) => g.ids.includes(id)).map((g) => g.label).join();
   if (m.edges.some(({ from, to }) => cells[from] && cells[to] && cells[from].r !== cells[to].r && framesOf(from) !== framesOf(to))) GY = Math.max(GY, UNDER + ABOVE + 25);
   const boxes = {}; let W = 0, H = 0;
@@ -71,7 +71,7 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
     const n = list.length, thereAndBack = list.some(([p]) => p.back); list.forEach(([p, end], i) => { const off = (i - (n - 1) / 2) * (horizSide ? Math.min(thereAndBack ? 28 : 22, (NWID - 30) / Math.max(1, n - 1)) : Math.min(thereAndBack ? 22 : 14, (NH - 16) / Math.max(1, n - 1))); p['off' + end] = n > 1 ? off : 0; });
   });
   const port = (bx, side, off) => side === 'r' ? [bx.x + bx.w, bx.cy + off] : side === 'l' ? [bx.x, bx.cy + off] : side === 'b' ? [bx.cx + off, bx.y + bx.h] : [bx.cx + off, bx.y];
-  const placed = groups.map((g) => ({ x: g.x + 14 + g.label.length * 3.65, y: g.y + 20, w: g.label.length * 7.3, h: 16 })); // label rects for collision avoidance
+  const placed = groups.map((g) => ({ x: g.x + 14 + columnsOf(g.label) * 3.65, y: g.y + 20, w: columnsOf(g.label) * 7.3, h: 16 })); // label rects for collision avoidance
   const frameLines = groups.flatMap(({ x, y, w, h }) => [[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]]);
   const routes = plans.map((p) => {
     const { e, a, b, skip, dx, dy, sameRow, sameCol, orient } = p;

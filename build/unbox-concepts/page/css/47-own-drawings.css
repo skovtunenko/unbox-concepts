@@ -70,3 +70,6 @@ svg .nw-patterned text {
   stroke-linejoin: round;
   paint-order: stroke;
 }
+svg.nw .node.t-ink.nw-patterned text {
+  stroke: var(--ink);
+}

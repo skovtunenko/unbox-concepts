@@ -19,8 +19,9 @@ function readableScale(texts) {
 }
 function scrollCue(frame) {
   const mark = () => {
-    frame.classList.toggle('more-before', frame.scrollLeft > 1);
-    frame.classList.toggle('more-after', frame.scrollLeft + frame.clientWidth < frame.scrollWidth - 1);
+    const hidden = frame.scrollWidth - frame.clientWidth, atLeft = getComputedStyle(frame).direction === 'rtl' ? hidden + frame.scrollLeft : frame.scrollLeft;
+    frame.classList.toggle('more-before', atLeft > 1);
+    frame.classList.toggle('more-after', atLeft < hidden - 1);
   };
   const repaint = () => {
     cancelAnimationFrame(paintMarks.t);
@@ -105,7 +106,7 @@ define('doc-flow', (el) => {
     m.edges.some((e) => e.bold) && [lineSign('main'), el.getAttribute('bold') || T.mainPath],
     hasDash && [lineSign('dash'), el.getAttribute('dash') || T.dashed],
     m.edges.some((e) => e.counts?.includes('N')) && manySign(),
-    ...['amber', 'red'].map((tone) => Object.values(m.nodes).some((n) => n.tone === tone) && [lineSign('box ' + tone), T.trap]),
+    ...['amber', 'red'].map((tone) => Object.values(m.nodes).some((n) => NW.shownTone(n) === tone) && [lineSign('box ' + tone), el.getAttribute(tone) || T.trap]),
     has('new') && [lineSign('new'), lNew],
     has('gone') && [lineSign('gone'), lGone],
     has('mod') && [lineSign('mod'), lMod || 'changed'],

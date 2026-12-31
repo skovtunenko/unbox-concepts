@@ -1,10 +1,11 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { open } from './browser.mjs';
 import { landed, smallMapSettled, until as untilIn } from './browser.mjs';
+import { partNames, partsFolder } from '../page/build.mjs';
 import { skip } from './chrome-starts.mjs';
 import { discard, skill, workspace } from './workspace.mjs';
 
@@ -29,8 +30,7 @@ test('the width at which the menu stands at the left is one value in each rule o
 });
 
 test('no part of the stylesheet has a breakpoint of a width beside the menu that the test of its one value does not see', () => {
-  const folder = join(import.meta.dirname, '../page/css');
-  const near = readdirSync(folder).flatMap((name) => mediaRules(readFileSync(join(folder, name), 'utf8')).filter(({ query }) => [...widthsIn(query, 'min'), ...widthsIn(query, 'max')].some((px) => px >= 1100 && px <= 1500)).map(({ rules }) => [name, MENU_AT_THE_LEFT.test(rules)]));
+  const near = partNames('css').flatMap((name) => mediaRules(readFileSync(join(partsFolder('css'), name), 'utf8')).filter(({ query }) => [...widthsIn(query, 'min'), ...widthsIn(query, 'max')].some((px) => px >= 1100 && px <= 1500)).map(({ rules }) => [name, MENU_AT_THE_LEFT.test(rules)]));
   assert.deepEqual(near.filter(([, seen]) => !seen), []);
 });
 
@@ -48,7 +48,8 @@ describe('navigation of a course', { skip }, () => {
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x, y, ...(type !== 'mouseMoved' && { button: 'left', clickCount: 1 }) });
     await page.passes(SETTLED_MS);
   };
-  const leave = async (act) => { await run('window.stale = true'); await act(); await ready(); };
+  const unlessThePageLeft = (error) => { if (error.message !== 'Inspected target navigated or closed') throw error; };
+  const leave = async (act) => { await run('window.stale = true'); await act().catch(unlessThePageLeft); await ready(); };
   const afterTheAnswer = (move) => run(`setTimeout(() => ${move}, 0)`);
   const back = () => afterTheAnswer('history.back()'), forward = () => afterTheAnswer('history.forward()');
   const step = async (act) => { await act(); await page.passes(LANDED_MS); };

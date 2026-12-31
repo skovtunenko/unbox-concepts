@@ -70,4 +70,12 @@ describe('the clock of a page under test', { skip }, () => {
     assert.ok(await run('scrollY > 8000'));
     assert.deepEqual(await seen(), ['scroll']);
   });
+
+  test('a page that has no element yet moves as soon as it has one', async () => {
+    assert.ok(await run('(() => { const root = document.documentElement; root.remove(); const moved = passes(0); document.append(document.createComment("first")); queueMicrotask(() => document.append(root)); return moved; })()'));
+  });
+
+  test('the page of a test has a mouse, also on a server that has none', async () => {
+    assert.ok(await run("matchMedia('(hover: hover) and (pointer: fine)').matches"));
+  });
 });

@@ -3,8 +3,8 @@ doc-example {
   display: block;
   margin: 0 0 22px;
   padding: 0 14px 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  border-top: 3px double color-mix(in srgb, var(--ink) 45%, transparent);
+  border: 1px solid var(--rim);
+  border-top: var(--rim-double);
   border-radius: var(--r);
   background: var(--card);
   overflow: clip;
@@ -37,7 +37,7 @@ doc-example > :last-child {
   box-sizing: border-box;
   min-height: 26px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-chip);
   background: var(--card);
   font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--mono);
   white-space: nowrap;
@@ -59,10 +59,10 @@ doc-example > :last-child {
   border-color: var(--line);
 }
 a.eg-chip.real {
-  border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  border-color: var(--rim);
   color: var(--ink);
   text-decoration: none;
-  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) 11%, transparent);
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ink) var(--edge), transparent);
   -webkit-tap-highlight-color: transparent;
 }
 a.eg-chip.real .nw-i {
@@ -79,10 +79,10 @@ a.eg-chip.real:focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   a.eg-chip.real {
-    transition: transform .12s ease;
+    transition: transform var(--t-press) ease;
   }
   a.eg-chip.real .nw-view-i.go {
-    transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: transform .18s var(--ease-move);
   }
   a.eg-chip.real:active {
     transform: translateY(1px);
@@ -91,9 +91,9 @@ a.eg-chip.real:focus-visible {
 }
 @media (hover: hover) {
   a.eg-chip.real:hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+    border-color: var(--rim-hover);
     color: var(--ink);
-    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--accent) 28%, transparent), 0 2px 4px var(--shade);
+    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--accent) var(--edge-hover), transparent), 0 2px 4px var(--shade);
   }
   a.eg-chip.real:hover :is(.nw-i, .nw-view-i.go) {
     color: var(--accent);
@@ -126,7 +126,7 @@ code.eg,
 .eg-key i {
   padding: 0 5px;
   border: 1px dashed var(--accent);
-  border-radius: 5px;
+  border-radius: var(--r-code);
   background: var(--accent-soft);
   color: var(--ink);
   font-weight: var(--fw-title);

@@ -10,7 +10,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--panel);
-  box-shadow: inset 0 1.5px 3px var(--shade);
+  box-shadow: var(--well);
   -webkit-tap-highlight-color: transparent;
 }
 .pl-depth::before {
@@ -20,10 +20,10 @@
   bottom: 4px;
   left: 0;
   width: var(--thumb-w, 0px);
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border: 1px solid var(--rim);
   border-radius: var(--r-sm);
   background: var(--card);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent), 0 2px 5px var(--shade);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) var(--edge), transparent), 0 2px 5px var(--shade);
   transform: translateX(var(--thumb-x, 0px));
   opacity: 0;
   pointer-events: none;
@@ -31,10 +31,10 @@
 .pl-depth[data-thumb="on"]::before { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .pl-depth.ready::before {
-    transition: transform .22s cubic-bezier(.22, 1, .36, 1), width .22s cubic-bezier(.22, 1, .36, 1), opacity .16s ease;
+    transition: transform var(--t-move) var(--ease-move), width var(--t-move) var(--ease-move), opacity var(--t-tint) ease;
   }
-  .pl-depth button { transition: color .16s ease, transform .1s ease; }
-  .pl-depth .nw-i { transition: opacity .16s ease, color .16s ease; }
+  .pl-depth button { transition: color var(--t-tint) ease, transform var(--t-press) ease; }
+  .pl-depth .nw-i { transition: opacity var(--t-tint) ease, color var(--t-tint) ease; }
 }
 .pl-depth button {
   position: relative;

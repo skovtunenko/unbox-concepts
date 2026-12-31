@@ -1,5 +1,7 @@
-// glossary.mjs: the format rules of a glossary page (reference/glossary.html). page.mjs runs them; PAGE-BLOCKS.md states the format.
+// glossary.mjs: the format rules of a glossary page (reference/glossary.html). page.mjs runs them; MAP-FORMAT.md states the format.
 //   glossaryProblems(html) returns [{ index, text }]: the place in html and what to correct. Each one is an error.
+import { RUNS_TOGETHER } from './claims.mjs';
+
 const MOST_OWN_COLUMNS = 2;
 const HEAD = '<thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>';
 
@@ -30,7 +32,7 @@ function columnProblems(heads) {
   const problems = [];
   if (heads.some((head) => saysNothing(head.text))) problems.push('a column with no header — write the name of the column in its <th>');
   if (common < 2 || common > 3 || own.slice(common).includes(false)) problems.push(`the columns "${titles}" — the first columns are the name, what it is and what it is physically, in that order. Leave the last one out when no concept of the group has a physical form. After them, mark each column that only this group has with <th data-own>`);
-  else if (common === 3 && wordsIn(heads[2].text) < 2) problems.push(`the header "${heads[2].text}" is one word — write a phrase of two words or more that the reader understands alone, such as "What it is physically"`);
+  else if (common === 3 && wordsIn(heads[2].text) < 2 && !RUNS_TOGETHER.test(heads[2].text)) problems.push(`the header "${heads[2].text}" is one word — write a phrase of two words or more that the reader understands alone, such as "What it is physically"`);
   if (own.filter(Boolean).length > MOST_OWN_COLUMNS) problems.push(`${own.filter(Boolean).length} columns with data-own — a group adds ${MOST_OWN_COLUMNS} columns at most. Put a fact that one concept has into its row, under the definition: <dl class="kv"><dt>label</dt><dd>fact</dd></dl>`);
   return problems;
 }

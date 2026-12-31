@@ -4,4 +4,4 @@
 set -euo pipefail
 
 node .mise/scripts/check_plugins.mjs
-node --test --test-concurrency=2 build/unbox-concepts/tests/*.test.mjs site/build.test.mjs
+node --test --test-concurrency=2 --test-timeout=180000 build/unbox-concepts/tests/*.test.mjs site/build.test.mjs

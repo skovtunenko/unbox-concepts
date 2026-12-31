@@ -51,7 +51,7 @@ svg.nw .node[data-group] :is(.sub, .more) {
   width: 20px;
   height: 14px;
   border: 1.5px solid var(--tone);
-  border-radius: 4.5px;
+  border-radius: var(--r-mark);
   background: var(--dots, none), var(--tone-soft);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -85,7 +85,7 @@ svg.nw .node[data-group] :is(.sub, .more) {
   width: 20px;
   height: 14px;
   border: 1.5px solid var(--tone, var(--ink-3));
-  border-radius: 4.5px;
+  border-radius: var(--r-mark);
 }
 .nw-key i.box.opens {
   outline: 1px solid var(--ink-3);
@@ -111,7 +111,7 @@ svg.nw .node[data-group] :is(.sub, .more) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .nw-key button {
-    transition: transform .1s ease;
+    transition: transform var(--t-press) ease;
   }
   .nw-key button:active {
     transform: translateY(.5px);

@@ -1,5 +1,5 @@
 /* ubc: the other place of a concept, over the page. The box of the map stays bright and the rest is dim. The link to the map is a tactile Editorial Specimen coordinate keycap tinted by its concept group. */
-.nw-spot { position: absolute; z-index: 2; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 4000px color-mix(in srgb, var(--paper) 68%, transparent); pointer-events: none; }
+.nw-spot { position: absolute; z-index: 2; border: 2px solid var(--accent); border-radius: calc(var(--r-sm) + 2px); box-shadow: 0 0 0 4000px color-mix(in srgb, var(--paper) 68%, transparent); pointer-events: none; }
 .nw-sheet-bg.peek .nw-sheet { width: min(1080px, calc(100vw - 32px)); max-height: 92vh; } .nw-sheet-bg.peek .nw-sheet:has(.nw-peek:not(.map)) { width: min(720px, 100vw); } .nw-sheet-bg.peek .body { padding: 0; overflow: hidden; display: flex; } .nw-peek { display: block; width: 100%; height: 200px; max-height: calc(92vh - 130px); border: 0; background: var(--paper); }
 html.nw-peeked, .nw-peeked body { padding: 0; background: var(--paper); } .nw-peeked body > :not(main) { display: none !important; } .nw-peeked body > main { max-width: none; margin: 0; padding: 16px; } .nw-peeked main > * { width: auto; left: auto; margin: 0; transform: none; }
 .nw-peeked.nw-cards .table-wrap { margin: 0; } .nw-peeked.nw-cards .table-wrap tbody tr { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; } .nw-peeked.nw-cards .table-wrap td:first-child { padding-top: 0; } .nw-peeked.nw-cards .table-wrap td:last-child:not([data-own]) { padding-bottom: 0; } .nw-peeked.nw-cards .table-wrap td[data-own]:last-child { margin-bottom: 0; }
@@ -11,7 +11,7 @@ a.nw-onmap {
   min-height: 24px;
   padding: 2px 7px 2px 6px;
   border: 1px solid color-mix(in srgb, var(--tone, var(--ink)) 30%, var(--line));
-  border-radius: 6px;
+  border-radius: var(--r-chip);
   background: color-mix(in srgb, var(--tone-soft, var(--panel)) 44%, var(--card));
   color: var(--ink);
   font: var(--fw-strong) var(--fs-micro)/var(--lh-solid) var(--sans);
@@ -19,15 +19,15 @@ a.nw-onmap {
   white-space: nowrap;
   vertical-align: middle;
   margin-block: 1px;
-  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--tone, var(--ink)) 16%, transparent);
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--tone, var(--ink)) var(--edge), transparent);
   -webkit-tap-highlight-color: transparent;
 }
 a.nw-onmap .nw-i { width: 13px; height: 13px; color: var(--tone-ink, var(--accent)); }
 a.nw-onmap .nw-view-i.go { width: 11px; height: 11px; color: var(--ink-3); }
 a.nw-onmap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  a.nw-onmap { transition: transform .12s ease; }
-  a.nw-onmap .nw-view-i.go { transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
+  a.nw-onmap { transition: transform var(--t-press) ease; }
+  a.nw-onmap .nw-view-i.go { transition: transform .18s var(--ease-move); }
   a.nw-onmap:active { transform: translateY(1px); box-shadow: 0 0 0 transparent; }
 }
 @media (hover: hover) {
@@ -35,7 +35,7 @@ a.nw-onmap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
     border-color: color-mix(in srgb, var(--tone, var(--accent)) 68%, var(--ink));
     background: var(--tone-soft, var(--accent-soft));
     color: var(--ink);
-    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--tone, var(--accent)) 32%, transparent), 0 2px 4px var(--shade);
+    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--tone, var(--accent)) var(--edge-hover), transparent), 0 2px 4px var(--shade);
   }
   a.nw-onmap:hover .nw-view-i.go { color: var(--tone-ink, var(--accent)); }
 }
