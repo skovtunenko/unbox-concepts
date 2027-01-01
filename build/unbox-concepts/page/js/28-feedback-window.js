@@ -10,7 +10,7 @@ function openFeedback(t, kind, at) {
   const drawReasons = (d) => {
     const list = d ? REASONS[last] || [] : []; const pair = d && PAIRED.includes(last); inReasons = d ? last : '';
     reasons.className = 'nw-chips' + (list.length === 2 ? ' two' : ''); if (last) reasons.setAttribute('aria-label', T[last]);
-    reasons.replaceChildren(...list.map(([k, text]) => { const b = h('button', { type: 'button', title: T[k + 'Title'], onclick: () => { d.why = why(d).includes(text) ? why(d).filter((x) => x !== text) : [...why(d), text]; save(); sync(); } }, T[k]); b._text = text; return b; }),
+    reasons.replaceChildren(...list.map(([k, text]) => { const b = h('button', { type: 'button', title: T[k + 'Title'], onclick: () => { d.why = why(d).includes(text) ? why(d).filter((x) => x !== text) : [...why(d), text]; edited(key); save(); sync(); } }, T[k]); b._text = text; return b; }),
       ...(pair ? [h('button', { type: 'button', class: 'nw-pair', onclick: () => startPair(t, last) }, d.withName ? `${T.against}: ${d.withName}` : T.pickPair)] : []));
   };
   const sync = () => {
@@ -19,7 +19,7 @@ function openFeedback(t, kind, at) {
     [...reasons.children].forEach((b) => { if (b._text) b.setAttribute('aria-pressed', String(why(d).includes(b._text))); });
   };
   const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + ta.offsetHeight - ta.clientHeight + 'px'; };
-  const ta = h('textarea', { rows: 2, placeholder: T.commentPh, 'aria-label': T.comment, oninput: () => { grow(); const v = ta.value; if (v.trim()) S.comments[key] = { places: placesOf(t), text: v, t: S.comments[key]?.t || Date.now() }; else delete S.comments[key]; save(); } }); ta.value = S.comments[key]?.text || '';
+  const ta = h('textarea', { rows: 2, placeholder: T.commentPh, 'aria-label': T.comment, oninput: () => { grow(); const v = ta.value; if (v.trim()) S.comments[key] = { places: placesOf(t), text: v, t: S.comments[key]?.t || Date.now() }; else delete S.comments[key]; edited(key); save(); } }); ta.value = S.comments[key]?.text || '';
   const step = (n) => h('button', { type: 'button', onclick: () => openFeedback(n) }, nameOf(n)); const path = pathOf(t);
   const crumbs = h('div', { class: 'nw-path' }, path.map((n, i) => [i ? h('span', { 'aria-hidden': 'true' }, '›') : null, n === t ? h('b', null, nameOf(n) + (levelOf(n) ? ` (${T.wholeSection})` : '')) : step(n)]));
   const inner = all().filter((n) => n !== t && t.contains(n) && (inText(n) || (phone && (n.matches('a') || info.get(n).go || faceOf(n).matches('.pl-row, summary')))) && parentOf(n) === t && shown(n));
@@ -60,5 +60,5 @@ function startPair(t, kind) {
   closePop(); pairing = { t, kind }; place(null);
   pairing.hint = h('div', { class: 'nw-hint', role: 'status' }, T.second + ' ', h('button', { type: 'button', class: 'nw-btn', onclick: () => endPair() }, T.cancel)); document.body.append(pairing.hint); focusOn(t);
 }
-function endPair(other) { const { t, kind, hint } = pairing; if (other === t) return; pairing = null; hint.remove(); const d = other && pickOf(kind, keyOf(t)); if (d) { d.with = placeOf(other); d.withName = nameOf(other); save(); } openFeedback(t, kind); }
+function endPair(other) { const { t, kind, hint } = pairing; if (other === t) return; pairing = null; hint.remove(); const d = other && pickOf(kind, keyOf(t)); if (d) { d.with = placeOf(other); d.withName = nameOf(other); edited(keyOf(t)); save(); } openFeedback(t, kind); }
 

@@ -15,13 +15,13 @@ const OWN_HEADER = 'What survives a restart of the Pod';
 const PAGE_SCROLLS_TO_ITS_ADDRESS_AFTER_MS = 60;
 
 const rowOf = (id, cells) => `<tr id="${id}">${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
-const tableOf = (heads, rows) => `<table><thead><tr>${heads.map((head) => (head === OWN_HEADER ? `<th data-own>${head}</th>` : `<th>${head}</th>`)).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const tableOf = (id, heads, rows) => `<table id="${id}"><thead><tr>${heads.map((head) => (head === OWN_HEADER ? `<th data-own>${head}</th>` : `<th>${head}</th>`)).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 const manyRows = Array.from({ length: 12 }, (_, i) => rowOf(`part-${i + 1}`, [`<b>Part ${i + 1}</b>`, 'A program of the cluster that does one job.', 'A process on a machine.']));
 const glossary = [
   '<h2 id="parts" data-group="parts"></h2>',
-  tableOf(['Name', 'What it is', 'What it is physically'], manyRows),
+  tableOf('part-terms', ['Name', 'What it is', 'What it is physically'], manyRows),
   '<h2 id="settings" data-group="settings"></h2>',
-  tableOf(['Name', 'What it is', 'What it is physically', OWN_HEADER], [
+  tableOf('setting-terms', ['Name', 'What it is', 'What it is physically', OWN_HEADER], [
     rowOf('config', ['<b>Config</b> <a href="concepts.html#config">on the map</a>', 'Settings for a Pod.<dl class="kv"><dt>How much data it holds</dt><dd>1 MiB at most.</dd></dl>', 'A record in the database.', 'All of it: the record is not in the Pod.']),
     rowOf('scratch', ['<b>Scratch folder</b> <a href="concepts.html#scratch">on the map</a>', 'A folder that the containers of one Pod share.', 'A folder on the disk of the machine.', 'Nothing: the folder goes with the Pod.']),
     rowOf('long', ['<b>PersistentVolumeClaimWithAVeryLongName</b>', 'A request for a disk.', 'A record in the database.', 'All of it.']),

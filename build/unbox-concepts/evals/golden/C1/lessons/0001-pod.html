@@ -12,7 +12,7 @@
 </header>
 <main>
   <div class="tldr"><p>A <a href="../reference/concepts.html#pod">Pod</a> groups one or more containers on one machine. Its API record describes them. The kubelet asks the runtime to start their processes on that machine.</p></div>
-  <figure class="draw mid">
+  <figure id="programs-and-pod-fields" class="draw mid">
 <p class="mk-label">Which programs act on the fields of a Pod manifest?</p>
 <svg viewBox="0 0 720 420" role="img" aria-label="Pod manifest fields on the left and the programs that act on them on the right"><defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="app" data-comment="Pod manifest fields"><rect class="fr" x="10" y="10" width="296" height="400" rx="12"/><text class="h" x="24" y="32">Pod manifest fields</text></g>
@@ -58,7 +58,7 @@
     <doc-claim id="container" data-group="app">
       <p><b>Container</b> settings in <code>containers</code> describe how to run an image.</p>
       <dl class="kv"><dt>Physical form</dt><dd>A process on a <a href="../reference/glossary.html#node">Node</a> with an isolated filesystem. The <a href="../reference/glossary.html#container-runtime">container runtime</a> starts it for the <a href="../reference/glossary.html#kubelet">kubelet</a>.</dd></dl>
-      <table>
+      <table id="docker-run-and-pod-fields">
         <thead><tr><th>docker run</th><th>Container field in a manifest</th></tr></thead>
         <tbody>
           <tr><td>image name</td><td><code>image</code></td></tr>
@@ -86,7 +86,7 @@
     <doc-claim id="shared" data-group="app">
       <p><b>Shared network and volumes</b> let containers share an IP and files.</p>
       <dl class="kv"><dt>Physical form</dt><dd>The network is a Linux network namespace. An <code>emptyDir</code> volume starts empty and normally uses storage on the Node.</dd></dl>
-      <figure class="draw mid">
+      <figure id="containers-communicate" class="draw mid">
 <p class="mk-label">How containers in a running Pod communicate and share files</p>
 <svg viewBox="0 0 690 250" role="img" aria-label="Two containers share localhost and a volume. A different Pod uses the Pod IP."><defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="app" data-comment="Running Pod"><rect class="fr" x="10" y="10" width="460" height="230" rx="12"/><text class="h" x="24" y="32">Pod on one Node <tspan class="n">one IP address, one or more containers</tspan></text></g>
@@ -112,7 +112,7 @@
         <li>Clients reach changing Pods through a <a href="0002-service.html#cluster-ip">Service</a>.</li>
         <li>Files in the writable layer disappear on <a href="#restart">container restart</a>. <code>emptyDir</code> survives until Pod deletion. For longer storage see <a href="../reference/glossary.html#pvc">PersistentVolumeClaim</a>.</li>
       </ul>
-      <doc-example label="One Pod with an IPv4 address and an IPv6 address">
+      <doc-example id="pod-addresses" label="One Pod with an IPv4 address and an IPv6 address">
         <doc-mock frame="terminal" title="Addresses for pod01" w="560"><template><span class="dim">$</span> kubectl get pods pod01 -o go-template --template=<span class="g">'{{range .status.podIPs}}{{printf "%s\n" .ip}}{{end}}'</span>
 <b>10.244.1.4</b>     <span class="dim"># IPv4</span>
 <b>2001:db8::4</b>    <span class="dim"># IPv6</span></template></doc-mock>
@@ -124,7 +124,7 @@
     <doc-claim id="resources" data-group="app">
       <p><b>Requests and limits</b> govern placement and resource use.</p>
       <dl class="kv"><dt>Physical form</dt><dd>Numbers in the manifest. On a Linux Node the limits become cgroup settings, as with <code>docker run --memory</code>.</dd></dl>
-      <figure class="draw mid"><p class="mk-label">What happens as a container uses more memory?</p><svg viewBox="0 0 640 170" role="img" aria-label="Memory use below the request, between request and limit, and above the limit">
+      <figure id="above-the-memory-limit" class="draw mid"><p class="mk-label">What happens as a container uses more memory?</p><svg viewBox="0 0 640 170" role="img" aria-label="Memory use below the request, between request and limit, and above the limit">
         <g data-group="app" data-comment="up to request"><rect x="20" y="60" width="200" height="40"/><text x="120" y="85" text-anchor="middle">counted at placement</text></g>
         <g data-comment="request to limit"><rect x="220" y="60" width="220" height="40" style="fill:var(--card);stroke:var(--ink-3)"/><text x="330" y="85" text-anchor="middle">if memory is available</text></g>
         <g data-comment="over limit"><rect x="440" y="60" width="180" height="40" style="fill:var(--red-soft);stroke:var(--red)"/><text x="530" y="85" text-anchor="middle">kernel can kill process</text></g>
@@ -177,7 +177,7 @@
     <doc-claim id="restart" data-group="app">
       <p><b>Restart and replacement</b> differ in what survives.</p>
       <dl class="kv"><dt>Physical form</dt><dd>A restart creates a new process. A replacement creates a new Pod record in <a href="../reference/glossary.html#etcd">etcd</a> and starts new processes.</dd></dl>
-      <table>
+      <table id="restart-and-replacement">
         <thead><tr><th></th><th>Container restart</th><th>Pod replacement</th></tr></thead>
         <tbody>
           <tr><td>Trigger</td><td>Process exits or repeatedly fails the <a href="#probes">livenessProbe</a></td><td>Node failure, Pod deletion or eviction</td></tr>
@@ -191,7 +191,7 @@
       </ul>
       <doc-claim id="crash-loop">
         <p><b>Repeated crashes</b> make the kubelet wait longer between attempts.</p>
-        <doc-machine name="ctr" label="Container states over time" caption="Select a state. With restartPolicy set to Always, the first crash triggers an immediate restart. Repeated crashes introduce a delay.">
+        <doc-machine id="container-states" name="ctr" label="Container states over time" caption="Select a state. With restartPolicy set to Always, the first crash triggers an immediate restart. Repeated crashes introduce a delay.">
 <script type="text/plain">
 machine ctr initial Waiting
 state Waiting     # Pulling the image or waiting to retry.
@@ -226,8 +226,8 @@ Terminated -backoff-> Waiting : delay
   </doc-plan>
 
   <h2 id="manifest">Read the whole manifest</h2>
-  <doc-example label="Pod for the Go service orders" invented>
-  <doc-code title="orders-pod.yaml" lang="yaml">
+  <doc-example id="pod-of-orders" label="Pod for the Go service orders" invented>
+  <doc-code id="orders-pod-yaml" title="orders-pod.yaml" lang="yaml">
 <script type="text/plain">
 apiVersion: v1
 kind: Pod

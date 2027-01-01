@@ -13,7 +13,7 @@
 </header>
 <main>
 <div class="tldr"><p>A Dockerfile makes an image. An image starts containers. A registry stores images.</p></div>
-<doc-flow label="Docker: from a text file to a process" caption="Tap a box to go to the concept.">
+<doc-flow id="file-to-process" label="Docker: from a text file to a process" caption="Tap a box to go to the concept.">
 <script type="text/plain">
 df  = Dockerfile / text file [note @build #dockerfile]
 img = Image / layers and settings [@build #image]
@@ -31,7 +31,7 @@ reg -> img : docker pull
 <doc-claim id="dockerfile" data-group="build">
   <p><b>Dockerfile</b> is the recipe that builds an image.</p>
   <dl class="kv"><dt>What it is physically</dt><dd>A text file in the repository.</dd></dl>
-  <doc-code title="Dockerfile" lang="dockerfile" hl="3">
+  <doc-code id="dockerfile-steps" title="Dockerfile" lang="dockerfile" hl="3">
 <script type="text/plain">
 FROM golang:1.23
 COPY go.mod go.sum ./
@@ -68,7 +68,7 @@ api   1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">24.1MB</span></template></do
 <doc-claim id="container" data-group="run">
   <p><b>Container</b> is a process that starts from an <a href="#image">image</a>.</p>
   <dl class="kv"><dt>What it is physically</dt><dd>A Linux process and a folder for its data.</dd></dl>
-  <doc-machine name="ctr" label="One container: its life in time" caption="Tap a state.">
+  <doc-machine id="container-life" name="ctr" label="One container: its life in time" caption="Tap a state.">
 <script type="text/plain">
 machine ctr initial created
 state created  # No process yet.
@@ -87,7 +87,7 @@ exited  -rm->    removed : rm
 <doc-claim id="registry" data-group="ship">
   <p><b>Registry</b> is a server that stores images.</p>
   <dl class="kv"><dt>What it is physically</dt><dd>An HTTP server with a store of archives.</dd></dl>
-  <doc-seq label="docker pull: the calls in order" caption="Only the missing layers come down.">
+  <doc-seq id="docker-pull" label="docker pull: the calls in order" caption="Only the missing layers come down.">
 <script type="text/plain">
 participants: cli "docker", reg "Registry", disk "Disk"
 cli -> reg : manifest of api:1.4.0?

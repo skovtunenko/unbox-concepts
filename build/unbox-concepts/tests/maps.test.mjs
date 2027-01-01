@@ -28,11 +28,11 @@ pod -> claim : asks for
 claim -> disk : gets
 class -> disk : makes
 </script></doc-flow>`;
-const mapPage = ({ whole = figure('The cluster: its parts', WHOLE), network = figure('Network: how a request arrives', NETWORK, { id: 'map-network' }), storage = STORAGE } = {}) => pageOf('Map', `${whole}<h2>Network</h2>${network}<h2>Storage</h2>${storage}`);
+const mapPage = ({ whole = figure('The cluster: its parts', WHOLE, { id: 'whole-map' }), network = figure('Network: how a request arrives', NETWORK, { id: 'map-network' }), storage = STORAGE } = {}) => pageOf('Map', `${whole}<h2 id="network">Network</h2>${network}<h2 id="storage">Storage</h2>${storage}`);
 const pages = {
   'reference/concepts.html': mapPage(),
-  'reference/glossary.html': pageOf('Glossary', `<h2 id="net" data-group="net"></h2><table><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${['service', 'ingress', 'dns'].map(row).join('')}</tbody></table><h2 id="data" data-group="data"></h2><table><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${['claim', 'disk', 'class', 'pod'].map(row).join('')}</tbody></table>`),
-  'lessons/pod.html': pageOf('Pod', '<p>A Pod is behind a <a id="to-service" href="../reference/concepts.html#service">Service</a> on <a id="to-pod" href="../reference/concepts.html#pod">the map</a>.</p><h2>One</h2><p>Text.</p><h2>Two</h2><p>Text.</p>'),
+  'reference/glossary.html': pageOf('Glossary', `<h2 id="net" data-group="net"></h2><table id="net-table"><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${['service', 'ingress', 'dns'].map(row).join('')}</tbody></table><h2 id="data" data-group="data"></h2><table id="data-table"><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${['claim', 'disk', 'class', 'pod'].map(row).join('')}</tbody></table>`),
+  'lessons/pod.html': pageOf('Pod', '<p>A Pod is behind a <a id="to-service" href="../reference/concepts.html#service">Service</a> on <a id="to-pod" href="../reference/concepts.html#pod">the map</a>.</p><h2 id="one">One</h2><p>Text.</p><h2 id="two">Two</h2><p>Text.</p>'),
   'assets/course.js': 'window.TOPIC = "Kubernetes"; window.GROUPS = [["net", "Network"], ["data", "Data"], ["run", "Run"]]; window.COURSE = [["reference/concepts.html", "Map"], ["reference/glossary.html", "Glossary"], ["lessons/pod.html", "01 · Pod"]];',
 };
 const course = (prefix) => {
@@ -69,7 +69,7 @@ describe('the check of the map page', () => {
 
   test('a figure with a wide and a narrow drawing of one map is one map', () => {
     const narrow = `<svg viewBox="0 0 380 1100">${WHOLE.replace(' id="pod"', '').replace(ARROW_HEAD, '')}</svg>`;
-    assert.doesNotMatch(check(mapPage({ whole: figure('The cluster', WHOLE).replace('</svg>', `</svg>${narrow}`) })), /✗|⚠/);
+    assert.doesNotMatch(check(mapPage({ whole: figure('The cluster', WHOLE, { id: 'whole-map' }).replace('</svg>', `</svg>${narrow}`) })), /✗|⚠/);
   });
 
   test('a doc-flow that is too tall gives an error too', () => {

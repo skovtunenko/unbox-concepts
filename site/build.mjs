@@ -46,12 +46,12 @@ const courseStyle = `.k8s { ${inCourse("assets/course.css")} ${JSON.parse(`[${co
 const rows = JSON.parse(source("glossary.json"));
 const parts = {
   repo: "https://github.com/skovtunenko/unbox-concepts/blob/main/skills/unbox-concepts",
-  actions: `<table><thead><tr><th>Action</th><th>What the agent does</th></tr></thead><tbody>${actions.map(([key]) => `<tr><td>${labels[key]}</td><td>${labels[`${key}Title`]}</td></tr>`).join("")}</tbody></table>`,
+  actions: `<table id="actions"><thead><tr><th>Action</th><th>What the agent does</th></tr></thead><tbody>${actions.map(([key]) => `<tr><td>${labels[key]}</td><td>${labels[`${key}Title`]}</td></tr>`).join("")}</tbody></table>`,
   answers: actions.map(([key, name]) => `<div class="card" data-answer="${name}" hidden><h4>${labels[key]}</h4><p>${answers[key]}</p></div>`).join("\n    "),
-  dockerTable: fromCourse("../", "lessons/0001-pod.html", "<table>", "</table>"),
-  podRow: `<table>${fromCourse("../", "reference/glossary.html", '<thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>If a container crashes</th>', "</thead>")}<tbody>${fromCourse("../", "reference/glossary.html", '<tr id="pod">', "</tr>")}</tbody></table>`,
-  crash: fromCourse("", "lessons/0001-pod.html", '<doc-machine name="ctr"', "</doc-machine>"),
-  glossary: [...new Set(rows.map(([group]) => group))].map((group) => `  <h2 data-group="${group}"></h2>\n  <table>\n    <thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>\n    <tbody>\n${rows.filter(([one]) => one === group).map(([, id, name, lesson, is, form]) => `      <tr id="${id}"><td><b>${name}</b> <a href="concepts.html#${id}">on the map</a> <a href="../lessons/${lesson}.html#${id}">lesson</a></td><td>${is}</td><td>${form}</td></tr>`).join("\n")}\n    </tbody>\n  </table>`).join("\n"),
+  dockerTable: fromCourse("../", "lessons/0001-pod.html", '<table id="docker-run-and-pod-fields">', "</table>"),
+  podRow: `<table id="pod-row">${fromCourse("../", "reference/glossary.html", '<thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>If a container crashes</th>', "</thead>")}<tbody>${fromCourse("../", "reference/glossary.html", '<tr id="pod">', "</tr>")}</tbody></table>`,
+  crash: fromCourse("", "lessons/0001-pod.html", '<doc-machine id="container-states"', "</doc-machine>"),
+  glossary: [...new Set(rows.map(([group]) => group))].map((group) => `  <h2 id="${group}-group" data-group="${group}"></h2>\n  <table id="${group}-terms">\n    <thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead>\n    <tbody>\n${rows.filter(([one]) => one === group).map(([, id, name, lesson, is, form]) => `      <tr id="${id}"><td><b>${name}</b> <a href="concepts.html#${id}">on the map</a> <a href="../lessons/${lesson}.html#${id}">lesson</a></td><td>${is}</td><td>${form}</td></tr>`).join("\n")}\n    </tbody>\n  </table>`).join("\n"),
 };
 const filled = (html, own = {}) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => own[key] ?? parts[key] ?? labels[key] ?? stop(`the guide names the button "${key}", which the skill does not have`));
 const page = (up, title, body, head = "") => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${title}</title>\n<link rel="stylesheet" href="${up}assets/page.css"><link rel="stylesheet" href="${up}assets/try.css">${head}<script src="${up}assets/course.js"></script><script src="${up}assets/page.js"></script><script src="${up}assets/try.js"></script>\n</head>\n<body>\n${body.trim()}\n</body>\n</html>\n`;
@@ -63,10 +63,10 @@ for (const name of ["reference/concepts.html", "reference/glossary.html", ...rea
   out[name] = page("../", h1(body), body);
 }
 const doubleFrames = (html) => html.replace(/(<a [^>]*href="[^"]*#map-[^>]*>)<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="\d+"\/>/g, (all, _, x, y, w, h) => `${all}<rect class="nw-inner" x="${+x + 4}" y="${+y + 4}" width="${w - 8}" height="${h - 8}" rx="6"/>`);
-const wholeMap = doubleFrames(source("reference/concepts.html").match(/<figure>[\s\S]*?<\/figure>/)[0])
+const wholeMap = doubleFrames(source("reference/concepts.html").match(/<figure id="guide-map">[\s\S]*?<\/figure>/)[0])
   .replace("../lessons/0002-pages.html#kubernetes", "../examples/kubernetes/reference/concepts.html")
-  .replaceAll('href="#map-', 'href="reference/concepts.html#map-').replaceAll("../", "").replace("<figure>", '<figure class="draw">');
-const wholeCourse = doubleFrames(fromCourse("", "reference/concepts.html", '<figure class="draw map">', "</figure>")).replace(/class="bx"(?=[^>]*data-comment="Pod")/, 'class="bx place"');
+  .replaceAll('href="#map-', 'href="reference/concepts.html#map-').replaceAll("../", "").replace('<figure id="guide-map">', '<figure id="guide-map" class="draw">');
+const wholeCourse = doubleFrames(fromCourse("", "reference/concepts.html", '<figure id="whole-map" class="draw map">', "</figure>")).replace(/class="bx"(?=[^>]*data-comment="Pod")/, 'class="bx place"');
 
 const coursePages = JSON.parse(courseList.match(/window\.COURSE = (\[.*\]);/)?.[1] ?? stop("the Kubernetes course has no list of pages"));
 const taught = coursePages.filter(([path]) => /^lessons\/(?!.*-check\.html$)/.test(path)).map(([path, name]) => ({path, number: path.match(/\/\d*(\d\d)-/)[1], name: name.replace(/^\d+ · /, "")}));
@@ -77,14 +77,14 @@ const lessonsBehind = (href) => {
   const part = href.includes("#map-") ? mapPage.slice(mapPage.indexOf(`id="${href.split("#")[1]}"`)).split("</figure>")[0] : href;
   return taught.filter(({path}) => part.includes(path)).map(({number}) => number);
 };
-const progress = doubleFrames(fromCourse("../../../", "reference/concepts.html", '<figure class="draw map">', "</figure>"))
-  .replace('<figure class="draw map">', '<figure class="draw progress">').replace(/<p class="mk-label">[^<]*/, '<p class="mk-label">Where this example stopped').replace(/<figcaption>[^]*?<\/figcaption>/, "<figcaption>The numbers mark the parts with a lesson. The other parts wait for one. Select a part to see what it is.</figcaption>")
+const progress = doubleFrames(fromCourse("../../../", "reference/concepts.html", '<figure id="whole-map" class="draw map">', "</figure>"))
+  .replace('<figure id="whole-map" class="draw map">', '<figure id="progress" class="draw progress">').replace(/<p class="mk-label">[^<]*/, '<p class="mk-label">Where this example stopped').replace(/<figcaption>[^]*?<\/figcaption>/, "<figcaption>The numbers mark the parts with a lesson. The other parts wait for one. Select a part to see what it is.</figcaption>")
   .replace(/<a class="bx"([^>]*href="([^"]*)"[^>]*>)([^]*?)<\/a>/g, (all, rest, href, inside) => {
     const numbers = lessonsBehind(href), [x, y, width, height] = inside.match(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/).slice(1).map(Number);
     return numbers.length ? `<a class="bx taught"${rest}${inside}${numbers.map((number, at) => `<g class="stop"><circle cx="${x + width - 17 - at * 24}" cy="${y + height - 17}" r="11"/><text x="${x + width - 17 - at * 24}" y="${y + height - 13}" text-anchor="middle">${number}</text></g>`).join("")}</a>` : all;
   });
 if (!taught.every(({number}) => progress.includes(`>${number}</text>`))) stop("a lesson of the Kubernetes course has no box on the map");
-const exampleParts = {progress, taught: taught.map(({name}) => name).join(" and "), nextNumber: String(+taught.at(-1).number + 1).padStart(2, "0"), nextTable: fromCourse("../../../", newest, "<table data-not-covered>", "</table>").replace(" data-not-covered", ""), nextStops: [...next.slice(0, 3), `and ${next.length - 3} more`].join("\\A ")};
+const exampleParts = {progress, taught: taught.map(({name}) => name).join(" and "), nextNumber: String(+taught.at(-1).number + 1).padStart(2, "0"), nextTable: fromCourse("../../../", newest, '<table id="next-map-areas" data-not-covered>', "</table>").replace(" data-not-covered", ""), nextStops: [...next.slice(0, 3), `and ${next.length - 3} more`].join("\\A ")};
 const exampleLine = `<p class="example-line" data-comment="This is an example"><b>Example</b><span>The first ${taught.length} lessons of a longer course, made with the Unbox Concepts skill</span></p>`;
 const goesOn = `<aside class="goes-on" data-comment="To be continued"><div><b>To be continued</b><p>The next lesson can open ${next.slice(0, 3).join(", ")} or one of ${next.length - 3} more topics.</p></div><div><a class="start" href="../reference/next.html#yours">Map your own topic</a><a href="../reference/next.html">See what comes next</a></div></aside>`;
 const asExample = (html) => html.replace(/<script src="\.\.\/assets\/course\.js">/, '<link rel="stylesheet" href="../assets/example.css">$&').replace("<header>", `<header>\n  ${exampleLine}`);

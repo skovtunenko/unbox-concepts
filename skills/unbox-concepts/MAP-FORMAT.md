@@ -28,14 +28,14 @@ After the glossary and the check, and before lesson one, start a message in the 
 Each map is a `<figure>` with an SVG, or a `doc-flow`. The first one is the whole map.
 
 ```html
-<figure>   <!-- the whole map -->
+<figure id="whole-map">   <!-- the whole map -->
   <p class="mk-label">The cluster at work: which parts it has and how they act on each other</p>
   <svg viewBox="0 0 870 520">…
     <a href="#map-network" data-group="net" data-comment="Network">…</a>   <!-- a part: its name, and "Service, Ingress, DNS" as the small line -->
     <a href="../lessons/0001-pod.html" data-group="run" id="pod">…</a>   <!-- a concept that stands on the whole map -->
   </svg><figcaption>…</figcaption>
 </figure>
-<h2>Network</h2>
+<h2 id="network-part">Network</h2>
 <figure id="map-network">   <!-- the map of the part -->
   <p class="mk-label">Network: how a request reaches a Pod</p>
   <svg viewBox="0 0 700 360">…
@@ -52,7 +52,7 @@ Each map is a `<figure>` with an SVG, or a `doc-flow`. The first one is the whol
 
 ## The glossary page
 
-`./reference/glossary.html` has one `<table>` for each group of concepts, with an empty `<h2 data-group="build"></h2>` above it: the page writes the name.
+`./reference/glossary.html` has one `<table id="build-terms">` for each group of concepts, with an empty `<h2 id="build-group" data-group="build"></h2>` above it: the page writes the name.
 
 - The first columns are the name, `What it is` and `What it is physically`, in the language of the page. Leave out the last one only for a group whose concepts exist nowhere, such as goals or rules.
 - A group can add two columns at most that compare its concepts on a question of the topic, such as `What survives a restart`: mark each one with `<th data-own>`. A fact that only one concept has stands in its row, under the definition, as `<dl class="kv"><dt>label</dt><dd>fact</dd></dl>`.

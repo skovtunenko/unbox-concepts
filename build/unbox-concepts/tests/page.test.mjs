@@ -15,6 +15,22 @@ test('each of the four pages of the fixtures passes the check with no warning', 
   for (const p of ['lessons/0001-image.html', 'lessons/0001-image-check.html', 'reference/concepts.html', 'reference/glossary.html']) { const r = run(join(d, p)); assert.equal(r.code, 0, r.out); assert.doesNotMatch(r.out, /⚠|✗/, r.out); }
 });
 
+test('a heading, a drawing, a table, an example and a code block with no id get one error that names each of them, and a paragraph, an item and a link need none', () => {
+  const NO_ID = /✗ no id on (.*) — name each one by its meaning, not by a number, and keep the id when you correct the block/;
+  const blocks = (id) => ['<h2>Parts</h2>', '<figure><p class="mk-label">Box</p><svg viewBox="0 0 9 9"></svg><figcaption>Look.</figcaption></figure>', '<table><tr><td>One</td></tr></table>', '<doc-example label="Two copies"><p>One service.</p></doc-example>', '<doc-code title="a.txt"><script type="text/plain">\n<table></table>\n</script></doc-code>',
+    '<doc-flow label="Steps" caption="Look."><script type="text/plain">\na = A\nb = B\na -> b : asks\n</script></doc-flow>', '<doc-seq label="Calls" caption="Look."><script type="text/plain">\nparticipants: a "A", b "B"\na -> b : asks\n</script></doc-seq>',
+    '<doc-machine name="one" label="States" caption="Tap."><script type="text/plain">\nmachine one initial off\nstate off\nstate on final\noff -start-> on : start\n</script></doc-machine>', '<doc-calls label="Stack"><script type="text/plain">\nmain()  # starts\n</script></doc-calls>'].map((block, index) => (id ? block.replace(/^<[\w-]+/, (tag) => tag + ' id="' + id + index + '"') : block)).join('\n');
+  const rest = '<!-- <h2>Hidden</h2> --><p>Text with a <a href="#parts">link</a>.</p><ul><li>Item.</li></ul></main>', check = (id) => lessonWhere('</main>', blocks(id) + rest);
+  const named = NO_ID.exec(check('').out)[1].replace(/line \d+ /g, '');
+  assert.equal(named, '<h2>, <figure>, <table>, <doc-example>, <doc-code>, <doc-flow>, <doc-seq>, <doc-machine>, <doc-calls>');
+  assert.doesNotMatch(check('own-').out, NO_ID);
+});
+test('a lesson with no id on its blocks is an error, and so is an id that is there two times', () => {
+  const page = join(workspace(), 'lessons/0001-image.html'), BLOCK_ID = /(<(?:h2|figure|table|doc-(?:flow|seq|machine|calls|example|code))\b[^>]*?) id="[^"]*"/g;
+  const lesson = readFileSync(page, 'utf8'); assert.match(lesson, BLOCK_ID);
+  writeFileSync(page, lesson.replace(BLOCK_ID, '$1')); const bare = run(page); assert.equal(bare.code, 1); assert.match(bare.out, /✗ no id on .*name each one by its meaning/);
+  writeFileSync(page, lesson.replace('</main>', '<h2 id="docker-pull">Pull</h2></main>')); const twice = run(page); assert.equal(twice.code, 1); assert.match(twice.out, /✗ duplicate id="docker-pull"/);
+});
 test('a drawing with no title gives a warning', () => {
   const d = workspace(); const page = join(d, 'lessons/0001-image.html'); change(page, ' label="Docker: from a text file to a process"', ''); assert.match(run(page).out, /doc-flow.*no label=""/);
   const figure = (title) => `<figure>${title}<svg viewBox="0 0 9 9"></svg><figcaption>Look.</figcaption></figure></main>`; const map = join(d, 'reference/concepts.html');
@@ -24,7 +40,7 @@ test('a drawing with no title gives a warning', () => {
 test('an invented example outside its block gives a warning, and so does an example with no label', () => {
   const d = workspace(); const page = join(d, 'lessons/0001-image.html'), outside = '<p>An invented service has two copies.</p></main>';
   change(page, '</main>', outside); assert.match(run(page).out, /"invented" outside an example/);
-  change(page, outside, '<doc-example label="Two copies" invented><p>An invented service has two copies.</p></doc-example></main>'); assert.doesNotMatch(run(page).out, /⚠|✗/);
+  change(page, outside, '<doc-example id="two-copies" label="Two copies" invented><p>An invented service has two copies.</p></doc-example></main>'); assert.doesNotMatch(run(page).out, /⚠|✗/);
   change(page, ' label="Two copies" invented', ''); assert.match(run(page).out, /<doc-example>: no label=""/);
 });
 
@@ -78,7 +94,7 @@ test('an asset that cannot be read is an error of the page without a stack trace
 test('--pack reads the files of each --root, also under ~, writes to the path of -o or --out, and names a path that it cannot write without a stack trace', () => {
   const d = workspace(), page = join(d, 'lessons/0001-image.html');
   for (const name of ['one', 'two']) { mkdirSync(join(d, name)); writeFileSync(join(d, name, `${name}.txt`), `text of ${name}\n`); }
-  change(page, '</main>', '<doc-code src="one.txt"></doc-code><doc-code src="two.txt"></doc-code></main>');
+  change(page, '</main>', '<doc-code id="one" src="one.txt"></doc-code><doc-code id="two" src="two.txt"></doc-code></main>');
   const roots = ['--root', '~/one', '--root=~/two'];
   assert.equal(command(d, page, '--pack', '--root', '~/one').status, 1);
   for (const [args, name] of [[['-o', 'a.html'], 'a.html'], [['--out', 'b.html', '--artifact', '--quiet'], 'b.html']]) {
@@ -170,13 +186,13 @@ const bad = [
   ['a top claim that does not start with the name of the concept', 'lessons/0001-image.html', '<p><b>Registry</b> is a server', '<p>Registry is a server', /name of the concept in <b>/, 0],
   ['a lesson that links to the whole map and not to its box', 'lessons/0001-image.html', 'concepts.html#image"', 'concepts.html"', /no link to its box on the map/, 0],
   ['a lesson with no link to the map before its outline', 'lessons/0001-image.html', /<p><a href="\.\.\/reference\/concepts\.html#image">.*<\/p>/, '', /no link to its box on the map/, 0],
-  ['a lesson with no visual above the outline', 'lessons/0001-image.html', /<doc-flow label="Docker: from[\s\S]*?<\/doc-flow>/, '', /no visual above the outline/, 0],
+  ['a lesson with no visual above the outline', 'lessons/0001-image.html', /<doc-flow [^>]*label="Docker: from[\s\S]*?<\/doc-flow>/, '', /no visual above the outline/, 0],
   ['a lesson where no concept links to another', 'lessons/0001-image.html', /<a href="#(container|image)">([^<]*)<\/a>/g, '$2', /no concept links to another concept/, 0],
   ['a lesson with no link to its self-check page', 'lessons/0001-image.html', '<a href="0001-image-check.html">Self-check</a>', '', /has no link to it/, 0],
 ];
 test('a box of the map is an address, and the row of the glossary leads back to it', () => {
   const d = workspace(), glossary = join(d, 'reference/glossary.html'), lesson = join(d, 'lessons/0001-image.html');
-  change(glossary, '</main>', '<h2 data-group="build"></h2><table><thead><tr><th>Name</th><th>What it is</th></tr></thead><tbody><tr id="image"><td><b>Image</b></td><td>A template.</td></tr><tr id="tag"><td><b>Tag</b></td><td>A name.</td></tr></tbody></table></main>');
+  change(glossary, '</main>', '<h2 id="build" data-group="build"></h2><table id="build-table"><thead><tr><th>Name</th><th>What it is</th></tr></thead><tbody><tr id="image"><td><b>Image</b></td><td>A template.</td></tr><tr id="tag"><td><b>Tag</b></td><td>A name.</td></tr></tbody></table></main>');
   assert.match(run(glossary).out, /the row "image" is a box on the map and has no way back/); assert.doesNotMatch(run(glossary).out, /the row "tag"/);
   change(glossary, '<b>Image</b>', '<b>Image</b> <a href="concepts.html#image">on the map</a>'); const clean = run(glossary); assert.equal(clean.code, 0, clean.out); assert.doesNotMatch(clean.out, /⚠|✗/);
   change(lesson, '0001-image-check.html', '../reference/concepts.html#nothing'); assert.match(run(lesson).out, /has no id="nothing"/);
@@ -185,7 +201,7 @@ const GROUP_HEADING = '<h2 id="build" data-group="build"></h2>';
 const GROUP_HEAD = '<thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th><th data-own>What survives a restart</th></tr></thead>';
 const GROUP_ROWS = '<tr id="image"><td><b>Image</b> <a href="concepts.html#image">on the map</a></td><td>A template.<dl class="kv"><dt>Where it is kept</dt><dd>In a registry.</dd></dl></td><td>Files on the disk.</td><td>All of it.</td></tr>'
   + '<tr id="tag"><td><b>Tag</b></td><td>A name.</td><td>A record in the registry.</td><td>— a tag is not in a container.</td></tr>';
-const GROUP = `${GROUP_HEADING}<table>${GROUP_HEAD}<tbody>${GROUP_ROWS}</tbody></table>`;
+const GROUP = `${GROUP_HEADING}<table id="build-table">${GROUP_HEAD}<tbody>${GROUP_ROWS}</tbody></table>`;
 const glossaryWith = (group) => { const page = join(workspace(), 'reference/glossary.html'); change(page, '</main>', `${group}</main>`); return run(page); };
 const badGroups = [
   ['a heading of a group with a text of its own', GROUP_HEADING, '<h2 id="build" data-group="build">Building</h2>', /"Building" has a text of its own — leave the heading empty/],
@@ -208,7 +224,7 @@ test('a group of the glossary with its tone, a column of its own and a fact in a
   const clean = glossaryWith(GROUP); assert.equal(clean.code, 0, clean.out); assert.doesNotMatch(clean.out, /⚠|✗/, clean.out);
 });
 test('a group of the glossary whose concepts have no physical form leaves that column out', () => {
-  const clean = glossaryWith('<h2 id="words" data-group="run"></h2><table><thead><tr><th>Name</th><th>What it is</th><th data-own>Who says it</th></tr></thead><tbody><tr id="tag"><td><b>Tag</b></td><td>A name.</td><td>The developer.</td></tr></tbody></table>');
+  const clean = glossaryWith('<h2 id="words" data-group="run"></h2><table id="words-table"><thead><tr><th>Name</th><th>What it is</th><th data-own>Who says it</th></tr></thead><tbody><tr id="tag"><td><b>Tag</b></td><td>A name.</td><td>The developer.</td></tr></tbody></table>');
   assert.equal(clean.code, 0, clean.out); assert.doesNotMatch(clean.out, /⚠|✗/, clean.out);
 });
 test('a dash that is written as a character reference passes with its reason beside it', () => {
@@ -224,14 +240,14 @@ for (const [name, file, from, to, want, code = 1, page = file] of bad) test(`${c
   const r = run(join(d, page)); assert.equal(r.code, code, r.out); assert.match(r.out, want);
 });
 
-const SEQUENCE_OF_THE_REGISTRY = /<doc-seq label="docker pull[\s\S]*?<\/doc-seq>/;
+const SEQUENCE_OF_THE_REGISTRY = /<doc-seq [^>]*label="docker pull[\s\S]*?<\/doc-seq>/;
 const lessonWhere = (from, to) => { const page = join(workspace(), 'lessons/0001-image.html'); writeFileSync(page, readFileSync(page, 'utf8').replace(from, to)); return run(page); };
 test('an example that holds a drawing is the visual of its claim, and an example of text only is not', () => {
   const tree = '<doc-tree label="The store of a registry" caption="One folder for each image."><script type="text/plain">\n/var/lib/registry/\n  api/   # one image\n</script></doc-tree>';
   assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '').out, /claim 4: no block under it — add a visual when a picture shows this concept better than text/);
-  assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '<doc-example label="One registry"><p>It holds one image.</p></doc-example>').out, /claim 4: no block under it/);
-  const shown = lessonWhere(SEQUENCE_OF_THE_REGISTRY, `<doc-example label="One registry">${tree}</doc-example>`); assert.equal(shown.code, 0, shown.out); assert.doesNotMatch(shown.out, /⚠|✗/, shown.out);
-  assert.doesNotMatch(lessonWhere(SEQUENCE_OF_THE_REGISTRY, (sequence) => `${sequence}<doc-example label="One registry">${tree}</doc-example>`).out, /exhibits/);
+  assert.match(lessonWhere(SEQUENCE_OF_THE_REGISTRY, '<doc-example id="one-registry" label="One registry"><p>It holds one image.</p></doc-example>').out, /claim 4: no block under it/);
+  const shown = lessonWhere(SEQUENCE_OF_THE_REGISTRY, `<doc-example id="one-registry" label="One registry">${tree}</doc-example>`); assert.equal(shown.code, 0, shown.out); assert.doesNotMatch(shown.out, /⚠|✗/, shown.out);
+  assert.doesNotMatch(lessonWhere(SEQUENCE_OF_THE_REGISTRY, (sequence) => `${sequence}<doc-example id="one-registry" label="One registry">${tree}</doc-example>`).out, /exhibits/);
 });
 
 test('a concept inside another one can hold text only', () => {
@@ -311,7 +327,7 @@ test('a variable of your own, a variable that a style reads and a style inside a
   assert.doesNotMatch(lessonWhere('</main>', '<doc-mock frame="none" w="300" caption="A tool."><template><style>:host { --ink: navy; }</style><p>Text.</p></template></doc-mock></main>').out, / again — the look/);
 });
 
-const inText = '<div class="own card">Text.</div><doc-note>A note.</doc-note></main>', inDrawing = '<figure class="own"><p class="mk-label">Two parts</p><svg viewBox="0 0 90 40"><rect width="90" height="40"/></svg></figure></main>';
+const inText = '<div class="own card">Text.</div><doc-note>A note.</doc-note></main>', inDrawing = '<figure id="two-parts" class="own"><p class="mk-label">Two parts</p><svg viewBox="0 0 90 40"><rect width="90" height="40"/></svg></figure></main>';
 const styled = (css, body) => { const page = join(workspace(), 'lessons/0001-image.html'); change(page, '</head>', `<style>${css}</style></head>`); change(page, '</main>', body); return run(page); };
 test('a style that changes the look of a ready block gives a warning that names its rule, and one that sets only its place does not', () => {
   const LOOK = /⚠ a <style> of the page changes the look of a ready block: /;
@@ -337,14 +353,14 @@ test('a corner or a shadow of your own in the text gives a warning that names th
   assert.doesNotMatch(styled('@keyframes grow { 0%, 50% { border-radius: 9px; } to { border-radius: 37px; } }', inDrawing).out, /⚠|✗/);
 });
 test('a highlighted line that the block does not have is an error, and one that the gutter shows is not', () => {
-  const code = (attributes) => lessonWhere('</main>', `<doc-code title="a.txt" ${attributes}><script type="text/plain">\none\ntwo\nthree\n</script></doc-code></main>`);
+  const code = (attributes) => lessonWhere('</main>', `<doc-code id="three-lines" title="a.txt" ${attributes}><script type="text/plain">\none\ntwo\nthree\n</script></doc-code></main>`);
   const wrong = code('hl="4"'); assert.equal(wrong.code, 1, wrong.out); assert.match(wrong.out, /✗ .*hl="4" — no line 4 in this block \(gutter shows 1–3\)/);
   assert.match(code('hl="1,2-4"').out, /no line 2-4 in this block/);
   assert.match(code('hl="1" start="40"').out, /no line 1 in this block \(gutter shows 40–42\)/);
   assert.match(code('hl="2-1"').out, /no line 2-1 in this block/);
   assert.match(code('diff start="1" hl="2"').out, /✗ .*hl="2" on a diff marks nothing/);
   const d = workspace(), page = join(d, 'lessons/0001-image.html'); writeFileSync(join(d, 'lessons/own.txt'), 'one\ntwo\nthree\nfour\n');
-  change(page, '</main>', '<doc-code src="own.txt" lines="2-3" hl="4"><doc-pin line="1">Here.</doc-pin></doc-code></main>');
+  change(page, '</main>', '<doc-code id="own" src="own.txt" lines="2-3" hl="4"><doc-pin line="1">Here.</doc-pin></doc-code></main>');
   const cut = run(page).out; assert.match(cut, /hl="4" — no line 4 in this block \(gutter shows 2–3\)/); assert.match(cut, /<doc-pin line="1"> — no such line in this block/);
   change(page, 'hl="4"><doc-pin line="1"', 'hl="3"><doc-pin line="2"'); assert.doesNotMatch(run(page).out, /✗/);
   change(page, 'lines="2-3" hl="3"><doc-pin line="2"', 'lines="3" hl="4"><doc-pin line="3"'); assert.match(run(page).out, /no line 4 in this block \(gutter shows 3–3\)/);
@@ -357,7 +373,7 @@ test('code from a git ref starts no program that the repository names', () => {
   writeFileSync(join(lessons, 'own.txt'), 'text of the commit\n'); writeFileSync(join(lessons, '.gitattributes'), '*.txt diff=own filter=own\n');
   git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'one'); writeFileSync(join(lessons, 'own.txt'), 'text of the folder\n');
   for (const name of ['diff.own.textconv', 'diff.external', 'filter.own.clean', 'core.fsmonitor']) git('config', name, join(d, 'program.sh'));
-  change(page, '</main>', '<doc-code src="own.txt" ref="HEAD"></doc-code><doc-code src="own.txt"></doc-code></main>');
+  change(page, '</main>', '<doc-code id="committed" src="own.txt" ref="HEAD"></doc-code><doc-code id="changed" src="own.txt"></doc-code></main>');
   const packed = run(page, '--pack'); assert.equal(packed.code, 0, packed.out);
   assert.match(readFileSync(join(lessons, '0001-image.packed.html'), 'utf8'), /text of the commit[\s\S]*sha="[\da-f]+\+wt"[\s\S]*text of the folder/);
   assert.ok(!existsSync(started));
@@ -387,7 +403,7 @@ test('--pack names each picture, script, style and font from the network and wri
   for (const part of ['picture https://a.example/a.png', 'picture https://a.example/b.png', 'picture //a.example/ground.png', 'script https://a.example/chart.js', 'script https://a.example/part.js', 'style https://a.example/more.css', 'font https://a.example/own.woff2']) assert.ok(line.includes(part), part);
   assert.match(r.out, /⚠ a script can load https:\/\/a\.example\/data\.json, https:\/\/a\.example\/late\.png, https:\/\/a\.example\/worker\.js, https:\/\/a\.example\/map\.js — /);
   const plain = join(workspace(), 'lessons/0001-image.html');
-  change(plain, '</main>', '<script>const said = \'Text from "https://docs.example/a"\', shown = \'<img src="https://a.example/a.png">\';</script><p data-comment="url(https://a.example/d.png)">A remark.</p><p><a href="https://a.example/a.png">A website</a> and <code>url(https://a.example/c.png)</code>.</p><doc-code title="a.html"><script type="text/plain">\n<img src="https://a.example/a.png">\n</script></doc-code></main>');
+  change(plain, '</main>', '<script>const said = \'Text from "https://docs.example/a"\', shown = \'<img src="https://a.example/a.png">\';</script><p data-comment="url(https://a.example/d.png)">A remark.</p><p><a href="https://a.example/a.png">A website</a> and <code>url(https://a.example/c.png)</code>.</p><doc-code id="an-image" title="a.html"><script type="text/plain">\n<img src="https://a.example/a.png">\n</script></doc-code></main>');
   const kept = run(plain, '--pack'); assert.equal(kept.code, 0, kept.out);
 });
 test('--pack puts the local fonts and pictures of the styles and the drawings inside, and refuses a file that stays outside', () => {
@@ -395,7 +411,7 @@ test('--pack puts the local fonts and pictures of the styles and the drawings in
   for (const name of ['own.woff2', 'ground.png', 'a.png', 'first.png']) writeFileSync(join(d, 'assets', name), name);
   writeFileSync(join(d, 'assets/course.css'), '@font-face { font-family: Own; src: url("own.woff2?v=1") format("woff2"); } .own { background: url(ground.png); }');
   change(page, '</head>', '<link href="../assets/course.css" rel="stylesheet"></head>');
-  change(page, '</main>', '<div style="background: url(../assets/a.png)">Text.</div><video poster="../assets/first.png"></video><figure><p class="mk-label">A photo</p><svg viewBox="0 0 9 9"><image href="../assets/a.png"/></svg></figure></main>');
+  change(page, '</main>', '<div style="background: url(../assets/a.png)">Text.</div><video poster="../assets/first.png"></video><figure id="a-photo"><p class="mk-label">A photo</p><svg viewBox="0 0 9 9"><image href="../assets/a.png"/></svg></figure></main>');
   const r = run(page, '--pack'); assert.equal(r.code, 0, r.out);
   const packed = readFileSync(join(d, 'lessons/0001-image.packed.html'), 'utf8'), data = (name) => Buffer.from(name).toString('base64');
   for (const part of [`url(data:font/woff2;base64,${data('own.woff2')})`, `url(data:image/png;base64,${data('ground.png')})`, `<div style="background: url(data:image/png;base64,${data('a.png')})"`, `poster="data:image/png;base64,${data('first.png')}"`, `<image href="data:image/png;base64,${data('a.png')}"`]) assert.ok(packed.includes(part), part);

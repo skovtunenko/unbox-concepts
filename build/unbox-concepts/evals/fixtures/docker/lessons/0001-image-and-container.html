@@ -13,7 +13,7 @@
 <main>
 <div class="tldr"><p>A <b>Dockerfile</b> describes the build. The build makes an <b>image</b> from <b>layers</b>. The run of an image gives a <b>container</b>. A <b>registry</b> stores images and gives them out.</p></div>
 
-<doc-flow label="From the Dockerfile to the container: what comes from what" caption="An arrow shows what the command makes or where the data go. A layer can be a part of several images.">
+<doc-flow id="dockerfile-to-container" label="From the Dockerfile to the container: what comes from what" caption="An arrow shows what the command makes or where the data go. A layer can be a part of several images.">
 <script type="text/plain">
 df  = Dockerfile / text file [note @build #dockerfile]
 img = Image / layers and settings [@build #image]
@@ -34,8 +34,8 @@ reg -> img : docker pull
 <doc-plan>
 <doc-claim id="dockerfile" data-group="build">
   <p><b>Dockerfile</b> is the recipe that builds an image, step by step.</p>
-  <doc-example label="A service in Go" invented>
-  <doc-code title="Dockerfile" lang="dockerfile">
+  <doc-example id="dockerfile-of-service" label="A service in Go" invented>
+  <doc-code id="dockerfile-code" title="Dockerfile" lang="dockerfile">
 <script type="text/plain">
 FROM golang:1.23
 WORKDIR /src
@@ -59,7 +59,7 @@ CMD ["/app"]
 
 <doc-claim id="image" data-group="build">
   <p><b>Image</b> is a read-only template: a file system and the start settings.</p>
-  <doc-example label="Two images on one computer" invented>
+  <doc-example id="two-images" label="Two images on one computer" invented>
   <doc-mock frame="terminal" title="docker image ls"><template><span class="dim">$</span> docker image ls
 REPOSITORY   TAG     IMAGE ID       SIZE
 api          1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">912MB</span>
@@ -79,7 +79,7 @@ golang       1.23    9b1e55ac02f4   <span class="y">837MB</span></template></doc
 
 <doc-claim id="layer" data-group="build">
   <p><b>Layer</b> is an archive of the file changes that one build step made.</p>
-  <doc-example label="The layers of the service in Go" invented>
+  <doc-example id="layers-of-service" label="The layers of the service in Go" invented>
   <doc-tree label="Layers: files on the disk of the host" caption="Linux, the overlay2 driver. The disk holds a layer once, even if the layer is a part of ten images.">
 <script type="text/plain">
 /var/lib/docker/overlay2/
@@ -99,7 +99,7 @@ golang       1.23    9b1e55ac02f4   <span class="y">837MB</span></template></doc
 
 <doc-claim id="container" data-group="run">
   <p><b>Container</b> is a process that starts from an image, with its own thin write layer.</p>
-  <doc-machine name="ctr" label="One container: its states in time" caption="Tap the states. A stopped container still exists and uses space.">
+  <doc-machine id="container-states" name="ctr" label="One container: its states in time" caption="Tap the states. A stopped container still exists and uses space.">
 <script type="text/plain">
 machine ctr initial created
 state created  # The write layer exists, the process does not exist yet.
@@ -126,7 +126,7 @@ created -discard-> removed : rm
   <doc-note tone="risk"><strong>Trap</strong> <code>docker rm</code> removes the write layer. Put data that you need longer than the container into a volume.</doc-note>
   <doc-claim id="container-not-vm">
     <p>A container is not a virtual machine.</p>
-    <table><tr><th></th><th>Container</th><th>Virtual machine</th></tr>
+    <table id="container-and-virtual-machine"><tr><th></th><th>Container</th><th>Virtual machine</th></tr>
       <tr><td>Kernel</td><td>Shared with the host</td><td>Its own</td></tr>
       <tr><td>Start</td><td>Parts of a second</td><td>Tens of seconds</td></tr>
       <tr><td>Isolation</td><td>Namespaces and cgroups</td><td>Hypervisor</td></tr></table>
@@ -135,8 +135,8 @@ created -discard-> removed : rm
 
 <doc-claim id="registry" data-group="ship">
   <p><b>Registry</b> is a server that stores images and gives them out by name.</p>
-  <doc-example label="A pull of api:1.4.0" invented>
-  <doc-seq dash="an answer" label="docker pull: the requests in order" caption="Docker downloads only the layers that the machine does not have yet.">
+  <doc-example id="pull-of-one-image" label="A pull of api:1.4.0" invented>
+  <doc-seq id="docker-pull-requests" dash="an answer" label="docker pull: the requests in order" caption="Docker downloads only the layers that the machine does not have yet.">
 <script type="text/plain">
 participants: cli "docker", reg "Registry", disk "Disk"
 cli -> reg : manifest of api:1.4.0?
@@ -153,10 +153,10 @@ reg --> cli : archive of the layer
 </doc-claim>
 </doc-plan>
 
-<h2>What is next</h2>
+<h2 id="next-section">What is next</h2>
 <p>Six questions on this lesson: <a href="0001-image-and-container-check.html">Self-check</a>.</p>
 <p>The boxes that this lesson left closed: volumes, networks. Press "Go deeper" on the concept that you want to open, choose here, or write to the agent.</p>
-<table data-not-covered>
+<table id="next-parts" data-not-covered>
   <thead><tr><th>Part</th><th>The question that it answers</th></tr></thead>
   <tbody>
     <tr><td><a href="../reference/glossary.html#volume">Volume</a></td><td>Where do the data live longer than the container?</td></tr>

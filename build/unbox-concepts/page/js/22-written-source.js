@@ -1,4 +1,4 @@
-const written = { body: null, code: '', copyOf: new WeakMap(), sourceOf: new WeakMap() };
+const written = { body: null, code: '', sign: '', copyOf: new WeakMap(), sourceOf: new WeakMap() };
 const SNIPPET_AT_LEAST = 30, SNIPPET_AT_MOST = 240;
 const onOneLine = (text) => text.trim().replace(/\s+/g, ' ');
 const codeOf = (copy) => onOneLine(copy.outerHTML.replace(/="data:[^"]*"/g, '="data:…"')).replace(/><\/(?:path|polyline|polygon|line|rect|circle|ellipse|use|image)>/g, '/>');
@@ -7,6 +7,7 @@ function rememberSource() {
   written.code = codeOf(written.body);
   const copies = $$('*', written.body);
   $$('*', document.body).forEach((el, i) => written.copyOf.set(el, copies[i]));
+  written.sign = signOfWritten($('main') ? $$('main, body > header') : [document.body]);
 }
 const STANDS_APART = 'text, tspan[x], tspan[dy], p, li, tr, td, th, dt, dd, h1, h2, h3, h4, div, figcaption, summary, br';
 const attributeAsWritten = (el, name) => (written.copyOf.get(el) || el).getAttribute(name);

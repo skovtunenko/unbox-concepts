@@ -8,7 +8,7 @@
 <body>
 <header><h1>Docker: topic map</h1><p class="dek">The whole topic on one screen. The open boxes link to lessons.</p></header>
 <main>
-<doc-flow label="All of Docker: files, running parts and the server of images" caption="An arrow shows what the command makes or where the data go. Lesson 1 opened Dockerfile, Image, Container and Registry.">
+<doc-flow id="whole-map" label="All of Docker: files, running parts and the server of images" caption="An arrow shows what the command makes or where the data go. Lesson 1 opened Dockerfile, Image, Container and Registry.">
 <script type="text/plain">
 df  = Dockerfile / text file [note @build ../lessons/0001-image-and-container.html#dockerfile]
 img = Image / layers and settings [@build ../lessons/0001-image-and-container.html#image]
@@ -29,9 +29,9 @@ ctr -> vol : writes to [N:N]
 ctr -> net : joins [N:N]
 </script>
 </doc-flow>
-<h2>Lessons</h2>
+<h2 id="lessons">Lessons</h2>
 <ul><li><a href="../lessons/0001-image-and-container.html">Lesson 1. Image and container</a>: Dockerfile, image, layer, container, registry.</li></ul>
-<h2>Closed boxes</h2>
+<h2 id="closed-boxes">Closed boxes</h2>
 <ul><li>Volume: where the data lives longer than the container.</li><li>Network: how containers find each other.</li></ul>
 </main>
 </body>

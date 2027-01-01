@@ -14,7 +14,7 @@ const pages = {
   'reference/glossary.html': pageOf('Glossary', `<h2 id="basics" data-group="basics"></h2><table><thead><tr><th>Name</th><th>What it is</th></tr></thead><tbody><tr id="config"><td><b>Config</b> <a href="concepts.html#config">on the map</a></td><td>Settings for a <a href="#pod">Pod</a>.</td></tr><tr id="pod"><td><b>Pod</b></td><td>A group.</td></tr><tr id="ccm"><td><b>cloud-controller-manager</b> <a href="concepts.html#ccm">on the map</a></td><td>Joins the cluster to a cloud.</td></tr></tbody></table>`),
   'lessons/pod.html': pageOf('Pod', `<p><a id="to-map" href="../reference/concepts.html#pod">the map</a>, <a id="to-term" href="../reference/glossary.html#config">Config</a>, <a id="to-heading" href="../reference/glossary.html#basics">basics</a></p>
 <figure id="scale"><p class="mk-label">Memory of a container</p><svg viewBox="0 0 400 100" width="400" height="100"><text x="60" y="40">requests: <tspan class="eg">64Mi</tspan></text><text class="eg" x="240" y="40">128Mi</text></svg><figcaption>It grows to the right.</figcaption></figure>
-<div id="fold" hidden><figure><p class="mk-label">Folded</p><svg viewBox="0 0 400 100" width="400" height="100"><text class="eg" x="40" y="40">9Mi</text></svg></figure></div>
+<div id="fold" hidden><figure id="folded"><p class="mk-label">Folded</p><svg viewBox="0 0 400 100" width="400" height="100"><text class="eg" x="40" y="40">9Mi</text></svg></figure></div>
 <doc-example id="made" label="Two copies" invented><p>One service.</p></doc-example>
 <doc-example id="real" label="Two addresses"><p>See <a href="https://www.kubernetes.io/docs/">the docs</a>.</p></doc-example>
 <doc-example id="unknown" label="No source"><p>One service.</p></doc-example>`),

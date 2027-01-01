@@ -14,7 +14,7 @@ const GROUPS = '[["build", "Build"], ["run", "Run"], ["ship", "Ship"]]';
 const manyGroups = (count) => JSON.stringify(Array.from({ length: count }, (_, at) => [`group-${at + 1}`, `Group ${at + 1}`]));
 
 const ON_THE_MAP = ['image', 'container'];
-const groupOfGlossary = (group, concepts) => `<h2 id="${group}" data-group="${group}"></h2><table><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${concepts.map((id) => `<tr id="${id}"><td><b>${id}</b> <a href="${ON_THE_MAP.includes(id) ? 'concepts.html' : '../lessons/0001-image.html'}#${id}">where it is</a></td><td>A thing.</td><td>A file.</td></tr>`).join('')}</tbody></table>`;
+const groupOfGlossary = (group, concepts) => `<h2 id="${group}" data-group="${group}"></h2><table id="${group}-table"><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${concepts.map((id) => `<tr id="${id}"><td><b>${id}</b> <a href="${ON_THE_MAP.includes(id) ? 'concepts.html' : '../lessons/0001-image.html'}#${id}">where it is</a></td><td>A thing.</td><td>A file.</td></tr>`).join('')}</tbody></table>`;
 const course = (name) => {
   const folder = workspace(name);
   writeFileSync(join(folder, GLOSSARY), pageOf('Glossary', groupOfGlossary('build', ['dockerfile', 'image']) + groupOfGlossary('run', ['container']) + groupOfGlossary('ship', ['registry'])));
@@ -58,7 +58,7 @@ describe('the check of the groups', () => {
     assert.match(out, want);
   });
 
-  const inALesson = (drawing) => [[LESSON, '</main>', `<figure><p class="mk-label">Own: from above</p><svg viewBox="0 0 300 100">${drawing}</svg><figcaption>One.</figcaption></figure></main>`]];
+  const inALesson = (drawing) => [[LESSON, '</main>', `<figure id="own-drawing"><p class="mk-label">Own: from above</p><svg viewBox="0 0 300 100">${drawing}</svg><figcaption>One.</figcaption></figure></main>`]];
   const hatched = '<g class="box hatch"><rect x="10" y="10" width="90" height="40"/></g>';
   for (const [name, changes, want] of [
     ['a line with two heads', [[LESSON, 'img -> reg : docker push', 'img <-> reg : docker push']], /✗.*"img <-> reg" has two arrow heads — write one line for each direction/],
@@ -77,7 +77,7 @@ describe('the check of the groups', () => {
     ['a red box with its meaning', inALesson('<rect data-sign="no answer" x="10" y="10" width="90" height="40" fill="var(--red-soft)"/>')],
     ['a hatched node with its meaning', [[LESSON, node, '[note @build hatch #dockerfile]'], [LESSON, '<doc-flow ', '<doc-flow hatch="is new" ']]],
     ['a red sign of several shapes, with a group of shapes in it', inALesson('<g data-sign="costs money"><g><path d="M10 10h20"/></g><circle cx="50" cy="50" r="9" fill="var(--red)"/></g>')],
-    ['a red node with no group', [[LESSON, '</main>', '<doc-flow label="Pull: who answers" caption="The second box fails." red="the request fails"><script type="text/plain">\none = One [@run]\nbad = No answer [red]\none -> bad : asks\n</script></doc-flow></main>']]],
+    ['a red node with no group', [[LESSON, '</main>', '<doc-flow id="pull-answer" label="Pull: who answers" caption="The second box fails." red="the request fails"><script type="text/plain">\none = One [@run]\nbad = No answer [red]\none -> bad : asks\n</script></doc-flow></main>']]],
     ['a sign and a colour of the author with a meaning', inALesson(hatched.replace('<g ', '<g data-sign="is new" ') + '<rect data-sign="costs money" x="110" y="10" width="90" height="40" fill="light-dark(#fff3c4, #4a4220)"/><rect x="210" y="10" width="80" height="40" fill="var(--blue-soft)"/>')],
   ]) test(`takes ${name}`, () => {
     const { code, out } = checkAfter(changes);

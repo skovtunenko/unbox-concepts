@@ -28,7 +28,7 @@ Use it for the detail under the open explanation, when a concept splits into par
   <doc-claim id="image" data-group="build">
     <p><b>Image</b> is a read-only template: a file system and the start settings.</p>   <!-- one sentence, 16 words at most, the name first -->
     <dl class="kv"><dt>What it is physically</dt><dd>Layer archives and one JSON file on the disk.</dd></dl>   <!-- facts, if any -->
-    <doc-example label="…" invented><doc-mock …>…</doc-mock></doc-example>   <!-- one visual -->
+    <doc-example id="image-example" label="…" invented><doc-mock …>…</doc-mock></doc-example>   <!-- one visual -->
     <ul><li>One fact for each bullet, with a link: <a href="#container">containers</a>.</li></ul>
     <details><summary>Why can two containers share this image?</summary>
       <p>Each container reads the same image layers and writes its changes to a separate layer.</p>
@@ -63,7 +63,7 @@ Use it for the detail under the open explanation, when a concept splits into par
 Each block takes `caption="…"`, and the title of the drawing in `label="…"`; `doc-code` and `doc-schema` take it in `title="…"`. The `title` of a `doc-mock` stands in the bar of its window. The text of a block is its first child, `<script type="text/plain">`; a `doc-mock` holds real HTML in a `<template>`.
 
 ```html
-<doc-machine name="ctr" label="One container: its life in time" caption="Tap a state.">
+<doc-machine id="container-life" name="ctr" label="One container: its life in time" caption="Tap a state.">
 <script type="text/plain">
 machine ctr initial created
 state created  # No process yet.
@@ -92,7 +92,7 @@ state running seq 2 code run.sh:2 node proc  # The process runs.
 - Each link is a claim: the source says that this line, call or part belongs to this state.
 
 ```html
-<doc-seq label="docker pull: the calls in order" caption="Only the missing layers come down.">
+<doc-seq id="docker-pull" label="docker pull: the calls in order" caption="Only the missing layers come down.">
 <script type="text/plain">
 participants: cli "docker" @run, reg "Registry" @ship, disk "Disk"
 cli -> reg : manifest of api:1.4.0?
@@ -118,7 +118,7 @@ Use 4 participants at most. An arrow carries a call, not a sentence. `dash="an a
 Indent to nest. `# note` is one short clause. A line that starts with `+`, `-` or `~` is marked as new, removed or changed.
 
 ```html
-<doc-code title="Dockerfile" lang="dockerfile" hl="3">
+<doc-code id="dockerfile-steps" title="Dockerfile" lang="dockerfile" hl="3">
 <script type="text/plain">
 FROM golang:1.23
 COPY go.mod go.sum ./
@@ -131,7 +131,7 @@ RUN go mod download
 Show the shortest extract that makes the point. `doc-pin line="N"` puts a note of one clause under that line; `tone="info|warn|risk|ok"`. `hl="2,4-5"` marks lines. `diff` with lines that start with `+`, `-` or a space shows a change.
 
 ```html
-<doc-example label="One image on a computer" invented>
+<doc-example id="one-image" label="One image on a computer" invented>
 <doc-mock frame="terminal" label="The images on this computer" title="docker image ls"><template><span class="dim">$</span> docker image ls
 api   1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">24.1MB</span></template></doc-mock>
 </doc-example>
@@ -151,7 +151,7 @@ api   1.4.0   <b>3f2a9c1d7e10</b>   <span class="y">24.1MB</span></template></do
 The newest lesson ends with each concept of the maps that no lesson has opened and that the user does not know yet, with the question that it answers, under a plain heading such as "Not covered yet". A part with a map of its own is one row, with a link to each of its concepts. A new lesson takes the table and the choice under it over, and the lesson before gets a link to the new one in their place.
 
 ```html
-<table data-not-covered>   <!-- the first column links to each concept -->
+<table id="not-covered" data-not-covered>   <!-- the first column links to each concept -->
   <thead><tr><th>Part</th><th>The question that it answers</th></tr></thead>
   <tbody><tr><td><a href="../reference/glossary.html#volume">Volume</a></td><td>Where do the data stay?</td></tr></tbody>
 </table>

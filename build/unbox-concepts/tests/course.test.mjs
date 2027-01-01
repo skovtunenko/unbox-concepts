@@ -1,7 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,16 +13,16 @@ const FIRST = 'lessons/0001-pod.html', SECOND = 'lessons/0002-service.html';
 
 const box = (href, name, at, id = '') => `<a href="${href}" data-comment="${name}" data-group="parts"${id && ` id="${id}"`}><rect x="${at * 200 + 10}" y="10" width="140" height="50"/><text x="${at * 200 + 20}" y="40">${name}</text></a>`;
 const row = (id, name, ...links) => `<tr id="${id}"><td><b>${name}</b> ${links.map((link) => `<a href="${link}">where it is</a>`).join(' ')}</td><td>A thing.</td><td>A record.</td></tr>`;
-const claim = (id, name) => `<doc-claim id="${id}" data-group="parts"><p><b>${name}</b> is new.</p><dl class="kv"><dt>What it is physically</dt><dd>A record.</dd></dl><table><tr><td>One</td></tr></table></doc-claim>`;
-const notCovered = (...ids) => `<h2>Not covered yet</h2><table data-not-covered><thead><tr><th>Part</th><th>Question</th></tr></thead><tbody>${ids.map((id) => `<tr><td><a href="../reference/glossary.html#${id}">${id}</a></td><td>How does it work with a <a href="../reference/glossary.html#pod">Pod</a>?</td></tr>`).join('')}</tbody></table>`;
+const claim = (id, name) => `<doc-claim id="${id}" data-group="parts"><p><b>${name}</b> is new.</p><dl class="kv"><dt>What it is physically</dt><dd>A record.</dd></dl><table id="${id}-facts"><tr><td>One</td></tr></table></doc-claim>`;
+const notCovered = (...ids) => `<h2 id="not-covered">Not covered yet</h2><table id="parts-not-covered" data-not-covered><thead><tr><th>Part</th><th>Question</th></tr></thead><tbody>${ids.map((id) => `<tr><td><a href="../reference/glossary.html#${id}">${id}</a></td><td>How does it work with a <a href="../reference/glossary.html#pod">Pod</a>?</td></tr>`).join('')}</tbody></table>`;
 const choice = '<doc-ask id="next"><p>What next?</p><label><input type="radio" name="next" value="volume" checked>Volume</label><label><input type="radio" name="next" value="own">Another topic</label><textarea name="next.own"></textarea></doc-ask>';
-const flowTo = (id) => `<doc-flow label="The parts at work" caption="One part."><script type="text/plain">\none = One [@parts #${id}]\n</script></doc-flow>`;
+const flowTo = (id) => `<doc-flow id="parts-at-work" label="The parts at work" caption="One part."><script type="text/plain">\none = One [@parts #${id}]\n</script></doc-flow>`;
 const lesson = (title, id, claims, end) => pageOf(title, `<p><a href="../reference/concepts.html#${id}">On the map</a></p>${flowTo(/id="([^"]+)/.exec(claims)[1])}<doc-plan>${claims}</doc-plan>${end}`);
 
 const pages = {
   [COURSE]: 'window.TOPIC = "Kubernetes"; window.GROUPS = [["parts", "Parts"]]; window.COURSE = [["reference/concepts.html", "Map"], ["reference/glossary.html", "Glossary"], ["lessons/0001-pod.html", "01 · Pod"], ["lessons/0002-service.html", "02 · Service"]];',
-  [MAP]: pageOf('Map', `<figure><p class="mk-label">The cluster: its parts</p><svg viewBox="0 0 870 100">${box('../lessons/0001-pod.html', 'Pod', 0, 'pod')}${box('../lessons/0002-service.html', 'Service', 1, 'service')}${box('glossary.html#volume', 'Volume', 2)}</svg><figcaption>Three parts.</figcaption></figure>`),
-  [GLOSSARY]: pageOf('Glossary', `<h2 data-group="parts"></h2><table><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${row('pod', 'Pod', 'concepts.html#pod', '../lessons/0001-pod.html')}${row('service', 'Service', 'concepts.html#service', '../lessons/0002-service.html')}${row('volume', 'Volume', 'concepts.html#volume')}${row('probe', 'Probe', '../lessons/0001-pod.html#probe')}${row('selector', 'Selector', '../lessons/0002-service.html#selector')}</tbody></table>`),
+  [MAP]: pageOf('Map', `<figure id="cluster"><p class="mk-label">The cluster: its parts</p><svg viewBox="0 0 870 100">${box('../lessons/0001-pod.html', 'Pod', 0, 'pod')}${box('../lessons/0002-service.html', 'Service', 1, 'service')}${box('glossary.html#volume', 'Volume', 2)}</svg><figcaption>Three parts.</figcaption></figure>`),
+  [GLOSSARY]: pageOf('Glossary', `<h2 id="parts" data-group="parts"></h2><table id="parts-table"><thead><tr><th>Name</th><th>What it is</th><th>What it is physically</th></tr></thead><tbody>${row('pod', 'Pod', 'concepts.html#pod', '../lessons/0001-pod.html')}${row('service', 'Service', 'concepts.html#service', '../lessons/0002-service.html')}${row('volume', 'Volume', 'concepts.html#volume')}${row('probe', 'Probe', '../lessons/0001-pod.html#probe')}${row('selector', 'Selector', '../lessons/0002-service.html#selector')}</tbody></table>`),
   [FIRST]: lesson('Pod', 'pod', claim('probe', 'Probe'), '<p>Next: <a href="0002-service.html">Service</a>.</p>'),
   [SECOND]: lesson('Service', 'service', claim('selector', 'Selector'), notCovered('volume') + choice),
 };
@@ -115,7 +114,7 @@ describe('the check of a whole course', () => {
   });
 
   test('warns about a top claim with no group and no row in the glossary, and not about one inside another claim', () => {
-    const bare = (id) => `<doc-claim id="${id}"><p><b>Selector</b> matches.</p><table><tr><td>One</td></tr></table></doc-claim>`;
+    const bare = (id) => `<doc-claim id="${id}"><p><b>Selector</b> matches.</p><table id="${id}-facts"><tr><td>One</td></tr></table></doc-claim>`;
     const { code, out } = check([[SECOND, '<doc-plan>', `<doc-plan>${bare('endpoint')}`]]);
     assert.equal(code, 0, out);
     assert.match(out, /⚠ lessons\/0002-service\.html: "?endpoint"? opens in this lesson with no group and no row in the glossary/);
@@ -171,8 +170,8 @@ describe('the check of a whole course', () => {
   });
 
   test('refuses two pages that draw one nesting in opposite directions', () => {
-    const nested = (outer, inner) => `<figure><p class="mk-label">One nesting</p><svg viewBox="0 0 300 200"><g class="frame"><rect x="5" y="5" width="280" height="180"/><text class="name" x="9" y="20">${outer}: a frame</text></g><g class="box"><rect x="20" y="60" width="90" height="50"/><text class="name" x="25" y="80">${inner}</text></g></svg><figcaption>A box.</figcaption></figure>`;
-    const pagesWith = (outer, inner) => check([[FIRST, '<p>Next', `${nested('Node', 'Pod')}<p>Next`], [SECOND, '<h2>Not covered yet', `${nested(outer, inner)}<h2>Not covered yet`]]);
+    const nested = (outer, inner) => `<figure id="one-nesting"><p class="mk-label">One nesting</p><svg viewBox="0 0 300 200"><g class="frame"><rect x="5" y="5" width="280" height="180"/><text class="name" x="9" y="20">${outer}: a frame</text></g><g class="box"><rect x="20" y="60" width="90" height="50"/><text class="name" x="25" y="80">${inner}</text></g></svg><figcaption>A box.</figcaption></figure>`;
+    const pagesWith = (outer, inner) => check([[FIRST, '<p>Next', `${nested('Node', 'Pod')}<p>Next`], [SECOND, '<h2 id="not-covered">Not covered yet', `${nested(outer, inner)}<h2 id="not-covered">Not covered yet`]]);
     assert.match(pagesWith('Pod', 'Node').out, /✗ lessons\/0002-service\.html: "node" stands inside "pod" here, and lessons\/0001-pod\.html draws "pod" inside "node"/);
     assert.equal(pagesWith('Node', 'Pod').code, 0);
   });
@@ -299,14 +298,15 @@ describe('the check of a whole course', () => {
     }
   });
 
-  test('a record of an earlier version, with one fingerprint of the full Primary lines, stays valid', () => {
-    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]), record = join(folder, 'assets/compared.json');
-    const line = '- **Primary** — [Docs](https://example.com/docs). All parts.';
-    writeFileSync(join(folder, 'RESOURCES.md'), `${line}\n`);
+  test('opens each statement again when the first Primary line comes after the comparison', () => {
+    const { folder } = check([[FIRST, '<p>Next', '<p>A Pod gets only 2 addresses.</p><p>Next']]);
+    writeFileSync(join(folder, 'RESOURCES.md'), '- Another source.\n');
     checkAgain(folder, '--compared');
-    const saved = JSON.parse(readFileSync(record, 'utf8')).filter((one) => !one.startsWith('source:'));
-    writeFileSync(record, JSON.stringify([...saved, `source:${createHash('sha256').update(line).digest('hex').slice(0, 12)}`]));
     assert.equal(checkAgain(folder).code, 0);
+    writeFileSync(join(folder, 'RESOURCES.md'), '- **Primary** — [Docs](https://example.com/docs). All parts.\n');
+    const { code, out } = checkAgain(folder);
+    assert.equal(code, 1, out);
+    assert.match(out, /a Primary line of RESOURCES\.md changed \(.*example\.com\/docs.*\): 1 statement/);
   });
 
   test('opens each statement again when a Primary line of RESOURCES.md changed', () => {
@@ -323,19 +323,19 @@ describe('the check of a whole course', () => {
   });
 
   test('warns about an arrow with no name and about a hatch with two meanings', () => {
-    const arrow = (name) => `<figure><p class="mk-label">One relation</p><svg viewBox="0 0 90 20"><path class="link"${name} d="M0 9H90"/></svg><figcaption>A line.</figcaption></figure>`;
-    const hatched = (meaning) => `<figure><p class="mk-label">One box</p><svg viewBox="0 0 90 60"><g class="box hatch" data-sign="${meaning}"><rect width="80" height="40"/></g></svg><figcaption>A box.</figcaption></figure>`;
-    const warned = check([[FIRST, '<p>Next', `${arrow('')}${hatched('is lost')}<p>Next`], [SECOND, '<h2>Not covered yet', `${hatched('is new')}<h2>Not covered yet`]]);
+    const arrow = (name) => `<figure id="one-relation"><p class="mk-label">One relation</p><svg viewBox="0 0 90 20"><path class="link"${name} d="M0 9H90"/></svg><figcaption>A line.</figcaption></figure>`;
+    const hatched = (meaning) => `<figure id="one-box"><p class="mk-label">One box</p><svg viewBox="0 0 90 60"><g class="box hatch" data-sign="${meaning}"><rect width="80" height="40"/></g></svg><figcaption>A box.</figcaption></figure>`;
+    const warned = check([[FIRST, '<p>Next', `${arrow('')}${hatched('is lost')}<p>Next`], [SECOND, '<h2 id="not-covered">Not covered yet', `${hatched('is new')}<h2 id="not-covered">Not covered yet`]]);
     assert.equal(warned.code, 0, warned.out);
     assert.match(warned.out, /⚠ lessons\/0001-pod\.html: 1 arrow\(s\) of your drawings have no name/);
     assert.match(warned.out, /⚠ lessons\/0002-service\.html: the hatch has 2 meanings in this course: "is lost", "is new"/);
-    const { out } = check([[FIRST, '<p>Next', `${arrow(' data-comment="Pod reads Volume"')}${hatched('is lost')}<p>Next`], [SECOND, '<h2>Not covered yet', `${hatched('is lost')}<h2>Not covered yet`]], { flags: ['--compared'] });
+    const { out } = check([[FIRST, '<p>Next', `${arrow(' data-comment="Pod reads Volume"')}${hatched('is lost')}<p>Next`], [SECOND, '<h2 id="not-covered">Not covered yet', `${hatched('is lost')}<h2 id="not-covered">Not covered yet`]], { flags: ['--compared'] });
     assert.doesNotMatch(out, /no name|meanings/);
   });
 
   test('warns about a bold line with two meanings', () => {
     const bold = (meaning) => `<figure><p class="mk-label">One line</p><svg viewBox="0 0 90 20"><path class="link main" data-comment="Pod reads Volume" data-sign="${meaning}" d="M0 9H90"/></svg><figcaption>A line.</figcaption></figure>`;
-    const { out } = check([[FIRST, '<p>Next', `${bold('the default')}<p>Next`], [SECOND, '<h2>Not covered yet', `${bold('the change')}<h2>Not covered yet`]]);
+    const { out } = check([[FIRST, '<p>Next', `${bold('the default')}<p>Next`], [SECOND, '<h2 id="not-covered">Not covered yet', `${bold('the change')}<h2 id="not-covered">Not covered yet`]]);
     assert.match(out, /⚠ lessons\/0002-service\.html: the bold line has 2 meanings in this course: "the default", "the change"/);
   });
 
@@ -349,7 +349,7 @@ describe('the check of a whole course', () => {
   });
 
   test('names the options of a command that no text explains', () => {
-    const command = (more) => `<doc-code><script type="text/plain">\naz create --kind AIServices --sku S0\n</script><doc-pin line="1" title="--kind">The type of the account.</doc-pin></doc-code>${more}`;
+    const command = (more) => `<doc-code id="create-account"><script type="text/plain">\naz create --kind AIServices --sku S0\n</script><doc-pin line="1" title="--kind">The type of the account.</doc-pin></doc-code>${more}`;
     assert.deepEqual(unexplainedIn(command('')), ['--sku']);
     assert.deepEqual(unexplainedIn(command('<p><code>--sku</code> is the price level.</p>')), []);
     const { code, out } = check([[FIRST, '<p>Next', `${command('')}<p>Next`]]);

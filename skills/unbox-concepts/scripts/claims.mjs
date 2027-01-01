@@ -152,7 +152,6 @@ export function whyOpen(workspace) {
   const saved = savedIn(workspace);
   if (!saved) return `${RECORD} is empty or damaged: --compared writes it again`;
   const before = saved.filter((one) => one.startsWith('source:')), lines = primaryLines(workspace), now = lines.map((line) => sourceOf(addressOf(line)));
-  if (!before.length || before.join() === sourceOf(lines.join('\n'))) return '';
   const changed = lines.filter((line, at) => !before.includes(now[at])).map((line) => line.replace(/^\s*[-*] /, ''));
   if (!changed.length && before.every((one) => now.includes(one))) return '';
   return `a Primary line of RESOURCES.md changed (${changed.join(' · ') || 'one is gone'})`;

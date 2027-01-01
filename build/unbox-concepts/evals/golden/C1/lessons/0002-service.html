@@ -12,7 +12,7 @@
 </header>
 <main>
   <div class="tldr"><p>A typical <a href="../reference/concepts.html#service">Service</a> gives clients a stable address. Kubernetes tracks the changing list of backend addresses separately. For a new connection, network rules can translate the Service address into the address of one ready <a href="0001-pod.html">Pod</a>.</p></div>
-  <figure class="draw mid">
+  <figure id="connection-to-pod" class="draw mid">
 <p class="mk-label">How a connection inside the cluster reaches a backend</p>
 <svg viewBox="0 0 760 430" role="img" aria-label="Service and EndpointSlice records above. Below, kube-proxy on the client Node builds network rules that direct traffic to a Pod."><defs><marker id="s1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-comment="Records in etcd"><rect class="fr" x="10" y="10" width="550" height="170" rx="12"/><text class="h" x="24" y="31">Records in etcd</text></g>
@@ -49,7 +49,7 @@
     <doc-claim id="cluster-ip" data-group="net">
       <p><b>clusterIP</b> keeps the Service address stable when Pods change.</p>
       <dl class="kv"><dt>Physical form</dt><dd>An IP address in the Service record and network rules on each <a href="../reference/glossary.html#node">Node</a>. The IP is virtual. A backend answers the request.</dd></dl>
-      <doc-seq label="How a client reaches a Service by name" caption="DNS resolves the name to a clusterIP. Network rules translate the destination to a Pod IP.">
+      <doc-seq id="call-by-service-name" label="How a client reaches a Service by name" caption="DNS resolves the name to a clusterIP. Network rules translate the destination to a Pod IP.">
 <script type="text/plain">
 participants: cli "Client Pod" @app, dns "DNS" @addons, net "Network rules" @net, pod "Backend Pod" @app
 cli -> dns : Service address?
@@ -74,7 +74,7 @@ pod -> cli : reply
     <doc-claim id="selector" data-group="net">
       <p><b>selector</b> matches Pod labels to select the backends of this Service.</p>
       <dl class="kv"><dt>Physical form</dt><dd>Key-value pairs in the Service record. The controller compares them with the <code>metadata.labels</code> of Pods in that namespace.</dd></dl>
-      <figure class="draw mid">
+      <figure id="selector-and-labels" class="draw mid">
 <p class="mk-label">Which Pods match the selector?</p>
 <svg viewBox="0 0 640 210" role="img" aria-label="Two Pods have the required label. A third has a different value."><defs><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g class="bx" data-group="net" data-comment="selector"><rect x="10" y="78" width="150" height="54" rx="7"/><text class="h" x="85" y="100" text-anchor="middle">selector</text><text class="m eg" x="85" y="119" text-anchor="middle">app: orders</text></g>
@@ -98,7 +98,7 @@ pod -> cli : reply
     <doc-claim id="endpoint-slice" data-group="net">
       <p><b>EndpointSlice</b> holds backend addresses and their conditions for a Service.</p>
       <dl class="kv"><dt>Physical form</dt><dd>A separate record in <a href="../reference/glossary.html#etcd">etcd</a>. The controller normally groups up to 100 endpoints per slice and creates more slices as needed.</dd></dl>
-      <doc-machine name="ep" label="How a Pod address changes state" caption="Select a state. Ordinary traffic goes to ready endpoints. A Pod can also be deleted while it is not ready.">
+      <doc-machine id="pod-address-states" name="ep" label="How a Pod address changes state" caption="Select a state. Ordinary traffic goes to ready endpoints. A Pod can also be deleted while it is not ready.">
 <script type="text/plain">
 machine ep initial notReady
 state notReady     # No ordinary traffic.
@@ -118,7 +118,7 @@ terminating -gone-> removed : Pod stops
         <li>When a container <a href="0001-pod.html#restart">restarts</a>, the Pod normally keeps its IP. If the Pod is replaced, the list gets the replacement address.</li>
         <li>The client keeps using the Service. Its <a href="#cluster-ip">clusterIP</a> stays the same.</li>
       </ul>
-      <doc-example label="Three backends for the hostnames Service">
+      <doc-example id="three-backends" label="Three backends for the hostnames Service">
         <doc-mock frame="terminal" title="kubectl get endpointslices" w="560"><template><span class="dim">$</span> kubectl get endpointslices -l kubernetes.io/service-name=hostnames
 NAME              ADDRESSTYPE   PORTS   ENDPOINTS
 hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b></template></doc-mock>
@@ -133,7 +133,7 @@ hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b><
     <doc-claim id="ports" data-group="net">
       <p><b>Service and target ports</b> connect the client to the listening process.</p>
       <dl class="kv"><dt>Physical form</dt><dd>Two fields in the Service record. The network rules translate the port along with the address.</dd></dl>
-      <figure class="draw mid">
+      <figure id="destination-and-port" class="draw mid">
 <p class="mk-label">The destination port before and after translation</p>
 <svg viewBox="0 0 640 90" role="img" aria-label="The client uses port on the Service. The Pod receives traffic on targetPort."><defs><marker id="s3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g class="bx" data-group="app" data-comment="Client Pod"><rect x="10" y="20" width="120" height="50" rx="7"/><text class="h" x="70" y="49" text-anchor="middle">Client Pod</text></g>
@@ -156,7 +156,7 @@ hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b><
     <doc-claim id="service-type" data-group="net">
       <p><b>type</b> determines how clients can reach the Service.</p>
       <dl class="kv"><dt>Physical form</dt><dd>A field in the Service record. Kubernetes can expose a port on Nodes or request a load balancer from the <a href="../reference/glossary.html#cloud">cloud provider</a>.</dd></dl>
-      <figure class="draw mid">
+      <figure id="service-types" class="draw mid">
 <p class="mk-label">How three common Service types build on each other</p>
 <svg viewBox="0 0 640 220" role="img" aria-label="The usual LoadBalancer setup includes a NodePort. NodePort normally includes a ClusterIP.">
 <g data-group="net" data-comment="LoadBalancer"><rect class="fr" x="10" y="10" width="620" height="200" rx="12"/><text class="h" x="26" y="32">LoadBalancer <tspan class="n">load balancer address</tspan></text></g>
@@ -177,8 +177,8 @@ hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b><
   </doc-plan>
 
   <h2 id="manifest">Read the whole manifest</h2>
-  <doc-example label="Service for the orders Pod from lesson 01" invented>
-  <doc-code title="orders-service.yaml" lang="yaml">
+  <doc-example id="service-of-orders" label="Service for the orders Pod from lesson 01" invented>
+  <doc-code id="orders-service-yaml" title="orders-service.yaml" lang="yaml">
 <script type="text/plain">
 apiVersion: v1
 kind: Service
@@ -200,7 +200,7 @@ spec:
   </doc-example>
 
   <h2 id="closed">Still to explore</h2>
-  <table data-not-covered>
+  <table id="next-map-areas" data-not-covered>
     <thead><tr><th>Map area</th><th>Question it answers</th></tr></thead>
     <tbody>
       <tr><td><a href="../reference/glossary.html#deployment">Deployment</a></td><td>What manages replicas, rollouts and rollbacks?</td></tr>

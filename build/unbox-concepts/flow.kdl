@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2027.101.6" skillflow-version="2026.1230.1"
+skillflow 1.0 skill-version="2027.101.9" skillflow-version="2026.1230.1"
 
 context "Teach one topic over many sessions, from the map of the whole topic down to one concept at a time. The teaching workspace keeps the state." {
 	input request "use unbox concepts, with the topic and, optionally, the material, learning goal and workspace."
@@ -107,7 +107,7 @@ phase lesson-rounds ref="A lesson" "Repeat for each lesson, in this session and 
 	step show-lesson by=llm "On phones, check spacing and controls in open cards. Open the file by CLI if possible."
 
 	step study by=human "Read the lesson, open concepts, choose actions or write comments on any element, answer the self-check page. Press the one button and copy the text into the chat." {
-		output response "One Markdown text for the agent: the file of the page, a numbered remark for each element or group with its place, its source in the HTML, its actions (Explain again, Go deeper, Explain why, Give an example, Go wider, Show similar, Show the opposite, Remove) with their reasons and its comment, and the answers under ## Self-check."
+		output response "One Markdown text for the agent: the file of the page, a numbered remark for each element or group with its place, its source in the HTML, its actions (Explain again, Go deeper, Explain why, Give an example, Go wider, Show similar, Show the opposite, Remove) with their reasons and its comment, and the answers under ## Self-check. A remark that was copied is put away when the page changed after the copy."
 	}
 
 	step answer-response by=llm """
@@ -115,7 +115,7 @@ phase lesson-rounds ref="A lesson" "Repeat for each lesson, in this session and 
 
 		- For each comment, correct the page and check it again, or answer in the chat.
 		- When the page is on a website, read it at its address, answer in the chat, write no file, and offer the user a course of their own.
-		- Find each element by its source line. Do each request in a correction of the page, or keep it for the next round.
+		- Find each element by its source line, and keep the id of each block that you correct. Do each request in a correction of the page, or keep it for the next round.
 		- Remove each part with the action `Remove` from the page, with all that it holds, and point the links to it at the glossary. With the reason `I know this`, write a learning record.
 		- Change the content of the concept map only when the top level of the topic changed, and its form when the user asks.
 		- Record teaching preferences in NOTES.md.

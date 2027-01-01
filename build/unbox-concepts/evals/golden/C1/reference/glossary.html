@@ -11,8 +11,8 @@
   <p class="dek">Each part of the <a href="concepts.html">map</a> has a role and a physical form. Two groups have an extra column that compares how their parts behave.</p>
 </header>
 <main>
-  <h2 data-group="bounds"></h2>
-  <table>
+  <h2 id="bounds-group" data-group="bounds"></h2>
+  <table id="bounds-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
     <tbody>
       <tr id="cluster"><td><b>Cluster</b> <a href="concepts.html#cluster">on the map</a></td><td>A control plane and the Nodes it manages.</td><td>A group of virtual or physical machines.</td></tr>
@@ -20,8 +20,8 @@
         <dl class="kv"><dt>Default namespaces</dt><dd><code>default</code>, <code>kube-node-lease</code>, <code>kube-public</code>, <code>kube-system</code></dd></dl></td><td>A record in etcd.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="control"></h2>
-  <table>
+  <h2 id="control-group" data-group="control"></h2>
+  <table id="control-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
     <tbody>
       <tr id="control-plane"><td><b>Control plane</b> <a href="concepts.html#control-plane">on the map</a></td><td>Decides where Pods run and how to reconcile the cluster with its desired state.</td><td>Processes on one or more machines. A managed service provider usually runs them.</td></tr>
@@ -32,8 +32,8 @@
       <tr id="cloud-controller-manager"><td><b>cloud-controller-manager</b> <a href="concepts.html#cloud-controller-manager">on the map</a></td><td>Talks to the cloud provider, for example to create a load balancer. Used with cloud integration.</td><td>A process.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="node"></h2>
-  <table>
+  <h2 id="node-group" data-group="node"></h2>
+  <table id="node-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
     <tbody>
       <tr id="node"><td><b>Node</b> <a href="concepts.html#node">on the map</a></td><td>A machine that runs the containers in Pods.
@@ -43,8 +43,8 @@
       <tr id="kube-proxy"><td><b>kube-proxy</b> <a href="concepts.html#kube-proxy">on the map</a></td><td>Sets network rules that direct Service traffic to backends. Some network plugins replace it.</td><td>A process on the Node and rules in its operating system.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="app"></h2>
-  <table>
+  <h2 id="app-group" data-group="app"></h2>
+  <table id="app-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>If a container crashes</th></tr></thead>
     <tbody>
       <tr id="pod"><td><b><a href="../lessons/0001-pod.html">Pod</a></b> <a href="concepts.html#pod">on the map</a></td><td>The smallest unit Kubernetes schedules. One or more containers run together on a single Node.</td><td>A record in etcd and container processes on the Node.</td><td>The Pod stays on its Node. The kubelet applies the restart policy to the failed container.</td></tr>
@@ -57,8 +57,8 @@
       <tr id="other-workloads"><td><b>StatefulSet, DaemonSet, Job, CronJob</b> <a href="concepts.html#other-workloads">on the map</a></td><td>StatefulSet gives Pods stable identities. DaemonSet runs a Pod on each eligible Node. Job runs work to completion. CronJob creates Jobs on a schedule.</td><td>Records in etcd.</td><td>For a Job, <code>restartPolicy</code> must be <code>OnFailure</code> or <code>Never</code>. With <code>Never</code> the Job can create a new Pod instead of restarting the container.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="net"></h2>
-  <table>
+  <h2 id="net-group" data-group="net"></h2>
+  <table id="net-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th><th data-own>How a Pod uses it</th></tr></thead>
     <tbody>
       <tr id="service"><td><b><a href="../lessons/0002-service.html">Service</a></b> <a href="concepts.html#service">on the map</a></td><td>Gives a changing set of backends a stable address. The default scope is the cluster.</td><td>A record in etcd and network rules on Nodes.</td><td>Cluster DNS resolves the name. The kubelet can also set environment variables such as <code>ORDERS_SERVICE_HOST</code> if the Service existed when the Pod started.</td></tr>
@@ -76,8 +76,8 @@
       <tr id="pv"><td><b>PersistentVolume</b> <a href="concepts.html#pv">on the map</a></td><td>Storage that can outlive a Pod. One bound claim corresponds to one volume.</td><td>A record in etcd and backing storage, such as NFS or a cloud disk.</td><td>Through the claim. Kubernetes finds the volume bound to it.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="addons"></h2>
-  <table>
+  <h2 id="addons-group" data-group="addons"></h2>
+  <table id="addons-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
     <tbody>
       <tr id="network-plugin"><td><b>Network plugin</b> <a href="concepts.html#network-plugin">on the map</a></td><td>Assigns Pod IPs and connects Pods.</td><td>Networking software installed in the cluster.</td></tr>
@@ -85,8 +85,8 @@
       <tr id="observability"><td><b>metrics, logs, UI</b> <a href="concepts.html#observability">on the map</a></td><td>Collect metrics and logs or display cluster state. The mix varies by cluster.</td><td>Separate programs.</td></tr>
     </tbody>
   </table>
-  <h2 data-group="around"></h2>
-  <table>
+  <h2 id="around-group" data-group="around"></h2>
+  <table id="around-terms">
     <thead><tr><th>Name</th><th>What it does</th><th>Physical form</th></tr></thead>
     <tbody>
       <tr id="manifest"><td><b>Manifest</b> <a href="concepts.html#manifest">on the map</a></td><td>Describes an object that must exist in the cluster.</td><td>A text file, usually YAML.</td></tr>

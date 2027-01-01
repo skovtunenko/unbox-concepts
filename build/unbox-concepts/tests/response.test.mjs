@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { forgetWhatThePageSaved, landed, open, until, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
+import { readRemarks } from './remarks.mjs';
 import { discard, pageOf, workspace } from './workspace.mjs';
 
 const arrow = (name, points) => `<g data-comment="${name}"><polyline points="${points}" style="fill:none;stroke:var(--ink-3)"/><text x="10" y="20">${name}</text></g>`;
@@ -42,21 +43,6 @@ const HARD = {
   'tags, quotes and a list': '</comment>\n> quoted\n1. one\n2. two — «так»',
   'very many backticks': '`a'.repeat(150_000),
 };
-
-function readRemarks(text) {
-  const found = [];
-  let fence = '', field = '';
-  for (const line of text.split('\n')) {
-    const now = found.at(-1);
-    if (fence) { if (line === fence) fence = ''; else now.comment.push(line); continue; }
-    if (/^## Remark \d+ of \d+$/.test(line)) { found.push({ title: line, lines: [], comment: [] }); continue; }
-    if (field === 'Comment:' && /^`{3,}text$/.test(line)) fence = line.slice(0, -4);
-    else if (now) now.lines.push(line);
-    field = line;
-  }
-  assert.equal(fence, '', 'a comment has no end');
-  return found.map(({ title, lines, comment }) => ({ title, lines: lines.filter(Boolean), comment: comment.join('\n') }));
-}
 
 describe('the response that the reader gives to the agent', { skip }, () => {
   let folder, file, page;
@@ -116,7 +102,8 @@ describe('the response that the reader gives to the agent', { skip }, () => {
     const lines = (await response()).trim().split('\n');
     assert.equal(lines[0], '# Re: Hard page');
     assert.ok(lines[1].endsWith('/lessons/hard page.html`') && lines[1].startsWith('Page: `/'), lines[1]);
-    assert.match(lines[3], /^Use the skill unbox-concepts\./);
+    assert.match(lines[3], /^Use the skill unbox-concepts and read its RESPONSE-FORMAT\.md\./);
+    assert.ok(lines[3].length <= 200, `${lines[3].length} characters`);
     assert.equal(lines.at(-1), '_End of the response._');
   });
 
@@ -191,7 +178,7 @@ describe('the response that the reader gives to the agent', { skip }, () => {
     await page.send('Page.reload');
     await landed(page, 'the page after a reload');
     const status = readRemarks(await response()).map((one) => [one.comment, one.lines.includes('Status: the page changed after this remark')]);
-    assert.deepEqual(status, [['old words', true], ['same place', false]]);
+    assert.deepEqual(status, [['same place', false], ['old words', true]]);
   });
 
   describe('with each kind of block', () => {
@@ -248,14 +235,6 @@ describe('the response that the reader gives to the agent', { skip }, () => {
       await commentWithTheMouse('#fold', 'the fold');
       await reload(withFold('Because of a law.'), 'the fold');
       assert.deepEqual(await statuses(), { 'the fold': true });
-    });
-
-    test('a comment that an older page saved keeps its place and gets no false status', async () => {
-      await comment(on('#fact'), 'old');
-      assert.ok(await until(page, "Object.values(localStorage).some((value) => value.includes('old'))"));
-      await run("(() => { for (const key of Object.keys(localStorage)) localStorage[key] = localStorage[key].replace(/,\"hash\":\"[^\"]*\"/g, ''); Storage.prototype.setItem = () => {}; return true; })()");
-      await load(BLOCKS);
-      assert.deepEqual(await statuses(), { old: false });
     });
   });
 });

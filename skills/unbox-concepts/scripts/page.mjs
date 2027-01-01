@@ -272,6 +272,9 @@ if (ws) {
 const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema', 'doc-tree', 'doc-calls', 'doc-machine', 'doc-mock', 'doc-shot', 'doc-quote', 'doc-ask', 'doc-note', 'doc-aside', 'doc-contrast', 'doc-example', 'doc-draft', 'doc-plan', 'doc-claim']);
 for (const m of html.matchAll(/<(doc-[a-z]+)\b/g)) if (!KNOWN.has(m[1])) err(`line ${lineOf(m.index)}: unknown element <${m[1]}> — use one of the known: ${[...KNOWN].join(' ')}`);
 const ids = {}; for (const m of html.matchAll(/\sid=["']([^"']+)["']/g)) { if (ids[m[1]]) err(`duplicate id="${m[1]}" (lines ${ids[m[1]]} and ${lineOf(m.index)}) — give one of the two another id, and correct the links to it`); ids[m[1]] = lineOf(m.index); }
+{ const visible = html.replace(/<!--[\s\S]*?-->|<(script|template)\b[\s\S]*?<\/\1>/gi, (s) => ' '.repeat(s.length));
+  const bare = [...visible.matchAll(/<(h2|figure|table|doc-(?:flow|seq|machine|calls|example|code))\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)].filter((m) => !attrs(m[2]).id);
+  if (bare.length) err(`no id on ${bare.map((m) => `line ${lineOf(m.index)} <${m[1].toLowerCase()}>`).join(', ')} — name each one by its meaning, not by a number, and keep the id when you correct the block: a remark of the reader finds its place by it`); }
 if (MAP_PAGE.test(inPath)) for (const { id, index } of homesOnMaps(html, flowOf)) ids[id] ??= lineOf(index);
 for (const m of html.matchAll(/<doc-example\b([^>]*)>/g)) if (!/\blabel=["'][^"']+["']/.test(m[1])) warn(`line ${lineOf(m.index)} <doc-example>: no label="" — say what the example shows`);
 { const blank = (s) => s.replace(/[^\n]/g, ' '), rest = html.replace(/<doc-example\b[\s\S]*?<\/doc-example>/g, blank).replace(/<figure\b[\s\S]*?<\/figure>/g, (s) => (/class=["'][^"']*\beg\b/.test(s) ? blank(s) : s));

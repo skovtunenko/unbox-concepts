@@ -365,7 +365,7 @@ describe('feedback on any element of a page', { skip }, () => {
 
     test('a drag over the line numbers and Shift with a line number each give one mark for the lines, and the response names the range', async () => {
       await see('doc-code'); await drag(await spot('doc-code tr:nth-child(1) .ln'), await spot('doc-code tr:nth-child(3) .ln')); assert.match(await path(), /Lines 1–3$/); await type('Too long'); await press('Enter');
-      assert.equal(await run("document.querySelectorAll('.nw-tint.band').length"), 1); assert.match(await response(), /Place: [^\n]*Dockerfile:L1-L3 “[^\n]+ … [^\n]+”\nSource: `<doc-code [^\n]+\nComment:\n```text\nToo long\n```\n/);
+      assert.equal(await run("document.querySelectorAll('.nw-tint.band').length"), 1); assert.match(await response(), /Place: [^\n]*Dockerfile:L1-L3 “[^\n]+ … [^\n]+”\nSource: `id="dockerfile-steps"`\nComment:\n```text\nToo long\n```\n/);
       await see('doc-code'); await click(await spot('doc-code tr:nth-child(2) .src')); await clickWith(SHIFT, await spot('doc-code tr:nth-child(3) .ln')); assert.match(await path(), /Lines 2–3$/);
     });
 

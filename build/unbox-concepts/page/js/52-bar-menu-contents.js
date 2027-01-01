@@ -18,15 +18,16 @@ function openSheet(title, bodyNodes, footerNodes) {
   document.body.append(sheetBg); (sheetBg.querySelector('.nw-btn.primary') || sheetBg.querySelector('.nw-btn')).focus({ preventScroll: true });
 }
 function openResponse() {
-  const r = buildResponse();
+  const r = buildResponse(), sent = { page: written.sign, t: Math.max(Date.now(), ...markKeys('').flatMap(partsOf).map((d) => d.t)) };
   const pre = h('pre', null, r.md);
   const ans = readAnswers(); const asks = $$('doc-ask'); const nTodo = asks.filter((a) => askTodo(a, ans)).length;
   const list = asks.length ? h('div', { class: 'nw-asks' }, h('div', { class: 'ttl' }, asks.some(isTest) ? T.questions : T.decisions, h('b', { class: nTodo ? 'todo' : '' }, nTodo ? T.toAnswer.replace('{n}', nTodo) : T.allAnswered)),
     asks.map((a, i) => { const st = isTest(a) ? testState(a) : askChanged(a, ans) ? 'changed' : S.seen[a.id] ? 'kept' : 'todo'; const no = a.closest('doc-claim')?.dataset.no;
       return h('button', { class: 'nw-askrow ' + st, onclick: () => goToAsk(a) }, h('span', { class: 'k' }, String(i + 1)), h('span', { class: 'q' }, askQ(a, i), h('small', null, [no ? `claim ${no}` : '', words(askPick(a, ans), 9)].filter(Boolean).join(' · '))), h('span', { class: 's' }, { todo: T.todo, kept: T.asProposed, changed: T.changed, right: '✓ ' + T.right, wrong: '✗ ' + T.wrong, agent: T.forAgent }[st])); })) : null;
-  const copy = h('button', { class: 'nw-btn primary', onclick: async () => { try { await navigator.clipboard.writeText(r.md); toast(T.copied); } catch { const ta = h('textarea'); ta.value = r.md; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(T.copied); } } }, T.copy);
-  const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = T.resetAsk; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = T.reset; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; S.checked = {}; S.reqs = {}; S.gone = {}; S.open = {}; dropPhrases(); $$('ol.rank').forEach((ol) => { delete ol.dataset.moved; }); writeAnswers(S.defaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} onFormChange(); closeSheet(); toast(T.reset); } }, T.reset);
-  openSheet(T.response, [list, h('p', { class: 'hint' }, r.nAsks || r.nChanged + r.nComments + r.nDrafts ? T.hint : T.howTo), pre], [reset, h('span', { class: 'sp' }), copy]);
+  const copy = h('button', { class: 'nw-btn primary', onclick: async () => { let copied = true; try { await navigator.clipboard.writeText(r.md); } catch { const ta = h('textarea'); ta.value = r.md; document.body.append(ta); ta.select(); copied = document.execCommand('copy'); ta.remove(); } if (copied) { S.sent = sent; save(); } toast(copied ? T.copied : T.copyFail); } }, T.copy);
+  const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = T.resetAsk; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = T.reset; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; S.checked = {}; S.reqs = {}; S.gone = {}; S.open = {}; S.away = []; dropPhrases(); $$('ol.rank').forEach((ol) => { delete ol.dataset.moved; }); writeAnswers(S.defaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} onFormChange(); closeSheet(); toast(T.reset); } }, T.reset);
+  const away = S.away.length ? h('p', { class: 'hint nw-put-away' }, T.putAway.replace('{n}', S.away.length), ' ', h('button', { type: 'button', class: 'nw-btn', onclick: () => { bringBack(); openResponse(); } }, T.bringBack)) : null;
+  openSheet(T.response, [list, h('p', { class: 'hint' }, r.nAsks || r.nChanged + r.nComments + r.nDrafts ? T.hint : T.howTo), away, pre], [reset, h('span', { class: 'sp' }), copy]);
 }
 function refreshChrome() {
   if (!bar) return;

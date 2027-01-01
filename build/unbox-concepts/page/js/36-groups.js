@@ -332,7 +332,7 @@ document.addEventListener('pointermove', (e) => { if (!keyHeld(e) && !e.buttons)
 function moveMarks(a, b) {
   const [ka, kb] = [keyOf(a), keyOf(b)], places = placesOf(b), text = [S.comments[kb]?.text, S.comments[ka]?.text].filter(Boolean).join('\n');
   if (text) S.comments[kb] = { t: Date.now(), ...S.comments[ka], places, text }; delete S.comments[ka];
-  REQS.forEach(([k]) => { const d = S.reqs[reqId(k, ka)]; if (d) S.reqs[reqId(k, kb)] = { ...d, places }; delete S.reqs[reqId(k, ka)]; }); if (S.gone[ka]) S.gone[kb] = { ...S.gone[ka], places }; delete S.gone[ka]; save();
+  REQS.forEach(([k]) => { const d = S.reqs[reqId(k, ka)]; if (d) S.reqs[reqId(k, kb)] = { ...d, places }; delete S.reqs[reqId(k, ka)]; }); if (S.gone[ka]) S.gone[kb] = { ...S.gone[ka], places }; delete S.gone[ka]; edited(kb); save();
 }
 document.addEventListener('mousedown', (e) => { if (sweep || ((e.shiftKey || e.metaKey || e.ctrlKey) && e.target.closest?.('svg') && root?.contains(e.target))) e.preventDefault(); });
 function drawingUnder({ target, offsetX, offsetY }) {
