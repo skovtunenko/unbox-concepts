@@ -1,7 +1,6 @@
 const NW = {};
 const HAS_DOM = typeof document !== 'undefined';
 
-/* ───────────────────────── utils ───────────────────────── */
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const words = (s, n) => { const w = String(s).trim().split(/\s+/); return w.slice(0, n).join(' ') + (w.length > n ? '…' : ''); };
@@ -14,7 +13,6 @@ function dedent(text) {
   const ind = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length), 999);
   return lines.map((l) => l.slice(ind === 999 ? 0 : ind)).join('\n');
 }
-/** A block's source: its <script type="text/plain"> child if present, else its own text. */
 function srcOf(el) {
   const s = el.querySelector(':scope > script[type="text/plain"]');
   return dedent(s ? s.textContent : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''));
@@ -23,14 +21,13 @@ const MARK = { '+': 'new', '-': 'gone', '~': 'mod', '!': 'hl' };
 function takeMark(line) { const m = line.match(/^([+\-~!])\s+(?=\S)|^([+\-!])(?=[A-Za-z_])/); return m && !/^--/.test(line) && !/^->/.test(line) ? [MARK[m[1] || m[2]], line.slice(m[0].length)] : [null, line]; }
 NW.util = { esc, dedent, srcOf };
 
-/* ───────────────────────── parsers (pure) ───────────────────────── */
 const SHAPES = new Set(['box', 'pill', 'diamond', 'db', 'circle', 'note', 'hex', 'actor']);
 const TONES = new Set(['amber', 'red', 'muted', 'ink']);
+const ANOTHER_PAGE = /\.html?(#|$)/;
 const EDGE_RE = /^(\S+)\s+(<?)(-->|->|=>|==>|-x->|\.\.>|--(?=\s))\s*(\S+?)(?:\s*:\s*(.*))?$/;
 
 NW.shownTone = (n) => (n.group && !n.mark ? '' : n.tone);
 
-/** Flow DSL → { nodes:{id:{id,label,sub,shape,tone,mark,href,detail}}, edges:[], grid:[[id|null]], groups:[{label,ids,group}], dir, errors:[] } */
 NW.parseFlow = function parseFlow(text) {
   const m = { nodes: {}, order: [], edges: [], grid: [], groups: [], dir: 'TB', errors: [] };
   const node = (id, ln) => { if (!/^[\w.-]+$/.test(id)) m.errors.push(`line ${ln}: bad node id "${id}" — use letters, digits, ".", "_" and "-" with no space, and put the text after "=": id = Label`); if (!m.nodes[id]) { m.nodes[id] = { id, label: id, sub: '', shape: 'box', tone: '', group: '', mark: null, href: '', detail: [] }; m.order.push(id); } return m.nodes[id]; };
@@ -38,12 +35,12 @@ NW.parseFlow = function parseFlow(text) {
   text.split('\n').forEach((raw, i) => {
     const ln = i + 1;
     if (!raw.trim() || /^\s*\/\//.test(raw)) return;
-    if (/^\s+\S/.test(raw) && last) { last.detail.push(raw.trim()); return; }   // indented → detail of previous node
+    if (/^\s+\S/.test(raw) && last) { last.detail.push(raw.trim()); return; }
     let line = raw.trim(); last = null;
     let [mark, rest] = takeMark(line); line = rest;
     let mm;
     if ((mm = line.match(/^dir\s*[:=]?\s*(LR|TB)$/i))) { m.dir = mm[1].toUpperCase(); return; }
-    if (line.startsWith('|')) {                                                     // grid row
+    if (line.startsWith('|')) {
       const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
       m.grid.push(cells.map((c) => (c && c !== '.' && c !== '·') ? (node(c, ln), c) : null)); return;
     }
@@ -52,26 +49,24 @@ NW.parseFlow = function parseFlow(text) {
       m.groups.push({ label: mm[1] || mm[2], ids, group: mm[3] || '' }); return;
     }
     if ((mm = line.match(EDGE_RE))) {
-      const [, a, back, op, b, said] = mm; node(a, ln); node(b, ln); if (back) m.errors.push(`line ${ln}: "${a} <-> ${b}" has two arrow heads — write one line for each direction, each with its own verb: ${a} -> ${b} : … and ${b} -> ${a} : …`); const count = (said || '').match(/\s*\[([\w.*]{1,5}):([\w.*]{1,5})\]\s*$/), label = count ? said.slice(0, count.index) : said;   // ubc: [1:N] at the end of a label puts 1 and N at the two ends of the line, and "--" is a line with no arrow head
+      const [, a, back, op, b, said] = mm; node(a, ln); node(b, ln); if (back) m.errors.push(`line ${ln}: "${a} <-> ${b}" has two arrow heads — write one line for each direction, each with its own verb: ${a} -> ${b} : … and ${b} -> ${a} : …`); const count = (said || '').match(/\s*\[([\w.*]{1,5}):([\w.*]{1,5})\]\s*$/), label = count ? said.slice(0, count.index) : said;
       m.edges.push({ from: a, to: b, counts: count && [count[1], count[2]], plain: op === '--', label: (label || '').trim(), dash: op === '-->' || op === '..>', bold: op === '=>' || op === '==>', mark, ln }); return;
     }
-    if ((mm = line.match(/^([\w.-]+)\s*=\s*(.*)$/))) {                               // node def
+    if ((mm = line.match(/^([\w.-]+)\s*=\s*(.*)$/))) {
       const n = node(mm[1], ln); let body = mm[2];
       const attr = body.match(/\[([^\]]*)\]\s*$/); if (attr) { body = body.slice(0, attr.index).trim();
-        attr[1].split(/[\s,]+/).filter(Boolean).forEach((t) => { if (SHAPES.has(t)) n.shape = t; else if (t === 'hatch') n.hatch = true; else if (TONES.has(t)) n.tone = t; else if (t.startsWith('@')) n.group = t.slice(1); else if (t.startsWith('#') || /\.html?(#|$)/.test(t)) n.href = t;   /* ubc: a link to another page too */ else m.errors.push(`line ${ln}: unknown node attribute "${t}" — use one of these (shapes: ${[...SHAPES].join(' ')}; tones: ${[...TONES].join(' ')}; the group of the concept: @id; hatch, with hatch="what it means" on the <doc-flow>)`); }); }
+        attr[1].split(/[\s,]+/).filter(Boolean).forEach((t) => { if (SHAPES.has(t)) n.shape = t; else if (t === 'hatch') n.hatch = true; else if (TONES.has(t)) n.tone = t; else if (t.startsWith('@')) n.group = t.slice(1); else if (t.startsWith('#') || ANOTHER_PAGE.test(t)) n.href = t; else m.errors.push(`line ${ln}: unknown node attribute "${t}" — use one of these (shapes: ${[...SHAPES].join(' ')}; tones: ${[...TONES].join(' ')}; the group of the concept: @id; hatch, with hatch="what it means" on the <doc-flow>)`); }); }
       const parts = body.split(/\s+\/\s+/); n.label = parts[0].replace(/\\n/g, '\n') || n.id; n.sub = parts.slice(1).join(' / ');
       if (mark) n.mark = mark; last = n; return;
     }
     if (/^[\w.-]+$/.test(line)) { const n = node(line, ln); if (mark) n.mark = mark; last = n; return; }
     m.errors.push(`line ${ln}: couldn't parse "${line}" — expected  id = Label [attrs]  |  a -> b : label  |  | a | b |  |  group Name: a b`);
   });
-  // grid sanity
   const seen = {}; m.grid.forEach((row, r) => row.forEach((id, c) => { if (!id) return; if (seen[id]) m.errors.push(`grid: "${id}" appears twice (${seen[id]} and ${r},${c}) — leave it in one cell and write "." in the other`); seen[id] = `${r},${c}`; }));
   if (m.grid.length) m.order.forEach((id) => { if (!seen[id]) m.errors.push(`grid: node "${id}" is used but has no cell — add it to a | row |`); });
   return m;
 };
 
-/** Sequence DSL → { actors:[{id,label}], steps:[{kind:'msg'|'note'|'div', ...}], errors } */
 NW.parseSeq = function parseSeq(text) {
   const m = { actors: [], steps: [], errors: [] }; const idx = {};
   const actor = (id, label, group) => { if (!(id in idx)) { idx[id] = m.actors.length; m.actors.push({ id, label: label || id, group: '' }); } else if (label) m.actors[idx[id]].label = label; if (group) m.actors[idx[id]].group = group; };
@@ -88,7 +83,6 @@ NW.parseSeq = function parseSeq(text) {
   return m;
 };
 
-/** Tree DSL (indented paths) → { rows:[{depth,name,dir,note,mark,last:[]}], errors } */
 NW.parseTree = function parseTree(text) {
   const rows = []; const errors = [];
   text.split('\n').forEach((raw) => {
@@ -99,28 +93,17 @@ NW.parseTree = function parseTree(text) {
   });
   const levels = [...new Set(rows.map((r) => r.ind))].sort((a, b) => a - b);
   rows.forEach((r) => { r.depth = levels.indexOf(r.ind); });
-  // compute "is last sibling" chain for guides
   rows.forEach((r, i) => { r.last = []; for (let d = 0; d <= r.depth; d++) { let last = true; for (let j = i + 1; j < rows.length; j++) { if (rows[j].depth < d) break; if (rows[j].depth === d) { last = false; break; } } r.last[d] = last; } });
   return { rows, errors };
 };
 
-/** Call-tree diff DSL → { roots:[node], nodes:[node], errors }
- *  node = { id, depth, mark:' '|'+'|'-'|'~'|'?', name, kind, loc, file, line, note, tags:{ui,net,data,cond,new}, children, parent }
- *  line grammar:  [mark] <indent> name  [@ file[:line]]  [-- note]      indent = 2 spaces per level (tabs ok)
- *  name conventions:  <Comp/> → ui · post(/…) | POST … | fetch( → net · if (…) / else → cond · **bold** or *x* → new symbol
- *  a leading `…` line ("… 5 framework frames") is a collapsed gap row */
 NW.parseCalls = function parseCalls(text) {
   const m = { roots: [], nodes: [], errors: [] }; const stack = [];
-  // pass 1: split mark from body, measure indent of the body; depth is relative to the shallowest line
   const pre = []; text.replace(/\t/g, '  ').split('\n').forEach((raw, i) => {
     if (!raw.trim() || /^\s*\/\//.test(raw)) return;
-    // column 0 is the rail: a mark char or a space. Body indent is measured from column 1, so
-    //   "+   foo()"  and  "    foo()"  are the same depth (2 spaces per level after the rail).
     let mark = ' ', line = raw; const mm = raw.match(/^([+\-~?·=])(?=[ \t])/); if (mm) { mark = mm[1] === '·' || mm[1] === '=' ? ' ' : mm[1]; line = ' ' + raw.slice(1); }
     pre.push({ ln: i + 1, mark, col: line.match(/^ */)[0].length, marked: !!mm, line });
   });
-  // depth 0 = the body column of the shallowest MARKED line (marks sit in column 0, so a root reads "+ foo" / "~ foo");
-  // an unmarked root may start at column 0 or at that same column — both are depth 0. 2 spaces per level after that.
   const marked = pre.filter((x) => x.marked); const base = marked.length ? Math.min(...marked.map((x) => x.col)) : Math.min(...pre.map((x) => x.col), 0);
   pre.forEach(({ ln, mark, col, marked: isM, line }) => {
     const rel = isM ? col - base : (col < base ? 0 : col - base);

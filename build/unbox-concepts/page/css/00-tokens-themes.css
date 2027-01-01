@@ -1,5 +1,5 @@
 /* page.css: the stylesheet of every page of unbox-concepts. Do not read it to write a page: see PAGE-BLOCKS.md of the skill.
-   Adapted from the html-plan stylesheet (htmlplan.css, Apache-2.0): the colour tokens and the type scale are ours, and the rules for learning pages stand after "ubc:".
+   A changed version of the html-plan stylesheet (htmlplan.css) by Thariq Shihipar, under the MIT license: the colour tokens and the type scale are ours.
    page.css is built from the parts in build/productivity/unbox-concepts/page/css/ by build.mjs of that folder: a change goes into a part, not into page.css.
    htmlplan — one stylesheet for every coding artifact.
    Tokens first; everything else reads from them. Light + dark.

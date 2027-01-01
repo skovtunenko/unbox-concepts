@@ -29,19 +29,19 @@
 <a class="bx" data-group="control" href="../reference/glossary.html#kube-scheduler" data-comment="kube-scheduler"><rect x="540" y="122" width="156" height="36" rx="7"/><text class="h" x="618" y="138" text-anchor="middle">kube-scheduler</text><text class="s" x="618" y="152" text-anchor="middle">in the control plane</text></a>
 <g class="bx" data-group="node" data-comment="Linux kernel"><rect x="540" y="166" width="156" height="36" rx="7"/><text class="h" x="618" y="182" text-anchor="middle">Linux kernel</text><text class="s" x="618" y="196" text-anchor="middle">on each Node</text></g>
 <a class="bx" data-group="node" href="../reference/glossary.html#kubelet" data-comment="kubelet"><rect x="540" y="210" width="156" height="184" rx="7"/><text class="h" x="618" y="300" text-anchor="middle">kubelet</text><text class="s" x="618" y="314" text-anchor="middle">one per Node</text></a>
-<path class="ln" d="M538 96 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 96 H284" data-comment="container runtime pulls the image in the field image" marker-end="url(#a2)"/>
 <text class="v" x="416" y="90" text-anchor="middle">pulls the image</text>
-<path class="ln" d="M538 140 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 140 H284" data-comment="kube-scheduler checks Node capacity for resources.requests" marker-end="url(#a2)"/>
 <text class="v" x="416" y="134" text-anchor="middle">checks Node capacity</text>
-<path class="ln" d="M538 184 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 184 H284" data-comment="Linux kernel enforces resources.limits for CPU and RAM" marker-end="url(#a2)"/>
 <text class="v" x="416" y="178" text-anchor="middle">enforces CPU and RAM limits</text>
-<path class="ln" d="M538 228 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 228 H284" data-comment="kubelet tests readiness for traffic with readinessProbe" marker-end="url(#a2)"/>
 <text class="v" x="416" y="222" text-anchor="middle">tests readiness for traffic</text>
-<path class="ln" d="M538 272 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 272 H284" data-comment="kubelet checks for a hang with livenessProbe" marker-end="url(#a2)"/>
 <text class="v" x="416" y="266" text-anchor="middle">checks for a hang</text>
-<path class="ln" d="M538 332 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 332 H284" data-comment="kubelet sets up volumes" marker-end="url(#a2)"/>
 <text class="v" x="416" y="326" text-anchor="middle">sets up volumes</text>
-<path class="ln" d="M538 376 H284" marker-end="url(#a2)"/>
+<path class="ln" d="M538 376 H284" data-comment="kubelet applies restartPolicy" marker-end="url(#a2)"/>
 <text class="v" x="416" y="370" text-anchor="middle">applies restart policy</text>
 <g data-comment="Counts at line ends"><text class="v n" x="311" y="153" text-anchor="start">0..1</text><text class="v n" x="521" y="153" text-anchor="end">1</text>
 <text class="v n" x="311" y="197" text-anchor="start">0..1</text><text class="v n" x="521" y="197" text-anchor="end">1</text>
@@ -96,11 +96,11 @@
 <g class="bx" data-comment="Another Pod"><rect x="562" y="54" width="118" height="50" rx="7"/><text class="h" x="621" y="76" text-anchor="middle">Another Pod</text><text class="s" x="621" y="92" text-anchor="middle">its own IP</text></g>
 <path class="ln" d="M190 79 H290"/>
 <text class="v" x="240" y="72" text-anchor="middle">localhost</text>
-<path class="ln" d="M106 106 V174" marker-end="url(#a3)"/>
+<path class="ln" d="M106 106 V174" data-comment="Log writer writes to Shared volume" marker-end="url(#a3)"/>
 <text class="v" x="114" y="144">writes</text>
-<path class="ln" d="M374 106 V174" marker-end="url(#a3)"/>
+<path class="ln" d="M374 106 V174" data-comment="Log reader reads from Shared volume" marker-end="url(#a3)"/>
 <text class="v" x="366" y="144" text-anchor="end">reads</text>
-<path class="ln" d="M560 79 H458" marker-end="url(#a3)"/>
+<path class="ln" d="M560 79 H458" data-comment="Another Pod reaches the containers through the Pod IP" marker-end="url(#a3)"/>
 <text class="v" x="516" y="72" text-anchor="middle">via Pod IP</text><text class="v n" x="555" y="93" text-anchor="end">N</text><text class="v n" x="476" y="93" text-anchor="start">1</text></svg>
 <figcaption>The collector reads the file the app writes. Other Pods use the Pod IP. Container names come from the <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#example-1">documentation example</a>.</figcaption></figure>
       <p>The app only logs to a local file. Its collector forwards each line to a server. They share one <code>emptyDir</code>. In another Pod, the same path on a separate <code>emptyDir</code> would be empty.</p>

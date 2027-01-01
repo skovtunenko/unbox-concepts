@@ -1,4 +1,4 @@
-/* ubc: the glossary page. The heading of a group says that its colour is the colour on the map. Each cell gets the title of its column, and each cell of a column that only this group has gets the mark of that column. When the columns do not fit, each row is a card, and the window over the page shows the same card. */
+/* the glossary page. The heading of a group says that its colour is the colour on the map. Each cell gets the title of its column, and each cell of a column that only this group has gets the mark of that column. When the columns do not fit, each row is a card, and the window over the page shows the same card. */
 const GLOSSARY = /\/glossary(?:\.packed)?\.html$/, COLUMN_NEEDS_PX = 180;
 function titleCells(table) {
   const heads = $$('thead th', table);

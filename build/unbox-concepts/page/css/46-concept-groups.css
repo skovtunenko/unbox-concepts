@@ -1,4 +1,4 @@
-/* ubc: the groups of concepts. A box, a pill and a heading with data-group take the colour of the group: 00-tokens-themes.css makes it from the numbers that 58-concept-groups.js gives to each group. The key under a drawing has a small box for each group and a line for each sign, and the boxes of the other groups fade when the reader presses one. */
+/* The groups of concepts. A box, a pill and a heading with data-group take the colour of the group: 00-tokens-themes.css makes it from the numbers that 58-concept-groups.js gives to each group. The key under a drawing has a small box for each group and a line for each sign, and the boxes of the other groups fade when the reader presses one. */
 svg [data-group] > :is(rect, ellipse, circle, polygon),
 svg :is(rect, ellipse, circle, polygon, path)[data-group],
 svg.nw .node[data-group]:not(.new, .gone, .mod) > :is(rect, path, ellipse),

@@ -1,4 +1,4 @@
-/* ubc: the small map of the course at the bottom of the menu, and the map page inside its frame (?peek=mini): only the drawing, with the lit boxes bright and the rest dim. */
+/* The small map of the course at the bottom of the menu, and the map page inside its frame (?peek=mini): only the drawing, with the lit boxes bright and the rest dim. */
 .nw-mini { display: none; }
 @media (min-width: 1180px) and (min-height: 700px) {
   .nw-toc.rail .nw-mini { position: relative; display: block; flex: none; margin-top: auto; padding-top: 33px; }

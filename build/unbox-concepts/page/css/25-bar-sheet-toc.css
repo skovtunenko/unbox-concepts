@@ -203,7 +203,6 @@
   .nw-bar .nw-toc-btn { border-color: ButtonText; }
 }
 
-/* ── TOC ──────────────────────────────────────────── */
 .nw-toc { font-size: var(--fs-small); line-height: var(--lh-title); }
 .nw-toc a { color: var(--ink-2); text-decoration: none; display: block; padding: 4px 10px; }
 @media (hover: hover) { .nw-toc a:hover { color: var(--ink); } } .nw-toc a.on, .nw-toc a.ask.on { color: var(--ink); font-weight: var(--fw-strong); }

@@ -1,10 +1,9 @@
 * { box-sizing: border-box; }
 html { overflow-x: hidden; background: var(--paper); color: var(--ink); font: var(--fw-text) var(--fs-body)/var(--lh-text) var(--sans); -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
-body { margin: 0; padding: 40px 20px 120px; overflow-x: hidden; overflow-x: clip; }   /* clip, so sticky rows still use the viewport */
+body { margin: 0; padding: 40px 20px 120px; overflow-x: hidden; overflow-x: clip; }
 body > header, body > main, body > footer, body > section, body > article { max-width: var(--col); margin: 0 auto; }
 @media (min-width: 1180px) { body.has-toc { padding-left: 260px; } }
 
-/* ── type ─────────────────────────────────────────── */
 h1 { font: var(--fw-medium) var(--fs-h1)/var(--lh-head) var(--serif); margin: 0 0 12px; text-wrap: balance; }
 h2 { font: var(--fw-medium) var(--fs-h2)/var(--lh-head) var(--serif); margin: 48px 0 12px; padding-top: 8px; text-wrap: balance; position: relative; }
 .sec-n { margin-inline-end: .35em; font: var(--fw-text) var(--fs-h3)/var(--lh-solid) var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; } .sec-n > span { margin-inline-end: .12em; color: var(--accent); }
@@ -33,13 +32,11 @@ th { font-family: var(--sans); font-weight: var(--fw-title); color: var(--ink-2)
 img, svg, video { max-width: 100%; height: auto; }
 :where(figure svg text:not([fill], [fill] *)) { fill: var(--ink); }
 
-/* header bits */
 .dek { font-size: var(--fs-body); line-height: var(--lh-small); color: var(--ink-2); margin: 0 0 16px; max-width: 62ch; }
 
 .tldr { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; margin: 22px 0; box-shadow: var(--shadow); }
 .tldr > :last-child { margin-bottom: 0; }
 
-/* ── layout utilities ─────────────────────────────── */
 @media (min-width: 641px) { main > :is(.wide, figure:has(> .wide)) { width: min(var(--wide), 100vw - var(--beside)); max-width: none; position: relative; left: 50%; transform: translateX(-50%); } }
 @media (min-width: 1180px) { body.has-toc { --beside: 300px; } }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin: 0 0 18px; align-items: start; }

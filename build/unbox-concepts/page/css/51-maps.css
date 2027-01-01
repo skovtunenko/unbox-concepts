@@ -1,4 +1,4 @@
-/* ubc: the map page. A box that opens the map of a part has a double frame, a concept that has its home on another map has no fill, and the band of the map of a part holds the way back: the whole map in small with that part lit. */
+/* The map page. A box that opens the map of a part has a double frame, a concept that has its home on another map has no fill, and the band of the map of a part holds the way back: the whole map in small with that part lit. */
 @media (min-width: 901px) {
   .nw-map-page body {
     --col: min(900px, 100vw - 132px);

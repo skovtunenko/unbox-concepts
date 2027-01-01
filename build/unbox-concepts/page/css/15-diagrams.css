@@ -28,7 +28,6 @@ svg.nw .group rect { fill: none; stroke: var(--tone, var(--ink-3)); stroke-width
 svg.nw .group text { font: var(--fw-title) var(--fs-draw) var(--sans); fill: var(--tone-ink, var(--ink)); stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 svg.nw marker path { fill: var(--ink-3); stroke: none; }
 svg.nw marker#nw-arr-new path { fill: var(--green); } svg.nw marker#nw-arr-gone path { fill: var(--red); } svg.nw marker#nw-arr-took path { fill: var(--ink); } svg.nw marker#nw-arr-can path { fill: var(--accent); }
-/* seq */
 svg.nw .life { stroke: var(--field-line); stroke-width: 1.2; }
 svg.nw .actor rect { fill: var(--card); stroke: var(--ink-3); stroke-width: 1.4; rx: var(--r-sm); } svg.nw .actor text { fill: var(--ink); font-weight: var(--fw-title); text-anchor: middle; dominant-baseline: central; }
 svg.nw .msg path { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
@@ -40,11 +39,9 @@ svg.nw .sdiv line { stroke: var(--field-line); } svg.nw .sdiv text { font: var(-
 svg.nw :is(.msg, .sdiv) text { stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 svg.nw .msg { cursor: pointer; }
 
-/* ── doc-schema ───────────────────────────────────── */
 doc-schema { display: block; margin: 0 0 22px; }
 doc-schema > doc-code { margin: 0; } doc-schema > doc-code .c-head .c-lang { margin-right: 4px; }
 
-/* ── doc-calls ────────────────────────────────────── */
 doc-calls { display: block; margin: 0 0 22px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); font-variant-ligatures: none; }
 doc-calls > script, doc-calls > template { display: none; }
 .cl-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--sunk); border-bottom: 1px solid var(--line-2); font-size: var(--fs-code); color: var(--ink-2); flex-wrap: wrap; }
@@ -78,7 +75,6 @@ doc-calls > script, doc-calls > template { display: none; }
 .cl-det { position: relative; min-width: min(560px, 100%); margin: 9px 12px 10px calc(26px + var(--d, 0) * 3ch + 3ch); padding: 10px 12px; border: 1px solid var(--pin-line); background: var(--pin-soft); border-radius: var(--r-sm); font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); white-space: normal; }
 .cl-det > :last-child, .cl-det doc-code, .cl-det doc-schema, .cl-det doc-mock, .cl-det doc-flow, .cl-det doc-seq { margin-bottom: 0; }
 .cl-det doc-code { font-size: var(--fs-code); } .cl-det .fig-frame { padding: 8px; } .cl-det .fig-cap, .cl-det .mk-cap { font-size: var(--fs-small); }
-/* inline code excerpt (click a row → the code it stands for) */
 .cl-ex-hd { display: flex; gap: 10px; align-items: baseline; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); margin: 0 0 6px; flex-wrap: wrap; }
 .cl-ex-path { color: var(--ink); font-weight: var(--fw-title); } .cl-ex-kind { font-size: var(--fs-micro); color: var(--ink-3); } .cl-ex-range { color: var(--ink-3); } .cl-ex-note { font-family: var(--sans); font-size: var(--fs-small); color: var(--ink-2); flex-basis: 100%; }
 .cl-ex-body { overflow-x: auto; background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-sm); }
@@ -93,7 +89,6 @@ table.cl-ex tr.hl td { background: var(--amber-soft); } table.cl-ex tr.hl td.ln 
 .cl-file { display: flex; gap: 8px; padding: 2px 0; font-size: var(--fs-code); white-space: nowrap; align-items: baseline; } .cl-file .mk { width: 10px; font-weight: var(--fw-title); } .cl-file .nm { min-width: 0; flex: 1; color: var(--ink); display: flex; } .cl-file .nm i { font-style: normal; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; } .cl-file.new .mk { color: var(--green); } .cl-file.mod .mk { color: var(--amber); }
 
 @media (max-width: 640px) { .cl-loc, .cl-note, .cl-acts { display: none !important; } .cl-row { padding-right: 10px; } .cl-row.has-detail::after { content: 'open'; margin-left: 10px; font: var(--fw-strong) var(--fs-micro)/var(--lh-title) var(--mono); color: var(--accent); border: 1px solid var(--accent-soft); border-radius: var(--r-mark); padding: 1px 5px; } }
-/* ── doc-tree ─────────────────────────────────────── */
 doc-tree { display: block; margin: 0 0 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 4px; font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); overflow-x: auto; font-variant-ligatures: none; }
 .tr-row { display: flex; gap: 0 14px; padding: 0 12px; white-space: nowrap; cursor: pointer; }
 @media (hover: hover) { .tr-row:hover { background: var(--sunk); } }

@@ -1,5 +1,5 @@
-/* ── ubc: learning pages (unbox-concepts). The rules above come from the html-plan stylesheet; the colour tokens, the type scale and the sizes in them are ours. ── */
-/* ubc: how much the outline shows, as one tactile keycap switcher (Editorial Specimen). A sliding pseudo-element thumb marks the pressed step without changing button child order; when a reader opens one concept by hand, no step is pressed and the thumb hides. */
+/* ── Learning pages (unbox-concepts). The rules above come from the html-plan stylesheet; the colour tokens, the type scale and the sizes in them are ours. ── */
+/* How much the outline shows, as one tactile keycap switcher (Editorial Specimen). A sliding pseudo-element thumb marks the pressed step without changing button child order; when a reader opens one concept by hand, no step is pressed and the thumb hides. */
 .pl-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin: 0 0 12px; }
 .pl-depth {
   position: relative;

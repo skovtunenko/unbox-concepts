@@ -1,4 +1,4 @@
-/* ubc: a group: several blocks that take one mark. Its element is an empty box over the blocks, in a layer of its own, so the frame, the circle, the window and the keys treat it as any other element. Its key holds the keys of the blocks. */
+/* A group: several blocks that take one mark. Its element is an empty box over the blocks, in a layer of its own, so the frame, the circle, the window and the keys treat it as any other element. Its key holds the keys of the blocks. */
 const groups = h('div', { class: 'nw-layer nw-groups' });
 const groupKey = (part) => 'gr:' + JSON.stringify(part.map(keyOf));
 const seatGroup = (g) => { g.setAttribute('aria-label', nameOf(g)); const part = membersOf(g).filter(shown); g.hidden = !part.length; if (g.hidden) return; const b = boxOf(pieces(part)[0].map(faceOf)); Object.assign(g.style, { left: b.left + scrollX + 'px', top: b.top + scrollY + 'px', width: b.right - b.left + 'px', height: b.bottom - b.top + 'px', zIndex: part.some((t) => faceOf(t).matches('.pl-row')) ? 31 : '' }); };
@@ -22,7 +22,6 @@ function groupTitle(g) {
   const letter = g ? letterOf(g) : '';
   return letter ? groupWithLetter(letter) : T.group;
 }
-/* ubc: the frame of a group. Blocks that stand together get one frame. When another block stands between them, each one gets its own. */
 const codeRef = (row) => row._ref();
 const isLine = (t) => t.matches('.c-body tr'), lineNo = (t) => +t.querySelector('.ln')?.dataset.ln || 0;
 const inRow = (part) => part.length > 1 && part.every((t, i) => isLine(t) && lineNo(t) && t.closest('doc-code') === part[0].closest('doc-code') && lineNo(t) === lineNo(part[0]) + i);
@@ -52,7 +51,6 @@ function frames(part, places = pieces(part)) {
   const lines = part.every(isLine), x = lines ? -4 : part.every((t) => faceOf(t).closest('svg')) ? 6 : 10, y = lines ? 0 : part.some((t) => faceOf(t).matches('thead + tbody tr')) ? -1 : 6, z = part.some((t) => faceOf(t).matches('.pl-row')) ? 31 : '';
   return places.map((some) => { const b = boxOf(some.map(faceOf)); const n = h('div', { class: 'nw-tint whole' + (lines ? ' band' : '') }); n._piece = some; Object.assign(n.style, { left: b.left + scrollX - x + 'px', top: b.top + scrollY - y + 'px', width: b.right - b.left + 2 * x + 'px', height: b.bottom - b.top + 2 * y + 'px', zIndex: z }); return n; });
 }
-/* ubc: a group in several places is beads on a thread. Each place has a capsule that says in words which place it is, such as "2 of 5". A dotted thread joins two places only when they stand near on the page; toward a far place the capsule has three dots that fade. In a drawing there is no thread, because a line there is a relation. The hand or the focus on one capsule lights every place and shows two arrows, to the place before and to the place after. */
 const NEAR_PLACES_PX = 160;
 const FADING_DOTS = [[7, 0.8], [14, 0.5], [21, 0.25]];
 const FLASH_MS = 900;
@@ -192,7 +190,6 @@ function placesOfGroup(part) {
   return out.map((some) => (some.length > 1 ? { ...placeOf(some[0]), name: `${codeRef(some[0])}-L${lineNo(some.at(-1))} “${text(some[0])} … ${text(some.at(-1))}”` } : placeOf(some[0])));
 }
 
-/* ubc: more ways to a group. picking: the blocks chosen one by one, with a key and a click, from the button of the window, or with Shift and Space. sweep: one drag of the "+", of a line number, or over a drawing. offered: the blocks under a selection of text. While one of the three stands, the frames of the chosen places carry their numbers and the tray of the group is up. */
 let picking = null, sweep = null, swept = false, offered = null, kept = null, chosenPlaces = [];
 const inOrder = (part) => all().filter((t) => part.includes(t));
 function choice() {
@@ -328,7 +325,6 @@ function showPlace(some) {
   faceOf(some[0]).scrollIntoView({ block: 'center' });
   drawChoice();
 }
-/* ubc: the reader holds a key and clicks the blocks; when the key goes up, the window opens. A click with Cmd or Ctrl takes one block or lets it go. A click with Shift takes all the blocks from the block chosen before, or from the place of the last click, up to this one: they are whole blocks with frames and numbers, and no selection of text stays. A click with the key while a window is open adds a block to that element, so a key that went up too early costs nothing. A click with Cmd or Ctrl after a selection of text adds a block to the selected ones. */
 const keyHeld = (e) => e.shiftKey || e.metaKey || e.ctrlKey; let grown = null;
 function letGo() { if (!picking?.held) return; if (picking.part.length) takePick(); else endPick(true); }
 document.addEventListener('keyup', (e) => { if (/^(Shift|Meta|Control)$/.test(e.key) && !keyHeld(e)) letGo(); });

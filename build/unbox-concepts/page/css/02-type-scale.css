@@ -1,4 +1,4 @@
-/* ubc: the type scale of the page. Every font size, weight and line height of every other part comes from these tokens: tests/type.test.mjs fails on a raw value.
+/* The type scale of the page. Every font size, weight and line height of every other part comes from these tokens: tests/type.test.mjs fails on a raw value.
    The rule of the scale: a title or a label is never set smaller than the text that it names. It takes the size of that text or a larger one, and a heavier weight.
    So the order h1 > h2 > h3 > h4 > title >= body >= small >= micro holds, and no text is under 12 px. Sizes are in rem: they follow the font size that the reader set in the browser.
 

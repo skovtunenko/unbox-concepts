@@ -5,7 +5,7 @@ import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync,
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { skill, workspace } from './workspace.mjs';
+import { pageOf, skill, workspace } from './workspace.mjs';
 
 const run = (page, ...args) => { try { return { code: 0, out: execFileSync('node', [join(skill, 'scripts/page.mjs'), page, ...args], { encoding: 'utf8' }) }; } catch (e) { return { code: e.status, out: e.stdout + e.stderr }; } };
 const change = (file, from, to) => { const s = readFileSync(file, 'utf8'); assert.ok(s.includes(from), `fixture has no "${from}"`); writeFileSync(file, s.replace(from, to)); };
@@ -85,7 +85,7 @@ test('--pack reads the files of each --root, also under ~, writes to the path of
     const r = command(d, page, '--pack', ...roots, ...args); assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(readFileSync(join(d, name), 'utf8'), /text of one[\s\S]*text of two/);
   }
-  assert.ok(existsSync(join(d, 'b.artifact.html')));
+  assert.doesNotMatch(readFileSync(join(d, 'b.artifact.html'), 'utf8').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ''), /<!doctype|<\/?(?:html|head|body)\b/i);
   const r = command(d, page, '--pack', ...roots, '--quiet', '-o', 'absent/out.html');
   assert.equal(r.status, 1); assert.match(r.stderr, /cannot write/); assert.doesNotMatch(r.stderr, /\n\s+at /);
 });
@@ -234,6 +234,11 @@ test('an example that holds a drawing is the visual of its claim, and an example
   assert.doesNotMatch(lessonWhere(SEQUENCE_OF_THE_REGISTRY, (sequence) => `${sequence}<doc-example label="One registry">${tree}</doc-example>`).out, /exhibits/);
 });
 
+test('a concept inside another one can hold text only', () => {
+  const inside = '<p>An image is a stack of layers on the disk.</p>';
+  assert.doesNotMatch(lessonWhere(inside, `${inside}<doc-claim id="deep"><p><b>Digest</b> names one image.</p></doc-claim>`).out, /no block under it/);
+});
+
 test('doc-aside, doc-note rule and doc-contrast pass the check, doc-contrast counts as a visual and refuses a wrong number of sides', () => {
   const pair = '<doc-contrast><div>A registry runs containers.</div><div>A registry stores images.</div></doc-contrast>';
   const valid = lessonWhere(SEQUENCE_OF_THE_REGISTRY, `${pair}<doc-aside label="Footnote">One registry serves many hosts.</doc-aside><doc-note tone="rule"><strong>Rule</strong> Pulls read only missing layers.</doc-note>`);
@@ -342,8 +347,35 @@ test('a highlighted line that the block does not have is an error, and one that 
   change(page, '</main>', '<doc-code src="own.txt" lines="2-3" hl="4"><doc-pin line="1">Here.</doc-pin></doc-code></main>');
   const cut = run(page).out; assert.match(cut, /hl="4" — no line 4 in this block \(gutter shows 2–3\)/); assert.match(cut, /<doc-pin line="1"> — no such line in this block/);
   change(page, 'hl="4"><doc-pin line="1"', 'hl="3"><doc-pin line="2"'); assert.doesNotMatch(run(page).out, /✗/);
+  change(page, 'lines="2-3" hl="3"><doc-pin line="2"', 'lines="3" hl="4"><doc-pin line="3"'); assert.match(run(page).out, /no line 4 in this block \(gutter shows 3–3\)/);
   for (const right of ['hl="1,2-3"', 'hl="42" start="40"']) assert.doesNotMatch(code(right).out, /⚠|✗/, right);
 });
+test('code from a git ref starts no program that the repository names', () => {
+  const d = workspace(), lessons = join(d, 'lessons'), page = join(lessons, '0001-image.html'), started = join(d, 'started');
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-C', lessons, ...args], { stdio: 'pipe' });
+  writeFileSync(join(d, 'program.sh'), `#!/bin/sh\ntouch '${started}'\necho changed\n`); chmodSync(join(d, 'program.sh'), 0o755);
+  writeFileSync(join(lessons, 'own.txt'), 'text of the commit\n'); writeFileSync(join(lessons, '.gitattributes'), '*.txt diff=own filter=own\n');
+  git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'one'); writeFileSync(join(lessons, 'own.txt'), 'text of the folder\n');
+  for (const name of ['diff.own.textconv', 'diff.external', 'filter.own.clean', 'core.fsmonitor']) git('config', name, join(d, 'program.sh'));
+  change(page, '</main>', '<doc-code src="own.txt" ref="HEAD"></doc-code><doc-code src="own.txt"></doc-code></main>');
+  const packed = run(page, '--pack'); assert.equal(packed.code, 0, packed.out);
+  assert.match(readFileSync(join(lessons, '0001-image.packed.html'), 'utf8'), /text of the commit[\s\S]*sha="[\da-f]+\+wt"[\s\S]*text of the folder/);
+  assert.ok(!existsSync(started));
+});
+
+test('--pack reads no code through a link that leaves the folders of the page, and none from a file of secrets', () => {
+  const d = workspace(), lessons = join(d, 'lessons'), page = join(lessons, '0001-image.html'), other = join(workspace(), 'own.txt');
+  writeFileSync(other, 'text of another folder\n'); symlinkSync(other, join(lessons, 'own.txt')); writeFileSync(join(lessons, '.env'), 'NAME=value\n');
+  change(page, '</main>', '<doc-code src="own.txt"></doc-code><doc-code src=".env"></doc-code></main>');
+  const { code, out } = run(page, '--pack'); assert.equal(code, 1, out);
+  assert.match(out, /"own\.txt" is outside --root/); assert.match(out, /"\.env" looks like a secrets file/); assert.ok(!existsSync(join(lessons, '0001-image.packed.html')));
+});
+
+test('the words of ASD-STE100 are a rule for a page in English only', () => {
+  const saysIn = (lang) => { const page = join(workspace(), 'lessons/0001-image.html'); change(page, '<html lang="en"', `<html lang="${lang}"`); change(page, '</main>', '<p>Der Server ist robust.</p></main>'); return run(page).out; };
+  assert.match(saysIn('en'), /ASD-STE100: .*"robust"/); assert.doesNotMatch(saysIn('de'), /ASD-STE100: use/);
+});
+
 test('--pack names each picture, script, style and font from the network and writes nothing, and a link to a website stays', () => {
   const d = workspace(), page = join(d, 'lessons/0001-image.html'), packed = join(d, 'lessons/0001-image.packed.html');
   writeFileSync(join(d, 'assets/course.css'), '@import "https://a.example/more.css"; @font-face { font-family: Own; src: url(https://a.example/own.woff2); } .own { background: url("//a.example/ground.png"); }');
@@ -476,6 +508,12 @@ test('counts the words of the first tap only: a claim inside a claim is depth on
   assert.match(run(g).out, /words of prose/);
 });
 
+test('a table, a figure and a pair of cards are blocks for the limit of words', () => {
+  const saysWith = (block) => { const page = join(workspace(), 'lessons/own.html'); writeFileSync(page, pageOf('Own', `<doc-flow></doc-flow>${block}${'<p>One fact about the image.</p>'.repeat(24)}`)); return run(page).out; };
+  assert.match(saysWith(''), /120 words of prose for 1 block/);
+  for (const block of ['<table></table>', '<figure></figure>', '<div class="cols"></div>']) assert.doesNotMatch(saysWith(block), /words of prose/, block);
+});
+
 test('the first explanation counts open details and skips closed layers, including their visuals', () => {
   const page = join(workspace(), 'lessons/0001-image.html');
   const extra = '<p>One fact about the image.</p>'.repeat(140);
@@ -526,3 +564,15 @@ test('each reason has a label in both languages and a text that RESPONSE-FORMAT.
   for (const [kind, text] of Object.values(constant('REASONS')).flat()) { assert.ok(fmt.includes('`' + text + '`'), `RESPONSE-FORMAT.md does not explain "${text}"`); for (const t of labelTables()) for (const k of [kind, kind + 'Title']) assert.match(t, new RegExp(`\\b${k}: '`)); }
 });
 
+test('a state that is linked to an absent box or message is an error, and so is a second linked machine or sequence a warning', () => {
+  const text = (source) => `<script type="text/plain">\n${source}\n</script>`;
+  const machine = (name, links) => `<doc-machine name="${name}" label="One container" caption="Tap a state.">${text(`machine ${name} initial off\nstate off ${links}\nstate on final\noff -start-> on : start`)}</doc-machine>`;
+  const calls = `<doc-seq label="The commands" caption="One command starts it.">${text('participants: cli "docker", eng "Engine"\ncli -> eng : create\nnote over cli: waits\ncli -> eng : start')}</doc-seq>`;
+  const parts = `<doc-flow label="The host" caption="What exists.">${text('proc = Process\ndisk = Files\nproc -> disk : writes')}</doc-flow>`;
+  const checked = (body) => { const page = join(workspace(), 'reference/concepts.html'); change(page, '</main>', `${body}</main>`); return run(page).out; };
+  assert.doesNotMatch(checked(machine('one', 'seq 2 node disk') + calls + parts), /binds|<doc-machine> of this page link/);
+  assert.match(checked(machine('one', 'seq 3') + calls), /✗.*binds seq 3, but the <doc-seq> has 2 messages/);
+  assert.match(checked(machine('one', 'node memory') + parts), /✗.*binds node "memory".*use one of: .*proc, disk/);
+  assert.match(checked(machine('one', 'seq 1') + machine('two', 'seq 2') + calls), /⚠.*2 <doc-machine> of this page link/);
+  assert.match(checked(machine('one', 'seq 1') + calls + calls), /⚠.*the page has 2 <doc-seq>/);
+});

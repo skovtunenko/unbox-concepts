@@ -1,4 +1,4 @@
-/* ubc: a drawing or a mock that is wider than its frame at a readable size. It keeps that size and scrolls sideways inside the frame, and the frame fades at each side where the drawing goes on. page.js sets more-before and more-after. */
+/* A drawing or a mock that is wider than its frame at a readable size. It keeps that size and scrolls sideways inside the frame, and the frame fades at each side where the drawing goes on. page.js sets more-before and more-after. */
 :is(.fig-frame, .mc-fig, .mk-port):is(.more-before, .more-after) {
   --before: 0px;
   --after: 0px;

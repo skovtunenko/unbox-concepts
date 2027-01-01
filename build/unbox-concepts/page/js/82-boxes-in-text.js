@@ -1,4 +1,4 @@
-/* ubc: the boxes that stand inside a line of text: a link to another site and a piece of code. A box goes to the next line whole. The first link to a site in a paragraph, an item or a cell writes the name of the site. A comma, a full stop or a bracket stays on the line of its box. */
+/* the boxes that stand inside a line of text: a link to another site and a piece of code. A box goes to the next line whole. The first link to a site in a paragraph, an item or a cell writes the name of the site. A comma, a full stop or a bracket stays on the line of its box. */
 const BOX = 'a.nw-ext, :not(pre) > code', LOOSE = 'a, b, strong, em, i, mark';
 const CLOSES = /^[.,;:!?…)\]}»”’"%]+/, OPENS = /[([{«“„‘"]+$/;
 function outsideLinks() {

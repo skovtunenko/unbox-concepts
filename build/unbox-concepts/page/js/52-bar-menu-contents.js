@@ -26,7 +26,6 @@ function openResponse() {
       return h('button', { class: 'nw-askrow ' + st, onclick: () => goToAsk(a) }, h('span', { class: 'k' }, String(i + 1)), h('span', { class: 'q' }, askQ(a, i), h('small', null, [no ? `claim ${no}` : '', words(askPick(a, ans), 9)].filter(Boolean).join(' · '))), h('span', { class: 's' }, { todo: T.todo, kept: T.asProposed, changed: T.changed, right: '✓ ' + T.right, wrong: '✗ ' + T.wrong, agent: T.forAgent }[st])); })) : null;
   const copy = h('button', { class: 'nw-btn primary', onclick: async () => { try { await navigator.clipboard.writeText(r.md); toast(T.copied); } catch { const ta = h('textarea'); ta.value = r.md; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(T.copied); } } }, T.copy);
   const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = T.resetAsk; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = T.reset; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; S.checked = {}; S.reqs = {}; S.gone = {}; S.open = {}; dropPhrases(); $$('ol.rank').forEach((ol) => { delete ol.dataset.moved; }); writeAnswers(S.defaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} onFormChange(); closeSheet(); toast(T.reset); } }, T.reset);
-  // ubc: an empty response says how to fill it
   openSheet(T.response, [list, h('p', { class: 'hint' }, r.nAsks || r.nChanged + r.nComments + r.nDrafts ? T.hint : T.howTo), pre], [reset, h('span', { class: 'sp' }), copy]);
 }
 function refreshChrome() {
@@ -40,7 +39,6 @@ function refreshChrome() {
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); $$('doc-ask[test]').forEach(testPaint); save(); }
 
-/* ubc: the links of the course: the manifest that the page loads as assets/course.js */
 const bare = (url) => url.split(/[?#]/)[0];
 const otherSite = (a) => /^https?:$/.test(a.protocol) && a.origin !== location.origin;
 function courseLinks() {
@@ -48,7 +46,6 @@ function courseLinks() {
   if (!src || !Array.isArray(window.COURSE)) return [];
   return window.COURSE.filter(Array.isArray).map(([path, name]) => [new URL(path, new URL('..', src)).href, name]);
 }
-/* ubc: the height of the two panes. Each pane says how much its list needs; the stylesheet gives a short pane that much and the rest to the long one. */
 function edges(box) { box.classList.toggle('more-up', box.scrollTop > 1); box.classList.toggle('more-down', box.scrollTop + box.clientHeight < box.scrollHeight - 1); }
 function keepInView(a) {
   const box = a.closest('.nw-list'); if (!box) return; const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(), room = Math.min(32, b.height / 4);
@@ -61,7 +58,6 @@ function sharePanes(toc) {
   $$('.nw-list', toc).forEach((box) => { const a = $('[aria-current], .on', box); if (a && !toc._placed) keepInView(a); edges(box); });
   toc._placed = true;
 }
-/* ubc: the number of a lesson is a stop on the line of the course */
 function withStop(name) {
   const [, number, title] = /^(\d+) · (.+)$/.exec(name) || [];
   return number ? [h('span', { class: 'nw-stop' }, number), ' ', title] : name;
@@ -77,13 +73,12 @@ function buildToc() {
   const course = courseLinks(), items = [], address = addressOfPage(course); let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
     if (el.closest('.nw-sheet, doc-mock, template, [data-toc="off"]')) return;
-    if (el.tagName === 'DOC-CLAIM') { items.push({ el, cls: 'concept', no: el.dataset.no, text: el.querySelector(':scope > p > b:first-child')?.textContent || el.dataset.claim }); return; }   // ubc: a concept shows in the contents by its name
+    if (el.tagName === 'DOC-CLAIM') { items.push({ el, cls: 'concept', no: el.dataset.no, text: el.querySelector(':scope > p > b:first-child')?.textContent || el.dataset.claim }); return; }
     if (el.tagName === 'H2') { sec++; el.dataset.sec = address === null ? '' : address + sec; el.dataset.title = el.textContent.trim(); if (!el.id) el.id = 's' + sec; if (el.dataset.sec) el.prepend(h('span', { class: 'sec-n' }, h('span', null, '§'), el.dataset.sec), ' '); el.append(h('a', { class: 'anchor', href: '#' + el.id, 'aria-label': T.sectionLink.replace('{name}', el.dataset.title) }, '#')); items.push({ el, cls: 'h2', no: el.dataset.sec, text: el.dataset.title }); }
     else if (el.tagName === 'H3') { if (!el.id) el.id = 's' + sec + '-' + (items.length + 1); items.push({ el, cls: 'h3', text: el.textContent.trim() }); }
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
-  if (!course.length && items.filter((i) => i.cls !== 'h3').length < 3) return null;   // ubc: a page of a course always has the rail and the menu
-  /* ubc: two panes, the course and the contents. Each scrolls by itself. The pages before the first lesson, such as the map and the glossary, stay in view over the scroll, and a self-check stands under its lesson. */
+  if (!course.length && items.filter((i) => i.cls !== 'h3').length < 3) return null;
   const pane = (name, cls, links, pinned = []) => (links.length + pinned.length ? h('nav', { class: 'nw-pane ' + cls, 'aria-label': name }, h('div', { class: 'ttl' }, name), pinned, h('div', { class: 'nw-list', onscroll: (e) => edges(e.target) }, links)) : null), link = (attrs, text) => h('a', { ...attrs, onclick: () => closeSheet() }, text);
   const first = course.findIndex(([href]) => /\/lessons\//.test(href)), pins = first > 0 && first < 5 ? first : 0;
   const checks = (i) => /-check\.html$/.test(bare(course[i][0])) && i > 0 && bare(course[i - 1][0]) === bare(course[i][0]).replace('-check.html', '.html');
@@ -97,7 +92,6 @@ function buildToc() {
   followReading(rail, items.map((it) => it.el));
   return mk;
 }
-/* ubc: the section in view is the last entry of the contents whose top stands above the reading line, or the first entry while it is on the screen. At the end of the page no later entry can reach that line, so each entry on the screen counts there. The place of the address comes before both: while its top stands between the top of the screen and that line, or anywhere on the screen at the end of the page, its entry is the section in view, also when the next heading stands directly under it. The contents list marks the section, and the small map reads the mark. */
 const READING_LINE = 0.3;
 function onScreen(el) {
   const box = el.getBoundingClientRect();

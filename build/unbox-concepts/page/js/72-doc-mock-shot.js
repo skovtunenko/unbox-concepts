@@ -2,15 +2,13 @@
 const MOCK_BASE = `:host{all:initial;display:block;color-scheme:inherit} *,*::before,*::after{box-sizing:border-box} .nw-root{font:var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased} :where(.nw-root) b,:where(.nw-root) strong{font-weight:var(--fw-strong)}
  .nw-root.terminal{font:var(--fw-text) var(--fs-code)/var(--lh-small) var(--mono);color:var(--term-ink);background:var(--term);padding:12px 14px;white-space:pre-wrap;text-indent:2ch hanging each-line} .nw-root.terminal b{color:var(--term-strong)}.nw-root.terminal .dim{color:var(--term-dim)}.nw-root.terminal .g{color:var(--term-green)}.nw-root.terminal .r{color:var(--term-red)}.nw-root.terminal .y{color:var(--term-yellow)}.nw-root.terminal .b{color:var(--term-blue)}.nw-root.terminal .m{color:var(--term-magenta)}.nw-root.terminal .o{color:var(--term-orange)}.nw-root.terminal .inv{background:var(--term-ink);color:var(--term)}.nw-root.terminal .box{border:1px solid var(--term-edge);border-radius:6px;padding:6px 10px;margin:4px 0;display:block}
  [data-ref]{cursor:pointer;transition:outline-color var(--t-press);outline:2px solid transparent;outline-offset:2px;border-radius:2px}[data-ref]:hover{outline-color:color-mix(in srgb,var(--accent) 55%,transparent)}[data-ref].nw-on{outline-color:var(--accent)}`;
-/** Numbered pins over a mock/shot. `layer` is an absolutely-positioned box matching the *content* (chrome excluded);
-    getScale() gives the current visual scale so badges stay legible; resolveRef(name) → {x,y} in % for ref= pins. */
 function mountPins(host, layer, keyBase, labelBase, getScale = () => 1, resolveRef = () => null) {
   const pins = $$(':scope > doc-pin', host); if (!pins.length) return () => {};
   const dots = pins.map((p, i) => {
     const num = i + 1;
     const dot = h('button', { class: 'nw-pin-dot', 'aria-label': T.pin.replace('{n}', num) }, String(num));
     const body = p.innerHTML;
-    dot.addEventListener('click', (ev) => { ev.stopPropagation(); openNote({ anchor: dot, num, title: p.getAttribute('title'), html: body }); });   // a pin only describes; comments go on the mockup itself
+    dot.addEventListener('click', (ev) => { ev.stopPropagation(); openNote({ anchor: dot, num, title: p.getAttribute('title'), html: body }); });
     layer.append(dot); p.remove();
     return { dot, p };
   });
@@ -76,11 +74,10 @@ define('doc-mock', (el) => {
   fit();
   port._fit = fit;
   viewable(port, el);
-  // data-ref targets inside the mock
   sh.addEventListener('click', (ev) => { const t = ev.composedPath().find((n) => n.dataset?.ref); if (!t) return; ev.preventDefault(); ev.stopPropagation(); openFeedback(t); });
   sh.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.ref) { e.preventDefault(); e.target.click(); } });
   $$('[data-ref]', rootDiv).forEach((t) => { t.tabIndex = 0; t.title = t.dataset.ref; target(t, `mock:${mid}:${t.dataset.ref}`, () => `${secLabel(el)} › mockup${label ? ' “' + label + '”' : ''} › ${t.dataset.ref}`, { name: t.dataset.ref }); });
-  el._marks = () => $$('[data-ref]', rootDiv).forEach((t) => t.classList.toggle('nw-on', signs(keyOf(t)).length > 0));   // ubc: the marks of the page do not reach into a mockup
+  el._marks = () => $$('[data-ref]', rootDiv).forEach((t) => t.classList.toggle('nw-on', signs(keyOf(t)).length > 0));
   sh.addEventListener('submit', (e) => e.preventDefault());
   target(el, `mock:${mid}`, () => `${secLabel(el)} › mockup${label ? ' “' + label + '”' : ''}`, { name: label || T.figure, face: stage });
 });

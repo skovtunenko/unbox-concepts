@@ -1,4 +1,4 @@
-/* ubc: the look of a drawing that the author writes in SVG, the same as the look of doc-flow. The rules in :where() are only defaults: an attribute of the drawing is not touched, and any rule of the course wins. */
+/* The look of a drawing that the author writes in SVG, the same as the look of doc-flow. The rules in :where() are only defaults: an attribute of the drawing is not touched, and any rule of the course wins. */
 :where(figure svg) {
   font-family: var(--sans);
   font-size: var(--fs-draw);

@@ -1,4 +1,4 @@
-/* ubc: the switch of the theme, three steps with icons in Editorial Specimen tactile keycap tray: at the foot of the menu at the left, and with the names of the steps in the ☰ menu. The chosen step has a lifted card surface, hairline border, bottom lip and accent icon, so the state is not only a color. */
+/* The switch of the theme, three steps with icons in Editorial Specimen tactile keycap tray: at the foot of the menu at the left, and with the names of the steps in the ☰ menu. The chosen step has a lifted card surface, hairline border, bottom lip and accent icon, so the state is not only a color. */
 .nw-theme { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .nw-theme-name { font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--sans); color: var(--ink-3); }
 .nw-theme-set { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 3px); background: var(--panel); box-shadow: var(--well); -webkit-tap-highlight-color: transparent; }

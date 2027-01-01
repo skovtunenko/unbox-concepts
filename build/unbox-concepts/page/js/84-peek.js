@@ -1,4 +1,4 @@
-/* ubc: a concept has two places, the map says where it stands and the glossary says what it is. A link to a box of the map or to a row of the glossary shows that place over the page, so the reader does not leave it; a click with a key, or the button, goes there. The page inside the window is the same page with ?peek: only that box or that row. */
+/* a concept has two places, the map says where it stands and the glossary says what it is. A link to a box of the map or to a row of the glossary shows that place over the page, so the reader does not leave it; a click with a key, or the button, goes there. The page inside the window is the same page with ?peek: only that box or that row. */
 const PACKED = document.documentElement.hasAttribute('data-htmlplan-packed');
 const MAP = /\/reference\/concepts\.html$/, TERMS = /\/reference\/glossary\.html$/, PEEK = window.parent !== window && /^\?peek/.test(location.search);
 const nameOnOneLine = (text) => text.trim().replace(/\s+/g, ' ').replace(/(?<=\p{L})-\s(?=\p{L})/gu, '-');

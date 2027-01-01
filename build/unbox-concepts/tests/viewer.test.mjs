@@ -511,6 +511,12 @@ describe('the view of a drawing on the full screen', { skip }, () => {
     await noErrors();
   });
 
+  test('a mark on a part of a mock shows on that part, inside the tree of the mock', async () => {
+    await load(); const part = "one('#screen .mk-host').shadowRoot.querySelector('[data-ref=run]')";
+    assert.equal(await run(`${part}.classList.contains('nw-on')`), false); await run(`${part}.click()`); assert.ok(await until("!!one('.nw-pop.feedback')")); await click('.nw-pop.feedback .nw-sign');
+    assert.ok(await until(`${part}.classList.contains('nw-on')`));
+  });
+
   test('a drawing in the small window over a page has no Expand button', async () => {
     await load(); await run("document.body.append(Object.assign(document.createElement('iframe'), { src: 'view.html?peek#drawn' }))");
     const inside = (code) => inFrame(page, PEEK, code);

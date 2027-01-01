@@ -1,4 +1,4 @@
-/* ubc: the tray of a group. While the reader chooses the blocks of one remark, by any way, this one bar stands at the bottom of the window: the count in words, a numbered bead for each chosen place, one hint, Done and Cancel. It keeps its place and its size while the count changes. */
+/* The tray of a group. While the reader chooses the blocks of one remark, by any way, this one bar stands at the bottom of the window: the count in words, a numbered bead for each chosen place, one hint, Done and Cancel. It keeps its place and its size while the count changes. */
 const TRAY_NEEDS_PX = 560;
 const ON_A_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const KEY_OF_ONE_BLOCK = ON_A_MAC ? '⌘' : 'Ctrl';

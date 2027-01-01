@@ -10,7 +10,6 @@ details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 1
 details > :last-child:not(summary) { margin-bottom: 0; }
 details.thread > doc-quote { border-radius: var(--r-sm); }
 .nw-pin-list li { margin: 2px 0; }
-/* per-source flavour */
 doc-quote[via="transcript"] { background: var(--term); border-color: var(--term-edge); } doc-quote[via="transcript"] .q-head { background: var(--term-bar); border-color: var(--term-edge); color: var(--term-bar-ink); }
 doc-quote[via="transcript"] .q-from { color: var(--term-strong); } doc-quote[via="transcript"] .q-body { color: var(--term-ink); }
 doc-quote[via="transcript"][role="user"] .q-body::before { content: "> "; color: var(--term-dim); }
@@ -20,7 +19,6 @@ doc-quote[via="tools"] .q-body::before { content: "⚙ tools · "; font-weight: 
 
 .nw-pop { overflow-wrap: anywhere; }
 
-/* pins over mocks/shots */
 .nw-pin-layer { position: absolute; pointer-events: none; left: 0; top: 0; }
 .nw-pin-dot { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; border-radius: 50%; border: 2px solid var(--on-fill); background: var(--accent); color: var(--on-fill); font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--mono); text-align: center; cursor: pointer; box-shadow: var(--float); padding: 0; }
 .nw-pin-dot.nw-cmark { background: var(--ink); }
@@ -30,7 +28,6 @@ html[data-shooting] .nw-bar, html[data-shooting] .nw-layer { display: none !impo
 .tr-cap { font-family: var(--sans); padding: 6px 12px 0; margin-top: 6px; border-top: 1px solid var(--line-2); }
 doc-flow > .mk-label, doc-seq > .mk-label, doc-schema > .mk-label { margin-bottom: 6px; }
 
-/* ── doc-machine ──────────────────────────────────── */
 doc-machine { display: block; margin: 0 0 22px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; font-variant-ligatures: none; }
 doc-machine > script { display: none; }
 .mc-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--sunk); border-bottom: 1px solid var(--line-2); font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); flex-wrap: wrap; }
@@ -68,7 +65,6 @@ svg.machine .tr.gone path { stroke: var(--red); stroke-dasharray: 2 3; } svg.mac
 .mc-path { border-top: 1px solid var(--line-2); font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; color: var(--ink-2); }
 .mc-path .lbl { color: var(--ink-3); margin-right: 6px; } .mc-path .ev { color: var(--accent); } .mc-path .arr { color: var(--ink-3); } .mc-path b { color: var(--ink); font-weight: var(--fw-strong); } .mc-path b.cur { background: var(--accent-soft); padding: 0 5px; border-radius: var(--r-mark); }
 doc-machine .fig-cap { padding: 0 14px 10px; }
-/* default view: diagram · now · screen */
 doc-machine.clean { border: 0; background: transparent; overflow: visible; }
 doc-machine.clean .mc-fig { border: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; background: var(--card); padding: 10px 14px; }
 doc-machine.clean svg.machine .tr rect.lbl { fill: var(--card); }
@@ -78,7 +74,6 @@ doc-machine.clean svg.machine .tr rect.lbl { fill: var(--card); }
 .mc-scr { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r) var(--r); background: var(--sunk); padding: 14px; }
 .mc-scr doc-mock, .mc-scr doc-shot { margin: 0 auto !important; } .mc-scr .mk-stage { margin: 0 auto; }
 doc-machine.clean .fig-cap { padding: 0; }
-/* blocks view: a row of state cards */
 .mc-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; padding: 12px 14px 14px; align-items: stretch; }
 .mc-card { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); padding: 10px 12px; cursor: pointer; font: var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans); min-width: 0; }
 @media (hover: hover) { .mc-card:hover { border-color: var(--ink-3); } } .mc-card.been { background: var(--sunk); }
@@ -91,7 +86,6 @@ doc-machine.clean .fig-cap { padding: 0; }
 @media (hover: hover) { .mc-go:hover { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 1.5px 0 color-mix(in srgb, var(--accent) var(--edge-hover), transparent); } }
 .mc-to { font: var(--fw-text) var(--fs-small)/var(--lh-title) var(--mono); color: var(--ink-3); }
 .mc-go.new { border-style: dashed; border-color: var(--green); color: var(--green); } .mc-to.new { color: var(--green); }
-/* what a machine drives, elsewhere on the page */
 .c-body tr.mc-cur td { background: var(--accent-soft); }
 .c-body tr.mc-cur td.ln { color: var(--paper); font-weight: var(--fw-title); background: color-mix(in srgb, var(--accent) 80%, var(--ink)); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); -webkit-print-color-adjust: exact; print-color-adjust: exact; forced-color-adjust: none; }
 svg.nw .msg.mc-cur path { stroke: var(--accent); stroke-width: 2.4; } svg.nw .msg.mc-cur text { fill: var(--accent); font-weight: var(--fw-title); } svg.nw .msg.mc-past path, svg.nw .msg.mc-past text { opacity: .45; }

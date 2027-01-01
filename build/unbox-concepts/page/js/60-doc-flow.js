@@ -53,7 +53,6 @@ function fitFigure(frame, svgEl, W) {
   fit();
   viewable(frame);
 }
-/* ubc: one set of arrow heads for the whole page, in an svg that is always drawn. With a set in each diagram, every arrow used the first set of the document, and the browser draws no head from a set in a folded claim. */
 function arrowDefs() {
   if (document.getElementById('nw-arr')) return '';
   const mk = (id, size = 7) => svg('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z' }));
@@ -73,7 +72,9 @@ define('doc-flow', (el) => {
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
     const g = svg('g', { class: cls }, svg('path', { d, 'marker-end': e.plain ? null : `url(#${mk})` })); (counts || []).forEach((c) => g.append(svg('text', { class: 'count', x: c.x, y: c.y }, c.text)));
     if (e.label) { const { tw, th, lines } = e; g.append(svg('rect', { class: 'lbl', x: lx - tw / 2, y: ly - th / 2, width: tw, height: th, rx: 4 })); lines.forEach((ln, i) => g.append(svg('text', { x: lx, y: ly + (i - (lines.length - 1) / 2) * 13 + 0.5 }, ln))); }
-    root.append(g); if (!e.label) return; g.prepend(svg('path', { d, class: 'hit' }));   // ubc: a relation takes feedback as a node does; the wide unseen path is its place for the mouse
+    root.append(g); if (!e.label) return;
+    const wideUnseenPathForTheMouse = svg('path', { d, class: 'hit' });
+    g.prepend(wideUnseenPathForTheMouse);
     const [a, z] = [e.from, e.to].map((id) => m.nodes[id].label.replace(/\n/g, ' ')), face = $('rect.lbl', g); face.setAttribute('role', 'group'); face.setAttribute('aria-label', `${a} — ${e.label} → ${z}`);
     target(g, `flow:${el.id || $$('doc-flow').indexOf(el)}:${e.from}->${e.to}:${e.label}`, () => `${secLabel(el)} › diagram${drawingName(el)} › arrow “${a} —${e.label}→ ${z}”`, { name: e.label, face });
   });
@@ -84,7 +85,8 @@ define('doc-flow', (el) => {
     const g = svg('g', { class: cls, 'data-node': n.id, 'data-group': n.group || null }); g.append(shapePath(n.shape, b.x, b.y, b.w, b.h));
     const subs = n.subLines || []; const lh = 16, slh = 13.5; let ty = b.cy - ((n.lines.length - 1) * lh + subs.length * slh) / 2 + (n.shape === 'db' ? 5 : 0); const tx = b.cx + (n.shape === 'actor' ? 10 : 0);
     n.lines.forEach((ln) => { g.append(svg('text', { x: tx, y: ty }, ln)); ty += lh; }); ty -= 2; subs.forEach((ln) => { g.append(svg('text', { class: 'sub', x: tx, y: ty }, ln)); ty += slh; });
-    if (n.detail.length || templates[n.id] || n.href) g.append(svg('text', { class: 'more', x: b.x + b.w - 10, y: n.shape === 'db' ? b.y + 19 : n.shape === 'note' ? b.y + b.h - 10 : b.y + 10 }, '…'));   // ubc: the top right corner of a cylinder and of a note holds a line of the shape
+    const clearOfTheLineInTheCorner = { db: b.y + 19, note: b.y + b.h - 10 };
+    if (n.detail.length || templates[n.id] || n.href) g.append(svg('text', { class: 'more', x: b.x + b.w - 10, y: clearOfTheLineInTheCorner[n.shape] ?? b.y + 10 }, '…'));
     root.append(g);
     const key = `flow:${el.id || $$('doc-flow').indexOf(el)}:${n.id}`;
     const extra = () => h('div', { style: 'margin:0 0 8px;font-size:var(--fs-small)' }, h('div', { style: 'font-weight:var(--fw-title);margin-bottom:4px' }, n.label.replace(/\n/g, ' '), n.sub ? h('small', { style: 'margin-left:6px;font-family:var(--mono)' }, n.sub) : null),
@@ -94,7 +96,6 @@ define('doc-flow', (el) => {
     const more = n.detail.length || templates[n.id];
     target(g, key, () => `${secLabel(el)} › diagram${drawingName(el)} › node “${n.label.replace(/\n/g, ' ')}”`, { name: n.label.replace(/\n/g, ' '), extra: more ? extra : null, go: !!(n.href || more) }); if (n.href) g.dataset.go = n.href;
     g.setAttribute('role', n.href ? 'link' : more ? 'button' : 'group'); if (n.href || more) g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', n.label.replace(/\n/g, ' '));
-    /* ubc: a tap on a node with a link goes there; a tap on a node with a detail opens it */
     if (n.href) g.addEventListener('click', () => { const a = h('a', { href: n.href, hidden: '', 'data-name': n.label.replace(/\n/g, ' ') }); el.append(a); a.click(); a.remove(); }); else if (more) g.addEventListener('click', () => openFeedback(g));
   });
   $$(':scope > script', el).forEach((s) => s.remove()); [...el.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });

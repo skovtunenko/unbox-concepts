@@ -1,4 +1,4 @@
-/* ubc: offline export of the active full-screen drawing or mockup as a self-contained SVG (for vector drawings), 2x PNG or JPEG file, or a PNG image on the clipboard. Inlines resolved computed styles and referenced document <defs> (markers and patterns) so exported images keep their exact theme colours and arrowheads outside the page. */
+/* offline export of the active full-screen drawing or mockup as a self-contained SVG (for vector drawings), 2x PNG or JPEG file, or a PNG image on the clipboard. Inlines resolved computed styles and referenced document <defs> (markers and patterns) so exported images keep their exact theme colours and arrowheads outside the page. */
 const VIEW_EXPORT_PAD = 20;
 const VIEW_EXPORT_SCALE = 2;
 const VIEW_EXPORT_MAX = 4096;

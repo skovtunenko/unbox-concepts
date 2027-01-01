@@ -186,6 +186,17 @@ describe('the layout of a page', { skip }, () => {
     }
   });
 
+  test('the name of an open concept stays at the top of the window while its text scrolls', async () => {
+    await at('claim', 1280);
+    await run("document.querySelector('.pl-depth button:last-child').click()"); await page.passes(60);
+    const { concept, name } = await run(`(() => {
+      const concept = document.querySelector('doc-claim.open[data-l="1"]');
+      scrollTo({ top: concept.getBoundingClientRect().top + scrollY + 200, behavior: 'instant' });
+      return { concept: concept.getBoundingClientRect().top, name: concept.querySelector('.pl-row').getBoundingClientRect().top };
+    })()`);
+    assert.ok(concept < -100 && name >= 0, `${concept} and ${name}`);
+  });
+
   test('the text of a paragraph stays as it was written', async () => {
     await at('text', 1280);
     assert.equal(await run("document.querySelector('#second').textContent"), 'Read Ingress too.');

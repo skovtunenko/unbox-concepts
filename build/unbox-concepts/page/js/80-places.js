@@ -1,4 +1,4 @@
-/* ubc: a place in the page: the target of a link, of the address, of Back and of Forward. What folds it opens, and the focus goes to it, so Tab continues from there. */
+/* a place in the page: the target of a link, of the address, of Back and of Forward. What folds it opens, and the focus goes to it, so Tab continues from there. */
 const byHash = (hash) => { try { return document.getElementById(decodeURIComponent(hash.slice(1))); } catch { return null; } };
 function reveal(t) {
   if (!t?.closest('doc-claim:not(.open), details:not([open])')) return false;

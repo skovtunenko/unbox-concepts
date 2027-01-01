@@ -1,4 +1,4 @@
-/* ubc: messages between a page and the frames that the page itself made: the window over the page and the small map. A message goes only to such a frame or to the page around this one, and it counts only when it comes from there and from this site. A page that is opened from a file has no origin that a message can name: there the browser gets "*", and a page of the course must stand in the folder of the course. */
+/* messages between a page and the frames that the page itself made: the window over the page and the small map. A message goes only to such a frame or to the page around this one, and it counts only when it comes from there and from this site. A page that is opened from a file has no origin that a message can name: there the browser gets "*", and a page of the course must stand in the folder of the course. */
 const FROM_A_FILE = location.protocol === 'file:';
 const ORIGIN_OF_FRAMES = FROM_A_FILE ? '*' : location.origin;
 const ORIGINS_OF_A_FILE = ['null', 'file://'];

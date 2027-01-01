@@ -58,8 +58,8 @@ function feedbackOn() {
     const tag = el.tagName.toLowerCase(); count[tag] = (count[tag] || 0) + 1; if (info.has(el) || !el.closest('main, body > header') && main !== document.body || el.parentElement.closest(CLOSED) || el.matches('.pl-claim') || (el.matches('p') && el.parentElement.closest('li, dd, tr, blockquote, doc-note, doc-aside, doc-contrast'))) return;
     const kind = kindOf(el); const own = () => el.dataset.comment || ['title', 'label', 'caption', 'file', 'from'].map((k) => attributeAsWritten(el, k)).find(Boolean);
     const text = () => own() || words(el.matches('tr') && nameOfRow(el) || textAsWritten(!el.matches(TEXT) && (el.querySelector(':scope > .mk-label') || el.querySelector('figcaption, h3, h4, strong, tr, .fig-cap')) || el), 12);
-    target(el, el.id ? 'el:' + el.id : `at:${tag}:${count[tag]}`, () => { const s = secLabel(el); const art = el.closest('svg') && el.closest('figure')?.querySelector(':scope > .mk-label')?.firstChild.textContent.trim();   // ubc: a part of a drawing names its drawing
-      const drawn = art && `drawing “${words(art, 12)}”`;
+    target(el, el.id ? 'el:' + el.id : `at:${tag}:${count[tag]}`, () => { const s = secLabel(el); const titleOfItsDrawing = el.closest('svg') && el.closest('figure')?.querySelector(':scope > .mk-label')?.firstChild.textContent.trim();
+      const drawn = titleOfItsDrawing && `drawing “${words(titleOfItsDrawing, 12)}”`;
       return el.dataset.comment ? [s, drawn, el.dataset.comment].filter(Boolean).join(' › ') : el.matches('h2') && s ? s : [s, drawn, `${kind[2] && kind[2] + ' '}“${text()}”`].filter(Boolean).join(' › '); },
       { name: () => el.dataset.comment || (el.matches('h2') && el.dataset.title && words(el.dataset.title, 5)) || (el.matches('a') && `${T.kLink} «${words(textAsWritten(el), 4)}»`) || (el.matches('dd') && el.previousElementSibling?.textContent.trim()) || '' });
   });
@@ -68,7 +68,6 @@ function feedbackOn() {
   if (touch() && !seen) { taught = h('p', { class: 'nw-hint' }, T.firstTap); document.body.append(taught); }
   new ResizeObserver(() => paintMarks()).observe(main); addEventListener('resize', paintMarks); document.fonts?.ready.then(paintMarks); paintMarks();
 }
-/** A read-only popover: what a pin on a mockup or screenshot points at. */
 function openNote({ anchor, num, title, html }) {
   closePop();
   pop = h('div', { class: 'nw-pop note', role: 'tooltip' }, h('span', { class: 'k' }, String(num)), h('div', { class: 'b' }, title ? h('b', null, title) : null, h('div', { html })));

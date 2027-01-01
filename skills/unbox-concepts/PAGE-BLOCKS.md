@@ -28,7 +28,7 @@ What each page of a course needs. Read this file to its end, in parts when your 
    </header>
    <main>
      <div class="tldr"><p>The whole page in 40 words at most.</p></div>
-     <!-- your design: one visual of the whole page first -->
+     <!-- your design: one visual of the whole page first, except on a self-check page -->
    </main>
    </body>
    </html>

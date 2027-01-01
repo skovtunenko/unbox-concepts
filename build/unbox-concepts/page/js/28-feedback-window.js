@@ -38,7 +38,7 @@ function openFeedback(t, kind, at) {
   });
 }
 function seatWindow(t) {
-  const ta = $('textarea', pop), r = whereOf(t), H = innerHeight, tall = pop.offsetHeight - ta.offsetHeight + parseFloat(getComputedStyle(ta).maxHeight);   // ubc: the room for the longest text field, so a growing comment never moves the window
+  const ta = $('textarea', pop), r = whereOf(t), H = innerHeight, tall = pop.offsetHeight - ta.offsetHeight + parseFloat(getComputedStyle(ta).maxHeight);
   if (touch()) { const room = H - pop.offsetHeight - 16; if (r.bottom > room || r.top < 8) scrollBy(0, r.height > room - 8 ? r.top - 8 : r.bottom - room); return; }
   const huge = r.height > H - tall - 24, below = r.bottom + 8, above = r.top - tall - 8, extra = below + tall + 10 - H; const up = above >= 8 && (extra > 0 || !!levelOf(t)); let top = below; const y = scrollY;
   if (up) { pop.style.top = 'auto'; pop.style.bottom = html.clientHeight - r.top + (levelOf(t) ? 14 : 8) - y + 'px'; }
