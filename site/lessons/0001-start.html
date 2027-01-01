@@ -4,7 +4,7 @@
 </header>
 <main>
   <div class="tldr"><p>You set up a course one time: the <a href="../reference/concepts.html#mission">mission</a>, the folder and the map. Then lessons come one by one, and your remarks on each lesson shape the next.</p></div>
-  <figure class="course-loop">
+  <figure id="course-loop" class="course-loop">
 <p class="mk-label">One course, from the topic to the next lesson</p>
 <svg viewBox="0 0 760 392" role="group" aria-label="The course is set up one time: first message, three answers, map and glossary. Then a loop repeats for each lesson: lesson, your remarks, an optional self-check, the agent updates the course, and you choose the next concept.">
 <g class="frame" data-comment="Once: set up the course"><rect x="8" y="8" width="744" height="102" rx="12"/><text class="name" x="24" y="32">Once: set up the course</text></g>
@@ -158,18 +158,18 @@ kubernetes/
   </div>
   <div class="try" data-step="walk" data-comment="Step: go around the loop"><div><p class="todo"><b>Try it.</b> Play your part with the buttons until <b>lesson 02</b> appears.</p><p class="after"><b>Done.</b> Each lesson started with your answer. The agent writes one lesson at a time.</p></div></div>
 
-  <h2>What your answers decide</h2>
+  <h2 id="what-answers-decide">What your answers decide</h2>
   <doc-plan open="0">
     <doc-claim id="first-message" data-group="start">
       <p><b>First message</b> names what you want to learn.</p>
-      <doc-example label="Three first messages" invented>
+      <doc-example id="three-first-messages" label="Three first messages" invented>
         <doc-mock frame="none"><template><div style="padding:12px 16px;display:grid;gap:8px"><div>use unbox concepts to learn Kubernetes</div><div>use unbox concepts, explain the code in this folder</div><div>use unbox concepts on this link</div></div></template></doc-mock>
       </doc-example>
     </doc-claim>
     <doc-claim id="mission" data-group="start">
       <p><b>Mission</b> keeps why you learn and which questions you have.</p>
-      <doc-example label="A mission for Kubernetes" invented>
-      <doc-code title="MISSION.md" lang="markdown">
+      <doc-example id="kubernetes-mission" label="A mission for Kubernetes" invented>
+      <doc-code id="mission-file" title="MISSION.md" lang="markdown">
 <script type="text/plain">
 # Mission: Kubernetes
 ## Why
@@ -183,7 +183,7 @@ yes: 2027-01-12, “yes, please”
       <doc-pin line="5" title="Questions">The map shows the parts that answer them.</doc-pin>
       </doc-code>
       </doc-example>
-      <table><thead><tr><th>The agent asks</th><th>Your answer decides</th></tr></thead><tbody>
+      <table id="questions-and-answers"><thead><tr><th>The agent asks</th><th>Your answer decides</th></tr></thead><tbody>
         <tr><td>What do you want to understand, and why?</td><td>Which questions the map answers and what the lessons keep short. “I want to understand it” is a complete reason.</td></tr>
         <tr><td>Where do I keep the files?</td><td>The <a href="0004-files.html#course-folder">course folder</a> on your disk. A new chat continues from it.</td></tr>
         <tr><td>Do you want a self-check?</td><td>If each lesson gets a page with questions. You can change this later.</td></tr></tbody></table>

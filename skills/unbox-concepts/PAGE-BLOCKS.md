@@ -38,6 +38,7 @@ The page itself adds the feedback and the button that collects it, the menu, the
 
 - Keep the left margin of the text free: the feedback button stands there.
 - Headings, paragraphs, lists, tables, links, figures, cards, `doc-` blocks and the named boxes and arrows of a diagram take feedback. On each other part of your design, write `data-comment="a short name"`. Name an arrow of your drawing with both its ends and its verb: `Compose creates a container`.
+- Give each `<h2>`, `<figure>`, `<table>`, `doc-flow`, `doc-seq`, `doc-machine`, `doc-calls`, `doc-example` and `doc-code` an `id` that names its meaning, such as `image-layers`, and not its number. No two elements of a page have the same one. Keep the `id` when you correct the block: a remark of the reader finds its place by it. A paragraph, a list item and a link need none.
 - Write each link as a plain `<a href>`.
 
 Write the whole course in the language that the user asks for, titles, labels and captions included, and set `lang`. The buttons and the menu are in English by default, and in Russian with `lang="ru"`. When the user asks for them in another language, write `./assets/labels.js` one time with `window.PAGE_LABELS = { respond: "…", check: "…" }` and load it before `page.js`. `grep "^  en: " ./assets/page.js` prints the names of the labels with their English text. Keep each `{…}`. `blocks` has a form for `one`, `few` and the other numbers: if your language needs more, write one form that fits all.
@@ -49,7 +50,7 @@ Write the whole course in the language that the user asks for, titles, labels an
 - **Links.** The map says where a concept stands, the glossary says what it is, and the lesson shows how it works. Link the three both ways, make each mention of another concept a link to it, and give the way back.
 - **The physical form.** Say it where it helps the reader to picture the concept or to compare it: name the thing and where it exists, such as a process on a machine or a record in a database. For a property, show the action or state where you can observe it.
 - **An example follows the rule.** State the general point first: each definition and each overview holds with the example removed. Use a real example from the material, its primary source or the learner, and link its source inside. Invent one only when there is no real one, and state each assumption (who, how many, for each what) before the number or the step that uses it. When a step or a field needs an idea that the mission, the learning records and earlier explanations do not hold, explain it first or beside it, simplify the example or save it for later.
-  - `<doc-example label="A Pod with one container" invented>…</doc-example>` holds each example: text, a drawing, code. Leave out `invented` when it is real.
+  - `<doc-example id="pod-with-one-container" label="A Pod with one container" invented>…</doc-example>` holds each example: text, a drawing, code. Leave out `invented` when it is real.
   - `class="eg"` marks an example value in a general drawing, on a `<text>` or a `<g>`, or in a sentence, on a `<span>`. A box of a general `doc-flow` names the kind of thing ("the data folder"), not an example value.
 - **True to the source.** A summary, a caption, a label in a drawing, a definition and an answer key are claims too: when the source gives an exception, keep it or write "by default". Name the condition of a requirement that holds only for some systems, such as those that use an optional specification. When you correct a statement, correct it in each drawing, card, caption and term that repeats it.
 
@@ -67,7 +68,7 @@ Write the whole course in the language that the user asks for, titles, labels an
 ### `doc-flow`: a map of parts
 
 ```html
-<doc-flow label="Docker: what you build and where it is kept" caption="An arrow shows what the command makes or where the image goes." hatch="is lost after docker rm">
+<doc-flow id="build-and-store" label="Docker: what you build and where it is kept" caption="An arrow shows what the command makes or where the image goes." hatch="is lost after docker rm">
 <script type="text/plain">
 df  = Dockerfile / text file [note @build #dockerfile]
 img = Image / layers and settings [@build #image]
@@ -90,7 +91,7 @@ reg -> img : docker pull
 
 ### Your own drawing
 
-`<figure><p class="mk-label">Title</p><svg viewBox="0 0 640 240">…</svg><figcaption>…</figcaption></figure>` holds a drawing or a chart that no block makes. Put `data-group` on each `<a>`, `<g>` or shape that shows a concept: the page colours the shape, so give it no fill and no stroke. These classes give the look of the blocks:
+`<figure id="what-it-shows"><p class="mk-label">Title</p><svg viewBox="0 0 640 240">…</svg><figcaption>…</figcaption></figure>` holds a drawing or a chart that no block makes. Put `data-group` on each `<a>`, `<g>` or shape that shows a concept: the page colours the shape, so give it no fill and no stroke. These classes give the look of the blocks:
 
 ```html
 <g class="frame"><rect x="8" y="8" width="410" height="120" rx="12"/><text class="name" x="26" y="33">Your computer</text></g>   <!-- data-group colours a frame too -->

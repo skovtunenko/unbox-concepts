@@ -12,7 +12,7 @@
 </header>
 <main>
   <div class="tldr"><p>A manifest describes what must run. Kubernetes stores that description and continually reconciles what runs on the machines with what you asked for.</p></div>
-  <figure class="draw map">
+  <figure id="whole-map" class="draw map">
 <p class="mk-label">Inside a running Kubernetes cluster</p>
 <svg viewBox="0 0 870 520" role="img" aria-label="The control plane, nodes, addons and application objects in a Kubernetes cluster"><defs><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g id="cluster" data-group="bounds" data-comment="Cluster"><rect class="fr" x="8" y="80" width="854" height="436" rx="12"/><text x="22" y="100" class="h">Cluster</text></g>
@@ -207,7 +207,7 @@
   </ul>
 
   <h2 id="questions">Questions about your cluster</h2>
-  <table>
+  <table id="questions-and-answers">
     <thead><tr><th>Question</th><th>Answer and map link</th></tr></thead>
     <tbody>
       <tr><td>Which programs run on which machines?</td><td>The <a href="#map-control-plane">control plane</a> schedules work. Each <a href="#map-node">Node</a> runs a kubelet and a container runtime. <a href="#map-addons">Addons</a> supply services such as DNS.</td></tr>

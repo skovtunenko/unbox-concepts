@@ -29,7 +29,7 @@ define('doc-code', (el) => {
     const lineNo = isDiff ? (cls === 'rem' || cls === 'hunk' ? null : lnA - 1) : start + i;
     const tr = h('tr', { class: cls }, h('td', { class: 'ln', 'data-ln': lineNo ?? (oldNo != null ? 'old' + oldNo : '') }, gutter), h('td', { class: 'src', html: codeHtml || ' ' }));
     rows.push(tr);
-    if (cls !== 'hunk') { const ref = lineNo != null ? `L${lineNo}` : `old L${oldNo} (removed)`; const key = `code:${file || el.id || 'snippet'}:${ref}`; const label = () => `${codeRef(tr)}${raw.trim() ? ` “${words(raw, 12)}”` : ''}`; tr._ref = () => [secLabel(el), `${file || el.getAttribute('title') || 'code'}:${ref}`].filter(Boolean).join(' › '); target(tr, key, label, { name: gutter.trim() || T.kRow }); }
+    if (cls !== 'hunk') { const ref = lineNo != null ? `L${lineNo}` : `old L${oldNo} (removed)`; const key = `code:${file || el.id || 'snippet' + ($$('doc-code').indexOf(el) || '')}:${ref}`; const label = () => `${codeRef(tr)}${raw.trim() ? ` “${words(raw, 12)}”` : ''}`; tr._ref = () => [secLabel(el), `${file || el.getAttribute('title') || 'code'}:${ref}`].filter(Boolean).join(' › '); target(tr, key, label, { name: gutter.trim() || T.kRow }); }
     if (lineNo != null && pins[lineNo]) { pins[lineNo].forEach((p) => { rows.push(pinRow(p)); p.remove(); }); delete pins[lineNo]; }
     if (cls === 'rem' && oldPins[oldNo]) { oldPins[oldNo].forEach((p) => { rows.push(pinRow(p)); p.remove(); }); delete oldPins[oldNo]; }
   });

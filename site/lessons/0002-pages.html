@@ -20,12 +20,12 @@
     <figcaption>Select a box to see the same concept, a Pod, on that page of the Kubernetes course.</figcaption>
   </figure>
 
-  <h2>See where you are</h2>
+  <h2 id="see-where">See where you are</h2>
   <p>On a wide screen, the small map stays at the bottom left. It marks the part of the topic that you read now.</p>
   <div class="try by-small-map" data-step="light" data-comment="Step: the small map"><div><p class="todo"><b>Try it.</b> Watch the small map and point at each name: <span id="try-light"><a href="../reference/concepts.html#mission">Mission</a>, <a href="../reference/concepts.html#remark">Remark</a>, <a href="../reference/concepts.html#learning-record">Learning record</a></span>.</p><p class="after"><b>Done.</b> You saw where each link goes before you selected it. Now select a box on the small map: it opens over the lesson.</p></div></div>
   <div class="try" data-step="peek" data-comment="Step: look at another page"><div><p class="todo"><b>Try it.</b> Select this link: <a id="try-peek" href="../reference/glossary.html#mission">Mission</a>.</p><p class="after"><b>Done.</b> The term opens in a window over the lesson. Close it, and you are at the same place.</p></div></div>
 
-  <h2>What each page gives you</h2>
+  <h2 id="what-pages-give">What each page gives you</h2>
   <doc-plan open="0">
     <doc-claim id="concept-map" data-group="pages">
       <p><b>Concept map</b> shows the whole topic on one screen.</p>
@@ -42,11 +42,11 @@ b --> a : sometimes
     </doc-claim>
     <doc-claim id="glossary" data-group="pages">
       <p><b>Glossary</b> says what each concept is, in one row.</p>
-      <doc-example label="One row of the Kubernetes glossary">{{podRow}}</doc-example>
+      <doc-example id="glossary-row" label="One row of the Kubernetes glossary">{{podRow}}</doc-example>
     </doc-claim>
     <doc-claim id="lesson" data-group="pages">
       <p><b>Lesson</b> opens one concept and starts from what you know.</p>
-      <doc-example label="A lesson for a reader who knows Docker">{{dockerTable}}</doc-example>
+      <doc-example id="lesson-after-docker" label="A lesson for a reader who knows Docker">{{dockerTable}}</doc-example>
       <p>The newest lesson lists what is not covered yet, and you choose the next concept.</p>
     </doc-claim>
     <doc-claim id="self-check" data-group="pages">

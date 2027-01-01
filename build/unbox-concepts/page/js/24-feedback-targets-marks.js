@@ -139,6 +139,7 @@ function toggle(t, kind) {
   const key = keyOf(t); const was = !!pickOf(kind, key); const now = { kind, places: placesOf(t), t: Date.now() };
   if (kind === 'gone') { if (was) delete S.gone[key]; else { REQS.forEach(([k]) => delete S.reqs[reqId(k, key)]); S.gone[key] = now; } }
   else if (was) delete S.reqs[reqId(kind, key)]; else { delete S.gone[key]; S.reqs[reqId(kind, key)] = now; }
+  edited(key);
   said.textContent = nameOf(t) + ': ' + (picks(key).map((k) => T[k]).join(', ') || T.noMarks); learnt(); save(); return !was;
 }
 
