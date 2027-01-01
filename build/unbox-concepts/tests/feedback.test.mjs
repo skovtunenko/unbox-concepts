@@ -164,6 +164,13 @@ describe('feedback on any element of a page', { skip }, () => {
       const after = await box('.nw-pop'); assert.equal(after.top, place.top); assert.ok(after.bottom <= 900); await run("(() => { const t = document.querySelector('.nw-pop textarea'); t.value = ''; t.dispatchEvent(new Event('input')); })()"); assert.deepEqual(await field(), first);
     });
 
+    test('a window that would leave the screen with a full text field opens at a place where the full field fits', async () => {
+      await openOn('#intro'); const { height } = await box('.nw-pop'); await press('Escape'); const ROOM_FOR_TWO_LINES = height + 40;
+      await run("for (let after = document.querySelector('#intro').nextElementSibling; after; after = after.nextElementSibling) after.hidden = true; true");
+      await run(`document.body.style.paddingTop = ${900 - ROOM_FOR_TWO_LINES} - document.querySelector('#intro').getBoundingClientRect().bottom + 'px'`); await openOn('#intro'); await type('one more line of the comment that wraps '.repeat(20));
+      const full = await box('.nw-pop'); assert.ok(full.top >= 0 && full.bottom <= 900, js(full));
+    });
+
     test('the window of a heading stands above it, grows upwards and never covers the section', async () => {
       await run("document.body.style.paddingTop = '640px'"); await openOn('h2'); const place = await box('.nw-pop'), top = (await box('h2')).top; assert.ok(place.bottom <= top); await type('one more line of the comment that wraps '.repeat(20));
       const after = await box('.nw-pop'); assert.equal(after.bottom, place.bottom); assert.ok(after.top < place.top && after.top >= 0, js(after));

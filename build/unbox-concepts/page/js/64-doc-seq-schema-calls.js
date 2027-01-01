@@ -38,12 +38,10 @@ define('doc-seq', (el) => {
   fitFigure(frame, root, W);
 });
 
-/* ── doc-schema ───────────────────────────────────── */
-/** A schema is text, in whatever language states it best (TypeScript, SQL, proto, JSON Schema…). It reads like a code block, and the reader can edit it. */
 define('doc-schema', (el) => {
   const code = defs.find(([t]) => t === 'doc-code')[1];
   const raw = srcOf(el); const isDiff = el.hasAttribute('diff');
-  const base = isDiff ? raw.split('\n').filter((l) => !/^(-|@@)/.test(l)).map((l) => (/^[+ ]/.test(l) ? l.slice(1) : l)).join('\n') : raw;   // what the reader edits: the proposed side
+  const base = isDiff ? raw.split('\n').filter((l) => !/^(-|@@)/.test(l)).map((l) => (/^[+ ]/.test(l) ? l.slice(1) : l)).join('\n') : raw;
   const id = el.id || 'schema-' + $$('doc-schema').indexOf(el); const file = el.getAttribute('file'); const label = el.getAttribute('title') || file || 'schema';
   const pins = $$(':scope > doc-pin', el); el.replaceChildren();
   let cur = S.drafts[id] ?? base, editing = false;
@@ -71,7 +69,6 @@ define('doc-schema', (el) => {
   render();
 });
 
-/* ── doc-calls (call-tree diff) ───────────────────── */
 define('doc-calls', (el) => {
   const m = NW.parseCalls(srcOf(el)); errBox(el, m.errors, 'doc-calls');
   const cid = el.id || 'calls' + $$('doc-calls').indexOf(el);
@@ -85,10 +82,6 @@ define('doc-calls', (el) => {
   const path = (n) => { const p = []; for (let x = n; x; x = x.parent) p.unshift(n === x ? x.name : x.name.replace(/\(.*\)$/, '()')); return p.join(' › '); };
   const label = (n) => [secLabel(el), 'calls' + (el.getAttribute('title') ? ' “' + el.getAttribute('title') + '”' : ''), path(n) + (n.loc ? ' · ' + n.loc : '')].filter(Boolean).join(' › ');
   const struck = (n) => { for (let x = n; x; x = x.parent) if (S.strikes[strikeKey(x)]) return true; return false; };
-  // files touched: derived from + / - / ~ rows with a file
-  // a file is touched when a row modifies it: ~ / − rows, + rows that define a new symbol, or + rows whose file already
-  // hosts a new/modified symbol (an edit inside a file we are already writing). A + edge to an existing symbol in an
-  // untouched file is "called into", not touched — that is the whole point of the tree.
   const touches = (n, touchedFiles) => n.file && !struck(n) && (n.mark === '~' || n.mark === '-' || (n.mark === '+' && (n.isNew || touchedFiles.has(n.file))));
   const fileRows = () => { const owned = new Set(); m.walk((n) => { if (n.file && !struck(n) && (n.mark === '~' || n.mark === '-' || (n.mark === '+' && n.isNew))) owned.add(n.file); });
     const f = {}; m.walk((n) => { if (touches(n, owned)) { (f[n.file] ||= { new: false }); if (n.isNew && n.mark === '+' && !m.nodes.some((o) => o.file === n.file && (o.mark === '~' || o.mark === '-' || o.mark === ' '))) f[n.file].new = true; } }); return f; };
@@ -113,21 +106,19 @@ define('doc-calls', (el) => {
         const tpl = templates.get(n); const exc = excerptFor(n); if (tpl || exc) row.classList.add('has-detail');
         const acts = h('span', { class: 'cl-acts' });
         target(row, `calls:${cid}:${n.id}`, () => label(n), { name: n.name, go: !!(tpl || exc) });
-        const doStrike = (ev) => { ev?.stopPropagation(); if (self) { delete S.strikes[strikeKey(n)]; save(); render(); return; } const before = fileRows(); const reason = '';   /* no dialog: the artifact viewer blocks prompt(); the reader gives a reason with the row's comment */ S.strikes[strikeKey(n)] = { label: `${path(n)}${n.loc ? ' · ' + n.loc : ''}`, reason: reason.trim(), t: Date.now() }; const after = fileRows(); S.strikes[strikeKey(n)].drops = Object.keys(before).filter((f) => !after[f]); save(); render(); };
+        const doStrike = (ev) => { ev?.stopPropagation(); if (self) { delete S.strikes[strikeKey(n)]; save(); render(); return; } const before = fileRows(); S.strikes[strikeKey(n)] = { label: `${path(n)}${n.loc ? ' · ' + n.loc : ''}`, reason: '', t: Date.now() }; const after = fileRows(); S.strikes[strikeKey(n)].drops = Object.keys(before).filter((f) => !after[f]); save(); render(); };
         if (n.mark !== ' ' && !n.gap) acts.append(h('button', { class: 'x', onclick: doStrike }, self ? 'restore' : '⊘ strike'));
         row.append(acts);
-        if (!n.gap) row.addEventListener('click', (ev) => { if (ev.target.closest('.cl-acts')) return; if (tpl || exc) { open = open === n ? null : n; render(); } else { row.classList.add('cl-flash'); setTimeout(() => row.classList.remove('cl-flash'), 500); } $$('.cl-row.sel', rows).forEach((r) => r.classList.remove('sel')); rows.querySelector(`.cl-row[data-id="${n.id}"]`)?.classList.add('sel'); });   // a tapped row keeps its actions showing: touch screens have no hover
+        if (!n.gap) row.addEventListener('click', (ev) => { if (ev.target.closest('.cl-acts')) return; if (tpl || exc) { open = open === n ? null : n; render(); } else { row.classList.add('cl-flash'); setTimeout(() => row.classList.remove('cl-flash'), 500); } $$('.cl-row.sel', rows).forEach((r) => r.classList.remove('sel')); rows.querySelector(`.cl-row[data-id="${n.id}"]`)?.classList.add('sel'); });
         rows.append(row);
         if (open === n && (tpl || exc)) {
           const det = h('div', { class: 'cl-det', style: `--d:${n.depth}` });
           if (exc) {
-            // code excerpt: file · line header, ±N lines, target line highlighted
             const lines = exc.text.replace(/\n$/, '').split('\n'); const target = +n.line;
             const hd = h('div', { class: 'cl-ex-hd' }, h('span', { class: 'cl-ex-path' }, n.file), h('span', { class: 'cl-ex-kind' }, 'code'), h('span', { class: 'cl-ex-range' }, `L${exc.start}–${exc.start + lines.length - 1}${exc.sha ? ' @ ' + exc.sha : ''}`), n.note ? h('span', { class: 'cl-ex-note' }, n.note) : null);
             const lang = (n.file.match(/\.(\w+)$/) || [])[1] || 'plain';
-            // an excerpt that starts mid block-comment: leading " * " lines up to the closing "*/" are comment, not code
             let lead = 0; if (/^\s*\*/.test(lines[0]) && !/^\s*\*\//.test(lines[0])) { while (lead < lines.length && /^\s*\*/.test(lines[lead])) { lead++; if (/\*\//.test(lines[lead - 1])) break; } }
-            const hl = [...lines.slice(0, lead).map((l) => `<span class="tk-c">${esc(l)}</span>`), ...NW.highlight(lines.slice(lead).join('\n'), lang).split('\n')];
+            const hl = [...lines.slice(0, lead).map((l) => `<span class="tk-c">${esc(l)}</span>`), ...NW.highlightLines(lines.slice(lead).join('\n'), lang)];
             const tb = h('table', { class: 'cl-ex' }, h('tbody', null, lines.map((ln, i) => { const no = exc.start + i; return h('tr', { class: no === target ? 'hl' : '' }, h('td', { class: 'ln' }, String(no)), h('td', { class: 'src', html: hl[i] || ' ' })); })));
             det.append(hd, h('div', { class: 'cl-ex-body' }, tb));
           }

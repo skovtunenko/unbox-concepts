@@ -1,6 +1,6 @@
 // claims.mjs: what an agent compares with the source before a page is shown. course.mjs runs it.
 //   claimsOf(html) returns the statements of a page: each relation of its drawings, the right answer of each question, each whole sentence that stands open before the first tap, and each sentence with a number or an absolute word, such as only, each, must or without: in English, Russian and Ukrainian. In another language it finds the open sentences and the numbers.
-//   namelessArrowsIn(html) counts the arrows of the SVG drawings that data-comment does not name.
+//   namelessArrowsIn(html) counts the arrows of the SVG drawings that data-comment does not name. An arrow is a line with class="link" or with a marker at one end, its own or the one of its group.
 //   meaningsIn(html, sign) returns the meanings that the drawings of a page give to a hatch, a dash or a bold line.
 //   nestingsIn(html) returns [inner, outer] for each box that stands in a named frame of a drawing. It leaves out what a transform moves.
 //   elementAt(html, start) returns the element that starts there, with all that it holds.
@@ -31,7 +31,9 @@ const SPECIAL = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&', '&nbsp;
 const textOf = (html) => html.replace(/<[^>]*>/g, '').replace(/&(?:lt|gt|quot|amp|nbsp);/g, (name) => SPECIAL[name]);
 const pinsOf = (html) => [...html.matchAll(/<doc-pin\b([^>]*)>([\s\S]*?)<\/doc-pin>/gi)].map(([, tag, note]) => `${/\stitle="([^"]*)"/i.exec(tag)?.[1] ?? ''}: ${note}\n`).join('');
 const RELATION = /^\s*(\S+)\s+(?:(-->|\.\.>)|->|=>|==>|--(?=\s)|-(\S+)->)\s*(\S+?)(?:\s*:\s*(.+))?$/;
-const ARROW = /(<g\b[^>]*>)?\s*(<(?:path|line|polyline)\b[^>]*\sclass="link\b[^>]*>)/gi;
+const LINE = /(<g\b[^>]*>)?\s*(<(?:path|line|polyline)\b[^>]*>)/gi;
+const LINK = /\sclass=["'](?:[^"']*\s)?link[\s"']/i;
+const MARKER = /\s(?:marker-(?:start|end)=|style=["'][^"']*\bmarker-(?:start|end):)/i;
 const nameIn = (tag) => /\sdata-comment="([^"]*)"/i.exec(tag ?? '')?.[1];
 const namesIn = (drawing) => new Map([
   ...[...drawing.matchAll(/^\s*([\w-]+)\s+= ([^/[\n]+)/gm)].map(([, id, label]) => [id, label.trim()]),
@@ -48,7 +50,11 @@ const answersOf = (html) => [...html.matchAll(/<doc-ask\b[^>]*\stest\b[^>]*>([\s
   const right = [...places, ...pairs, ...options].map((one) => one.trim());
   return right.length ? [textOf(`${/<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(ask)?.[1] ?? ''} ✓ ${right.join(' · ')}`).replace(/\s+/g, ' ').trim()] : [];
 });
-const arrowsOf = (html) => [...html.matchAll(ARROW)].map(([, frame, arrow]) => nameIn(arrow) ?? nameIn(frame));
+function arrowsOf(html) {
+  const marked = [...html.matchAll(/<g\b[^>]*>/gi)].filter(([group]) => MARKER.test(group)).map(({ index }) => [index, index + elementAt(html, index).length]);
+  const isArrow = ({ 2: line, index }) => LINK.test(line) || MARKER.test(line) || marked.some(([start, end]) => index >= start && index < end);
+  return [...html.matchAll(LINE)].filter(isArrow).map(([, frame, arrow]) => nameIn(arrow) ?? nameIn(frame));
+}
 const labelsOf = (drawing) => drawing.split('\n').filter((line) => !RELATION.test(line) && !/^\s*\|/.test(line)).join('\n').replace(/^\s*state\s+(\S+)(?:\s+final)?\s*#\s*/gm, '$1: ').replace(/^\s*[\w-]+ = /gm, '').replace(/\[[^\]\n]*[@#][^\]\n]*\]/g, '');
 const proseOf = (html) => html
   .replace(/<!--[\s\S]*?-->|<style\b[\s\S]*?<\/style\s*>/gi, ' ')

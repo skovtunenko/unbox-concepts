@@ -5,7 +5,7 @@
 // Node runs it too, with the same output.
 // The check runs the same parsers that the browser uses (from assets/page.js) and the rules of unbox-concepts.
 // With --pack it also fills <doc-code src> from disk, inlines page.css, page.js and local images, and writes page.packed.html.
-// Adapted from pack.mjs of html-plan (Apache-2.0); each changed place starts with "ubc:".
+// A changed version of pack.mjs of html-plan by Thariq Shihipar, under the MIT license.
 import { accessSync, constants, readFileSync, writeFileSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, extname, basename, relative, sep } from 'node:path';
@@ -21,11 +21,10 @@ import { homesOnMaps, mapProblems } from './maps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const assets = resolve(here, '..', 'assets');   // ubc: the runtime is in the assets of the skill
-require(resolve(assets, 'page.js')); // registers globalThis.HtmlPlan (no DOM → parsers only)
+const assets = resolve(here, '..', 'assets');
+require(resolve(assets, 'page.js'));
 const NW = globalThis.HtmlPlan;
 
-// ubc: the flags of this skill
 const USAGE = `usage: bun page.mjs workspace [--compared] [--root dir]... [--quiet]
        bun page.mjs page.html [--pack] [-o out.html] [--root dir]... [--artifact] [--quiet]
   bun             node runs it too
@@ -46,7 +45,7 @@ const parse = () => { try { return parseArgs({ allowPositionals: true, options }
 const { values: flags, positionals: [input, ...extra] } = parse();
 if (flags.help) { console.log(USAGE); process.exit(0); }
 if (!input || extra.length) stop(2, `${input ? `one page at a time; extra: ${extra.join(' ')}` : 'name the page to check'}\n${USAGE}`);
-const lintOnly = !flags.pack; const { quiet, artifact } = flags; if ([flags.out, ...(flags.root ?? [])].includes('')) stop(2, `--out and --root need a path\n${USAGE}`);   // ubc: the check is the default; --pack also writes the one-file page
+const lintOnly = !flags.pack; const { quiet, artifact } = flags; if ([flags.out, ...(flags.root ?? [])].includes('')) stop(2, `--out and --root need a path\n${USAGE}`);
 const inPath = resolve(input); const baseDir = dirname(inPath);
 const roots = (flags.root ?? [baseDir]).map((r) => resolve(r.replace(/^~(?=\/|$)/, homedir()))); const root = roots[0];
 const outPath = resolve(flags.out ?? inPath.replace(/(\.src)?\.html?$/, '') + (inPath.includes('.src.') ? '.html' : '.packed.html'));
@@ -55,29 +54,27 @@ const write = (f, text) => { try { writeFileSync(f, text); } catch (e) { stop(1,
 
 const isCourse = statSync(inPath, { throwIfNoEntry: false })?.isDirectory();
 if (isCourse && (flags.pack || flags.out || artifact)) stop(2, `--pack, --out and --artifact take one page, not a folder\n${USAGE}`);
-let html = isCourse ? '' : read(inPath);
+const source = isCourse ? '' : read(inPath);
 if (flags.compared && !isCourse) stop(2, `--compared takes the folder of a course, not a page\n${USAGE}`);
 const errors = [], warns = [], info = [];
 const err = (m) => errors.push(m), warn = (m) => warns.push(m);
-const lineOf = (idx) => html.slice(0, idx).split('\n').length;
+const lineOf = (idx, text = html) => text.slice(0, idx).split('\n').length;
 const attrs = (s, duplicates) => { const o = {}; s.replace(/([\w:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g, (m, k, a, b, c) => { const key = k.toLowerCase(); if (Object.hasOwn(o, key)) duplicates?.push(key); else o[key] = a ?? b ?? c ?? ''; return ''; }); return o; };
 const unent = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const blockSrc = (inner) => { const m = inner.match(/<script\s+type=["']?text\/plain["']?\s*>([\s\S]*?)<\/script>/i); return NW.util.dedent(m ? m[1] : unent(inner.replace(/<doc-pin[\s\S]*?<\/doc-pin>|<template[\s\S]*?<\/template>|<[^>]+>/g, ''))); };
 const flowOf = (inner) => { const flow = NW.parseFlow(blockSrc(inner)), { W, H } = NW.layoutFlow(flow); return { nodes: Object.values(flow.nodes).map((node) => ({ id: node.id, name: node.label.replace(/\n/g, ' '), href: node.href, group: node.group })), width: W, height: H }; };
 if (isCourse) process.exit(checkCourse(inPath, { page: fileURLToPath(import.meta.url), flags: (flags.root ?? []).flatMap((dir) => ['--root', dir]), quiet, compared: flags.compared, flowOf }));
-// Everything pack reads ends up inside a page that may be published, so reads are fenced: a file must really live (symlinks resolved)
-// under a --root, the page's own folder, or the runtime's folder, and must not be a well-known secret file. Anything else is an error.
 const real = (p) => { try { return realpathSync(p); } catch { return null; } };
-const FENCE = [...new Set([...roots, baseDir, resolve(baseDir, '..'), assets])].map(real).filter(Boolean);   // ubc: a page links ../assets of its workspace
+const FENCE = [...new Set([...roots, baseDir, resolve(baseDir, '..'), assets])].map(real).filter(Boolean);
 const inside = (f) => FENCE.some((d) => f === d || f.startsWith(d.endsWith(sep) ? d : d + sep));
 const SECRET_NAME = new RegExp([
-  String.raw`(^|[\\/])\.(git|ssh|aws|azure|gnupg|kube|docker|password-store)([\\/]|$)`,                        // whole folders
+  String.raw`(^|[\\/])\.(git|ssh|aws|azure|gnupg|kube|docker|password-store)([\\/]|$)`,
   String.raw`(^|[\\/])(\.env(\.[^\\/]*)?|\.netrc|\.npmrc|\.yarnrc(\.yml)?|\.pypirc|\.pgpass|\.my\.cnf|\.git-credentials|\.htpasswd)$`,
   String.raw`(^|[\\/])(id_(rsa|dsa|ecdsa|ed25519)[^\\/]*|credentials[^\\/]*|secrets?(\.[^\\/]*)?|[^\\/]*_history|[^\\/]*\.local\.json)$`,
   String.raw`\.(pem|key|p12|pfx|keystore|jks|tfvars|tfstate(\.backup)?|sqlite3?|db|kdbx|ovpn)$`,
 ].join('|'), 'i');
 const SECRET_TEXT = /sk-ant-|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abeprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.|(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["'][^"'\s$<{]{12,}["']/i;
-const reads = new Set();   // every file whose text ends up in the page
+const reads = new Set();
 const refused = new Set();
 const readable = (f) => { try { accessSync(f, constants.R_OK); return true; } catch { return false; } };
 const findFile = (p) => { for (const cand of [...roots.map((r) => resolve(r, p)), resolve(baseDir, p)]) { if (!existsSync(cand) || !statSync(cand).isFile()) continue; const f = real(cand);
@@ -85,11 +82,7 @@ const findFile = (p) => { for (const cand of [...roots.map((r) => resolve(r, p))
     if (SECRET_NAME.test(f)) { if (!refused.has(p)) { refused.add(p); err(`"${p}" looks like a secrets file — not reading it. Take it out of the page, or cite another file`); } continue; }
     if (!readable(f)) { if (!refused.has(p)) { refused.add(p); err(`"${p}" cannot be read — check the permissions of the file`); } continue; }
     return f; } return null; };
-/** read a file at a git ref: tries `git show ref:path` in each --root that is a git checkout */
-// Only two plumbing commands are ever run: `rev-parse` and `cat-file blob`. Neither touches the work tree, so no filter, hook, fsmonitor,
-// pager, diff or credential program named in a repo's config can be started. (`status`, `diff` and `show` can start one, so they are not used.)
 const git = (r, cmd, ...args) => { if (cmd !== 'rev-parse' && cmd !== 'cat-file') throw new Error('git ' + cmd + ' is not allowed'); return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', r, cmd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64e6, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_PAGER: 'cat' } }); };
-/** short sha of the --root checkout a file sits in (+wt when the file has uncommitted changes); '' when it is not under a root or not in git */
 const stamp = (f, wt) => { for (const r of roots) { const rr = real(r); if (!rr || !(f === rr || f.startsWith(rr + sep))) continue; try { const top = git(rr, 'rev-parse', '--short', 'HEAD').trim(); let same = true; if (wt) { try { same = git(rr, 'cat-file', 'blob', `HEAD:${relative(rr, f).split(sep).join('/')}`) === readFileSync(f, 'utf8'); } catch { same = false; } } return top + (same ? '' : '+wt'); } catch {} } return ''; };
 const REF_OK = /^[A-Za-z0-9][\w.\/^~@{}-]*$/;
 const gitShow = (ref, p) => { if (!REF_OK.test(ref) || /(^|\/)\.\.(\/|$)/.test(p) || p.startsWith('/') || p.startsWith('-') || SECRET_NAME.test(p)) { if (!refused.has(ref + ':' + p)) { refused.add(ref + ':' + p); err(`ref="${ref}" with "${p}" — not a plain git ref and a path inside the repo; not running git. Write a branch, a tag or a hash in ref, and a path from the root of the repo`); } return null; }
@@ -97,10 +90,9 @@ const gitShow = (ref, p) => { if (!REF_OK.test(ref) || /(^|\/)\.\.(\/|$)/.test(p
 const wc = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 const stripTags = (t) => t.replace(/<[^>]+>/g, ' ');
 
-/* ── document-level checks ── */
-if (!/<title>[^<]+<\/title>/i.test(html)) err('missing <title> — add it: it names the artifact in tabs and share sheets');
-if (!/<h1[\s>]/i.test(html)) warn('no <h1> — add it: the response header uses it');
-if (!/<meta[^>]+charset/i.test(html)) warn('missing <meta charset="utf-8"> — add it to the <head>');
+if (!/<title>[^<]+<\/title>/i.test(source)) err('missing <title> — add it: it names the artifact in tabs and share sheets');
+if (!/<h1[\s>]/i.test(source)) warn('no <h1> — add it: the response header uses it');
+if (!/<meta[^>]+charset/i.test(source)) warn('missing <meta charset="utf-8"> — add it to the <head>');
 function checkRuntimeFile(path, name, expected) {
   let file;
   try {
@@ -119,7 +111,7 @@ function checkRuntimeFile(path, name, expected) {
 
 const runtimeTags = new Map();
 const runtimeTag = /<!--[\s\S]*?-->|<(?:template|textarea|noscript)\b[^>]*>[\s\S]*?<\/(?:template|textarea|noscript)\s*>|<base\b[^>]*>|<link\b([^>]*)>|<(script|style)\b([^>]*)>([\s\S]*?)<\/\2\s*>/gi;
-html = html.replace(runtimeTag, (tag, link, element, raw, body) => {
+const html = source.replace(runtimeTag, (tag, link, element, raw, body) => {
   if (/^<base\s/i.test(tag) && Object.hasOwn(attrs(tag), 'href')) err('remove <base href> — the page assets must resolve relative to the page');
   if (link === undefined && !element) return tag;
   const duplicates = [];
@@ -152,7 +144,6 @@ html = html.replace(runtimeTag, (tag, link, element, raw, body) => {
 for (const name of ['page.css', 'page.js']) {
   if (!runtimeTags.has(name)) err(`${name} is missing — use the skeleton in PAGE-BLOCKS.md`);
 }
-/* ubc: the rules of unbox-concepts for a whole page */
 const isCheckPage = /-check\.html?$/.test(inPath); const lang = ((html.match(/<html[^>]*\slang=["']?([\w-]+)/i) || [])[1] || '').toLowerCase();
 if (!lang) warn('no <html lang="…"> — add lang: a screen reader reads the page in this language');
 if (/^(?:ar|he|fa|ur|ps|sd|ug|yi|dv|ckb)\b/.test(lang) && !/<html[^>]*\sdir=["']?rtl/i.test(html)) err(`<html lang="${lang}"> has no dir="rtl" — add it: the text of this language starts at the right`);
@@ -254,16 +245,14 @@ if (!isCheckPage && /<doc-ask\b[^>]*\stest\b/.test(html)) err('a question (<doc-
 if (isCheckPage && !/<doc-ask\b[^>]*\stest\b/.test(html)) err('a self-check page has no <doc-ask test>');
 if (isCheckPage) { const lesson = basename(inPath).replace(/-check(\.html?)$/, '$1'); if (!html.includes(lesson)) warn(`no link to the lesson ${lesson} — add <a href="${lesson}">: the self-check page and its lesson link to each other`); }
 else { const chk = inPath.replace(/(\.html?)$/, '-check$1'); if (existsSync(chk) && !html.includes(basename(chk))) warn(`${basename(chk)} exists, but this page has no link to it — add <a href="${basename(chk)}">`); }
-// ubc: a box of the map takes the id of the concept that it links to, and a row of the glossary leads back to its box
 if (/[\\/]lessons[\\/]/.test(inPath) && !isCheckPage && !/<a\b[^>]*\shref=["'][^"']*concepts\.html#[^"']/i.test(html.split(/<doc-plan\b/)[0])) warn('the start of the lesson has no link to its box on the map — link the name of the concept in the first sentence that explains it, before the outline: <a href="../reference/concepts.html#id">. Write no separate line about the place on the map');
-for (const { index } of html.matchAll(/<(?:path|line|polyline)\b(?=[^>]*\smarker-start=)(?=[^>]*\smarker-end=)[^>]*>/gi)) warn(`line ${lineOf(index)}: a line with an arrow head at each end — draw two lines, one for each direction, each with its own verb`);   // ubc
+for (const { index } of html.matchAll(/<(?:path|line|polyline)\b(?=[^>]*\smarker-start=)(?=[^>]*\smarker-end=)[^>]*>/gi)) warn(`line ${lineOf(index)}: a line with an arrow head at each end — draw two lines, one for each direction, each with its own verb`);
 const MAP_PAGE = /[\\/]reference[\\/]concepts\.html$/, boxesOf = (text) => new Set([...[...text.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].flatMap(([s]) => [...s.matchAll(/<a\b[^>]*\shref=["'][^"'#]*#([^"']+)["']/gi), ...s.matchAll(/\sid=["']([^"']+)["']/gi)]), ...[...text.matchAll(/<doc-flow\b[\s\S]*?<\/doc-flow>/gi)].flatMap(([s]) => [...s.matchAll(/\[[^\]\n]*#([^\s\]]+)[^\]\n]*\]\s*$/gm)])].map((m) => m[1]));
 if (MAP_PAGE.test(inPath) && /<svg\b/i.test(html) && !/<svg\b(?:(?!<\/svg>)[\s\S])*<a\b[^>]*\shref=/i.test(html) && !/<doc-flow\b/.test(html)) warn('no box of the map is a link — wrap each box in <a href="glossary.html#id" id="id">, or link it to its lesson when the lesson exists: the reader opens a concept from the map');
 if (MAP_PAGE.test(inPath)) for (const { index, text, isError } of mapProblems(html, flowOf)) (isError ? err : warn)(`line ${lineOf(index)}: ${text}`);
 if (/[\\/]reference[\\/]glossary\.html$/.test(inPath)) for (const problem of glossaryProblems(html)) err(`line ${lineOf(problem.index)}: ${problem.text}`);
 if (/[\\/]reference[\\/]glossary\.html$/.test(inPath) && existsSync(resolve(baseDir, 'concepts.html'))) { const boxes = boxesOf(read(resolve(baseDir, 'concepts.html'))); for (const m of html.matchAll(/<tr\b[^>]*\sid=["']([^"']+)["'][^>]*>([\s\S]*?)<\/tr>/gi)) if (boxes.has(m[1]) && !m[2].includes(`concepts.html#${m[1]}"`)) warn(`line ${lineOf(m.index)}: the row "${m[1]}" is a box on the map and has no way back — add <a href="concepts.html#${m[1]}">on the map</a> after the name`); }
 for (const m of html.replace(/<(script|template)\b[\s\S]*?<\/\1>/gi, (x) => ' '.repeat(x.length)).matchAll(/<a\b[^>]*\shref=["']([^"'#:?]+\.html?)(#[^"']*)?["']/gi)) { const f = resolve(baseDir, decodeURI(m[1])); if (!existsSync(f)) err(`line ${lineOf(m.index)}: href="${m[1]}" — no such page beside this one. Correct the address, or point the link to the page that took its place`); else if (m[2] && m[2].length > 1 && !/^#claim\d*-/.test(m[2]) && !(MAP_PAGE.test(f) && boxesOf(readFileSync(f, 'utf8')).has(m[2].slice(1))) && !new RegExp(`\\sid=["']${m[2].slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(readFileSync(f, 'utf8'))) err(`line ${lineOf(m.index)}: href="${m[1]}${m[2]}" — that page has no id="${m[2].slice(1)}". Correct the id in the link, or add it to its element on that page`); }
-/* ubc: the manifest of the course, assets/course.js of the workspace: each path exists, and this page loads it and is in it */
 const ws = ['.', '..', '../..'].map((up) => resolve(baseDir, up)).find((d) => existsSync(resolve(d, 'assets/course.js')));
 if (ws) {
   const manifest = readFileSync(resolve(ws, 'assets/course.js'), 'utf8'); const course = listOf(manifest, 'COURSE'), groups = listOf(manifest, 'GROUPS');
@@ -284,7 +273,6 @@ const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema
 for (const m of html.matchAll(/<(doc-[a-z]+)\b/g)) if (!KNOWN.has(m[1])) err(`line ${lineOf(m.index)}: unknown element <${m[1]}> — use one of the known: ${[...KNOWN].join(' ')}`);
 const ids = {}; for (const m of html.matchAll(/\sid=["']([^"']+)["']/g)) { if (ids[m[1]]) err(`duplicate id="${m[1]}" (lines ${ids[m[1]]} and ${lineOf(m.index)}) — give one of the two another id, and correct the links to it`); ids[m[1]] = lineOf(m.index); }
 if (MAP_PAGE.test(inPath)) for (const { id, index } of homesOnMaps(html, flowOf)) ids[id] ??= lineOf(index);
-// ubc: an example stands in its own block, so the reader never takes it for the rule
 for (const m of html.matchAll(/<doc-example\b([^>]*)>/g)) if (!/\blabel=["'][^"']+["']/.test(m[1])) warn(`line ${lineOf(m.index)} <doc-example>: no label="" — say what the example shows`);
 { const blank = (s) => s.replace(/[^\n]/g, ' '), rest = html.replace(/<doc-example\b[\s\S]*?<\/doc-example>/g, blank).replace(/<figure\b[\s\S]*?<\/figure>/g, (s) => (/class=["'][^"']*\beg\b/.test(s) ? blank(s) : s));
   for (const m of rest.matchAll(/\binvented\b|\bmade[- ]up\b|(?:придуман|выдуман|вымышлен|вигадан)\p{L}*/giu)) warn(`line ${lineOf(m.index)}: "${m[0]}" outside an example — put the example in <doc-example label="…" invented>, or mark its values in the drawing with class="eg"`); }
@@ -293,22 +281,26 @@ for (const m of html.matchAll(/href=["']#([^"']+)["']/g)) if (!ids[m[1]] && !/^s
 { const t = html.match(/<div class="tldr">([\s\S]*?)<\/div>/i); if (t && wc(stripTags(t[1])) > 50) warn(`.tldr is ${wc(stripTags(t[1]))} words — cut it to 40: what changes, and what you need from the reader`); }
 { const ti = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '', h1 = stripTags((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || ''); const nums = (x) => (x.match(/\d[\d,.]*/g) || []).join(' '); if (ti && h1 && nums(ti) && nums(h1) && nums(ti) !== nums(h1)) warn(`<title> "${ti.trim()}" and <h1> "${h1.trim()}" disagree on a number — write the same number in both: the title is what the response is filed under`); }
 
-/* ── per-block checks (and <doc-code src> fill) ── */
-const names = new Set(); const quoteSeen = new Map(); let lastAskEnd = -1; for (const m of html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) if (/<svg\b/i.test(m[1]) && !/class=["'][^"']*\bmk-label\b/.test(m[1])) warn(`line ${lineOf(m.index)} <figure>: no title — add <p class="mk-label">what the drawing shows and from which point of view</p> above it`);   // ubc
+const names = new Set(); const quoteSeen = new Map(); for (const m of html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) if (/<svg\b/i.test(m[1]) && !/class=["'][^"']*\bmk-label\b/.test(m[1])) warn(`line ${lineOf(m.index)} <figure>: no title — add <p class="mk-label">what the drawing shows and from which point of view</p> above it`);
 const okPos = [];
-html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g, (whole, tag, rawAttrs, inner, idx) => {
+const sourcesOf = (tag) => [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map(([, inner]) => blockSrc(inner));
+const boxesOfFlows = () => new Set(sourcesOf('doc-flow').flatMap((text) => NW.parseFlow(text).order));
+const messagesOfSeqs = () => sourcesOf('doc-seq').map((text) => NW.parseSeq(text).steps.filter((step) => step.kind === 'msg').length);
+const linksOf = (machine) => Object.values(machine.states).some(({ bind }) => bind.code || bind.seq != null || bind.node != null);
+const linkedMachines = () => sourcesOf('doc-machine').filter((text) => linksOf(NW.parseMachine(text))).length;
+const filled = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g, (whole, tag, rawAttrs, inner, idx) => {
   const a = attrs(rawAttrs); const at = `line ${lineOf(idx)} <${tag}${a.id ? '#' + a.id : ''}>`;
   try {
     for (const k of ['caption', 'label', 'title']) if (/[<>]/.test(a[k] || '')) err(`${at}: ${k}="…" contains < or > — use &lt; / &gt; (or ‹ ›) inside attributes`);
     if (/^doc-(flow|seq|schema|tree|calls|machine)$/.test(tag) && !/<script\s+type=["']?text\/plain/i.test(inner)) { const bare = inner.replace(/<template[\s\S]*?<\/template>|<doc-pin[\s\S]*?<\/doc-pin>/g, ''); const mm = bare.match(/<(?!!--)[^\s>]*/); if (mm) err(`${at}: source contains "${mm[0]}" — the browser will eat it as a tag. Wrap the block's text in <script type="text/plain">…</script> (then < and > are safe)`); }
-    if (/^doc-(flow|seq|tree|machine)$/.test(tag) && !a.label) warn(`${at}: no label="" — the title of the drawing: what it shows and from which point of view`);   // ubc
+    if (/^doc-(flow|seq|tree|machine)$/.test(tag) && !a.label) warn(`${at}: no label="" — the title of the drawing: what it shows and from which point of view`);
     if (tag === 'doc-flow') { const m = NW.parseFlow(blockSrc(inner)); m.errors.forEach((e) => err(`${at}: ${e}`)); const n = m.order.length; if (!n) err(`${at}: no nodes — add one line for each box: id = Label`); if (n > 16) warn(`${at}: ${n} nodes — diagrams past ~12 stop being readable; split it or cut nodes`); Object.values(m.nodes).forEach((nd) => nd.label.split(/\s+/).forEach((w) => { if (w.length > 24) warn(`${at}: node "${nd.id}" has a ${w.length}-char word ("${w.slice(0, 20)}…") — it will force wide boxes; shorten or add a space`); })); if (!a.caption) warn(`${at}: no caption="" — say what the reader should notice`);
-      Object.values(m.nodes).forEach((nd) => { if (!nd.href) return; if (nd.href.startsWith('#')) { if (!ids[nd.href.slice(1)]) err(`${at}: node "${nd.id}" links to ${nd.href}, but the page has no such id — correct the link, or add the id to the element that it means`); } else if (!existsSync(resolve(baseDir, nd.href.split('#')[0]))) err(`${at}: node "${nd.id}" links to ${nd.href} — no such page. Correct the address of the link`); });   // ubc
+      Object.values(m.nodes).forEach((nd) => { if (!nd.href) return; if (nd.href.startsWith('#')) { if (!ids[nd.href.slice(1)]) err(`${at}: node "${nd.id}" links to ${nd.href}, but the page has no such id — correct the link, or add the id to the element that it means`); } else if (!existsSync(resolve(baseDir, nd.href.split('#')[0]))) err(`${at}: node "${nd.id}" links to ${nd.href} — no such page. Correct the address of the link`); });
       Object.values(m.nodes).forEach((nd) => { if ((nd.sub || '').length > 48) warn(`${at}: node "${nd.id}" sublabel is ${nd.sub.length} chars — it wraps to two lines max (~24 each); move the rest to indented detail`); });
       m.edges.forEach((e) => { if ((e.label || '').length > 44) warn(`${at}: edge ${e.from}->${e.to} label is ${e.label.length} chars (two lines of ~22 max) — shorten or explain in the caption`); });
-      m.edges.filter((e) => !e.label).forEach((e) => warn(`${at}: the line ${e.from}->${e.to} has no verb — say what ${e.from} does to ${e.to}: ${e.from} -> ${e.to} : reads`));   // ubc
-      const hatched = Object.values(m.nodes).filter((nd) => nd.hatch); if (hatched.length && !a.hatch) err(`${at}: node "${hatched[0].id}" has hatch with no meaning — write hatch="what it means" on the <doc-flow>: the key shows it`); if (a.hatch && !hatched.length) warn(`${at}: hatch="${a.hatch}" and no node with hatch — write hatch in the brackets of the node that it is about, or remove the attribute`);   // ubc
-      Object.values(m.nodes).filter((nd) => nd.tone && !NW.shownTone(nd)).forEach((nd) => warn(`${at}: node "${nd.id}" has ${nd.tone} and the group "${nd.group}", and the colour of the group hides ${nd.tone} — write hatch in place of ${nd.tone}, with hatch="what it means" on the <doc-flow>; or, when the box is no concept of the glossary, take @${nd.group} out`));   // ubc
+      m.edges.filter((e) => !e.label).forEach((e) => warn(`${at}: the line ${e.from}->${e.to} has no verb — say what ${e.from} does to ${e.to}: ${e.from} -> ${e.to} : reads`));
+      const hatched = Object.values(m.nodes).filter((nd) => nd.hatch); if (hatched.length && !a.hatch) err(`${at}: node "${hatched[0].id}" has hatch with no meaning — write hatch="what it means" on the <doc-flow>: the key shows it`); if (a.hatch && !hatched.length) warn(`${at}: hatch="${a.hatch}" and no node with hatch — write hatch in the brackets of the node that it is about, or remove the attribute`);
+      Object.values(m.nodes).filter((nd) => nd.tone && !NW.shownTone(nd)).forEach((nd) => warn(`${at}: node "${nd.id}" has ${nd.tone} and the group "${nd.group}", and the colour of the group hides ${nd.tone} — write hatch in place of ${nd.tone}, with hatch="what it means" on the <doc-flow>; or, when the box is no concept of the glossary, take @${nd.group} out`));
       const cols = Math.max(0, ...m.grid.map((r) => r.length)); if (cols >= 4) warn(`${at}: ${cols}-column grid — 3 columns at most: make the map tall, not wide`); }
     else if (tag === 'doc-seq') { const m = NW.parseSeq(blockSrc(inner)); m.errors.forEach((e) => err(`${at}: ${e}`)); if (!a.caption) warn(`${at}: no caption="" — say what the reader should notice`); if (m.actors.length >= 5) warn(`${at}: ${m.actors.length} participants — 4 at most; split at a --- divider or fold a minor participant into a note`); if (!m.steps.length) err(`${at}: no messages — add one line for each: a -> b : message`);
       m.steps.forEach((st) => { if (st.kind === 'msg' && (st.text || '').length > 60) warn(`${at}: message "${st.text.slice(0, 30)}…" is ${st.text.length} chars — arrows carry a call, not a sentence; move detail to a note or prose`); });
@@ -319,7 +311,6 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
     else if (tag === 'doc-calls') { const m = NW.parseCalls(blockSrc(inner)); m.errors.forEach((e) => err(`${at}: ${e}`)); const n = m.nodes.length; if (n > 60) warn(`${at}: ${n} rows — past ~40 the tree stops being scannable; split by entrypoint or use compact`); if (!m.nodes.some((x) => x.mark !== ' ')) warn(`${at}: no + − ~ rows — a call tree with no diff is a doc-tree of functions; mark what changes`); if (!a.caption) warn(`${at}: no caption="" — say what the reader should notice`);
       const noLoc = m.nodes.filter((x) => x.mark !== ' ' && !x.gap && !x.loc).length; if (noLoc > 2) warn(`${at}: ${noLoc} changed calls have no file — end the line with  @ path/file.ts:line  so the files list can be derived and the row can open its code`);
       for (const t of inner.matchAll(/<template\s+for=["']([^"']+)["']/g)) { if (!m.find(t[1])) err(`${at}: <template for="${t[1]}"> matches no call — use the call's symbol (the **bold** name, the <Component>, or the function before the parenthesis) or n<index>`); }
-      // context excerpts: for every row with @ file:line that resolves on disk (or via ref= + git show), embed ±CTX lines so clicking the row shows the code
       const CTX = +(a.context || 6); const have = new Set([...inner.matchAll(/data-excerpt=["']([^"']+)["']/g)].map((x) => x[1]));
       let added = 0, missing = 0, extra = '';
       const seen = new Set();
@@ -343,7 +334,11 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
         [].concat(b.code || []).forEach((spec) => { const [f, l] = spec.split(':'); if (!l || !/^\d+$/.test(l)) err(`${at}: state ${st.id} code "${spec}" should be file:line`); else if (!new RegExp(`<doc-code[^>]*(file|title|id)=["'][^"']*${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(html)) warn(`${at}: state ${st.id} code "${spec}" — no <doc-code file=…${f}> on the page. Add the block, or take code out of the state`); });
         (b.set || []).forEach((kv) => { const k = kv.split('=')[0]; if (!new RegExp(`data-field=["']${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(html)) warn(`${at}: state ${st.id} set "${k}" — nothing on the page has data-field="${k}". Add it to the element that shows the value, or take set out of the state`); });
         if (b.node != null && !/<doc-flow/.test(html)) warn(`${at}: state ${st.id} binds node "${b.node}" but there is no <doc-flow> — add the drawing, or take node out of the state`);
-        if (b.seq != null && !/<doc-seq/.test(html)) warn(`${at}: state ${st.id} binds seq ${b.seq} but there is no <doc-seq> — add the drawing, or take seq out of the state`); });
+        else [].concat(b.node ?? []).forEach((id) => { if (!boxesOfFlows().has(id)) err(`${at}: state ${st.id} binds node "${id}", but no <doc-flow> has a box with this id — use one of: ${[...boxesOfFlows()].join(', ')}`); });
+        if (b.seq != null && !/<doc-seq/.test(html)) warn(`${at}: state ${st.id} binds seq ${b.seq} but there is no <doc-seq> — add the drawing, or take seq out of the state`);
+        else if (b.seq != null && !(+[].concat(b.seq)[0] >= 1 && +[].concat(b.seq)[0] <= Math.max(...messagesOfSeqs()))) err(`${at}: state ${st.id} binds seq ${b.seq}, but the <doc-seq> has ${Math.max(...messagesOfSeqs())} messages — write the number of one of them: count only the lines with an arrow, from 1`); });
+      if (Object.values(m.states).some((st) => st.bind.seq != null) && messagesOfSeqs().length > 1) warn(`${at}: its states bind seq, and the page has ${messagesOfSeqs().length} <doc-seq> — each one lights the message with this number. Keep one <doc-seq> on the page, or take seq out of the states`);
+      if (linksOf(m) && linkedMachines() > 1) warn(`${at}: ${linkedMachines()} <doc-machine> of this page link their states to other blocks — each one puts out the light of the other. Keep the links in one of them`);
       const stateEls = [...html.matchAll(/data-state=["']([^"']+)["']/g)].map((x) => x[1]).filter((v) => !/^[\w-]+$/.test(v) || true); stateEls.forEach((v) => v.split(/[\s,]+/).forEach((id) => { if (id && !m.states[id]) warn(`${at}: something has data-state="${id}" but the machine has no state "${id}" — use the id of one of its states: ${m.order.join(', ')}`); }));
       const mname = a.name || m.name; if (mname) names.add(mname); [...html.matchAll(/data-play=["']([^"']+)["']/g)].forEach((x) => { const [mn, tn] = x[1].split(/[.:\/]/); if ((mn === mname || !tn) && !m.traces[tn || mn]) err(`${at}: data-play="${x[1]}" — machine has no trace "${tn || mn}" (traces: ${Object.keys(m.traces).join(', ') || 'none'}). Use one of them, or add the line: trace ${tn || mn}: event event`); });
       if (!a.caption) warn(`${at}: no caption="" — say what the reader should try`); }
@@ -359,7 +354,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
     else if (tag === 'doc-tree') { const m = NW.parseTree(blockSrc(inner)); if (!m.rows.length) err(`${at}: empty tree — write one path for each line`); const longN = m.rows.filter((r) => r.note.length > 60); if (longN.length) warn(`${at}: ${longN.length} comment(s) over 60 chars (${longN.slice(0, 3).map((r) => r.name).join(', ')}…) — tree comments are one short clause. Explain below the tree`); m.rows.forEach((r) => { if (/\s[+~-]\s/.test(r.name)) warn(`${at}: row "${r.name.slice(0, 30)}" seems to hold several entries — write one path per line`); }); }
     else if (tag === 'doc-code' || tag === 'doc-schema') {
       const hasScript = /<script\s+type=["']?text\/plain/i.test(inner);
-      const checkLineNumbers = (body) => { // pins must address a line number that the gutter will actually show
+      const checkLineNumbers = (body) => {
         const isDiff = 'diff' in a || /^(diff|patch)$/.test(a.lang || ''); const st = +(a.start || (a.lines || '').match(/^\d+/)?.[0] || 1);
         const valid = new Set(), validOld = new Set(); let A = st, B = +(a['old-start'] || st);
         body.split('\n').forEach((l, i) => { if (!isDiff) { valid.add(st + i); return; } if (l.startsWith('@@')) { const ma = l.match(/\+(\d+)/), mb = l.match(/-(\d+)/); if (ma) A = +ma[1]; if (mb) B = +mb[1]; } else if (l[0] === '+') valid.add(A++); else if (l[0] === '-') validOld.add(B++); else { valid.add(A++); B++; } });
@@ -381,7 +376,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
           if (!sha) sha = stamp(f, true); }
         if (SECRET_TEXT.test(text)) { err(`${at}: ${a.src} looks like it holds a secret somewhere in the file — not packaging any of it. Cite another file, or write the lines that matter into the block, without the secret`); return whole; }
         const total = text.split('\n').length; let start = 1;
-        if (a.lines) { const mm = a.lines.match(/^(\d+)(?:-(\d+))?$/); if (!mm) err(`${at}: lines="${a.lines}" should look like 40-72`); else { start = +mm[1]; const end = +(mm[2] || mm[1]);   /* lines="40" is that one line */ if (end > total || start < 1 || start > end) err(`${at}: lines="${a.lines}" but ${a.src} has ${total} lines at ${where} — correct the numbers, or pass --root (or ref="…") for the commit that you cite`); text = text.split('\n').slice(start - 1, end).join('\n'); } }
+        if (a.lines) { const mm = a.lines.match(/^(\d+)(?:-(\d+))?$/); if (!mm) err(`${at}: lines="${a.lines}" should look like 40-72`); else { start = +mm[1]; const end = +(mm[2] || mm[1]); if (end > total || start < 1 || start > end) err(`${at}: lines="${a.lines}" but ${a.src} has ${total} lines at ${where} — correct the numbers, or pass --root (or ref="…") for the commit that you cite`); text = text.split('\n').slice(start - 1, end).join('\n'); } }
         if (SECRET_TEXT.test(text)) { err(`${at}: ${a.src} looks like it holds a secret — not packaging it. Choose other lines, or write the lines that matter into the block, without the secret`); return whole; } reads.add(a.src);
         const nl = text.split('\n').length; if (nl > 120) warn(`${at}: ${nl} lines of code — readers skim past long listings; slice with lines="a-b"`); else if (nl > 40 && !('collapsed' in a)) warn(`${at}: ${nl}-line slice — over ~40 lines either trim to the part that carries the point or add collapsed`);
         const extra = (a.file ? '' : ` file="${a.src}"`) + (a.start || !a.lines ? '' : ` start="${start}"`) + (sha && !a.sha ? ` sha="${String(sha).slice(0, 12)}"` : '');
@@ -420,7 +415,7 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
       const ctrls = [...inner.matchAll(/<(input|textarea|select|ol)\b([^>]*)>/gi)].map((m) => ({ tag: m[1].toLowerCase(), ...attrs(m[2]) }));
       const named = ctrls.filter((c) => c.name || (c.tag === 'ol' && c['data-name']));
       const radios = named.filter((c) => c.type === 'radio'); const groups = [...new Set(radios.map((r) => r.name))];
-      const test = 'test' in a;   // ubc: a question of a self-check page
+      const test = 'test' in a;
       if (test) {
         if (!a.id) err(`${at}: a question needs an id — its result is kept under it`);
         if (ctrls.some((c) => 'checked' in c || 'selected' in c)) err(`${at}: an option is selected in the source — take checked or selected out: a question gives no hint before the answer`);
@@ -435,21 +430,19 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
       }
       if (!test && !named.length) err(`${at}: no named controls — use <label><input type=radio name=… value=…> …</label>, checkboxes, <textarea name>, <input type=range name>, or <ol class=rank data-name>`);
       groups.forEach((g) => { const rs = radios.filter((r) => r.name === g); if (!test && !rs.some((r) => 'checked' in r)) warn(`${at}: radio group "${g}" has no checked option — pre-select your recommendation so "no change" is an answer`); if (rs.some((r) => !r.value)) err(`${at}: every radio in "${g}" needs a value`); if (names.has(g)) err(`${at}: control name "${g}" is used by an earlier doc-ask — give this one another name`); });
-      if (!test && groups.length) named.filter((c) => c.tag === 'textarea' && !radios.some((r) => `${r.name}.${r.value}` === c.name)).forEach((c) => warn(`${at}: <textarea name="${c.name}"> belongs to no option — give the text its own option: <input type=radio name="${groups[0]}" value="own"> and name="${groups[0]}.own"`));   // ubc
+      if (!test && groups.length) named.filter((c) => c.tag === 'textarea' && !radios.some((r) => `${r.name}.${r.value}` === c.name)).forEach((c) => warn(`${at}: <textarea name="${c.name}"> belongs to no option — give the text its own option: <input type=radio name="${groups[0]}" value="own"> and name="${groups[0]}.own"`));
       named.forEach((c) => names.add(c.name || c['data-name']));
       if (ctrls.some((c) => c.tag === 'input' && !c.type)) warn(`${at}: <input> without type — add type="radio", "checkbox", "range" or "text"`);
       for (const sm of inner.matchAll(/<small>([\s\S]*?)<\/small>/g)) if (wc(stripTags(sm[1])) > 16) { warn(`${at}: an option's <small> is ${wc(stripTags(sm[1]))} words — cut it to about 12; the trade-off is argued once in the section, the option just names it`); break; }
       const q = inner.match(/<(p|h3|h4)[^>]*>([\s\S]*?)<\/\1>/i); if (q && wc(stripTags(q[2])) > 25) warn(`${at}: the question is ${wc(stripTags(q[2]))} words — keep the first <p> to the question (25 words at most) and put context in a second <p>`);
-      if (!test && lastAskEnd >= 0 && !html.slice(lastAskEnd, idx).replace(/<[^>]+>/g, '').trim()) warn(`${at}: directly follows another doc-ask with nothing between — asks belong where their consequence is discussed, not stacked`);
-      lastAskEnd = idx + whole.length;
+      if (!test && /<\/doc-ask>(?:\s|<[^>]+>)*$/.test(html.slice(0, idx))) warn(`${at}: directly follows another doc-ask with nothing between — asks belong where their consequence is discussed, not stacked`);
     }
-    else if (tag === 'doc-pin' && !/doc-(code|mock|shot)/.test(html.slice(Math.max(0, idx - 3000), idx).split('</doc-').pop() ? '' : '')) { /* checked inside parents */ }
   } catch (e) { err(`${at}: ${e.message}`); }
   return whole;
 });
-if (okPos.length >= 3 && okPos.every((p) => p === okPos[0])) warn(`the right answer is option ${okPos[0] + 1} in all ${okPos.length} choose-one questions — vary its place`);   // ubc
-for (const m of html.matchAll(/data-if=["']([^"']+)["']/g)) m[1].split(/\s*&&\s*/).forEach((c) => { const n = c.replace(/^!/, '').split(/[=!~]/)[0].trim(); if (!names.has(n)) err(`line ${lineOf(m.index)}: data-if="${m[1]}" — no control named "${n}". Use the name of a control of a doc-ask on this page`); });
-if (/<doc-pin\b/.test(html.replace(/<doc-(code|mock|shot|schema)\b[\s\S]*?<\/doc-\1>/g, ''))) err('a <doc-pin> sits outside any doc-code / doc-mock / doc-shot — move it into the block that it points at');
+if (okPos.length >= 3 && okPos.every((p) => p === okPos[0])) warn(`the right answer is option ${okPos[0] + 1} in all ${okPos.length} choose-one questions — vary its place`);
+for (const m of filled.matchAll(/data-if=["']([^"']+)["']/g)) m[1].split(/\s*&&\s*/).forEach((c) => { const n = c.replace(/^!/, '').split(/[=!~]/)[0].trim(); if (!names.has(n)) err(`line ${lineOf(m.index, filled)}: data-if="${m[1]}" — no control named "${n}". Use the name of a control of a doc-ask on this page`); });
+if (/<doc-pin\b/.test(filled.replace(/<doc-(code|mock|shot|schema)\b[\s\S]*?<\/doc-\1>/g, ''))) err('a <doc-pin> sits outside any doc-code / doc-mock / doc-shot — move it into the block that it points at');
 
 function withoutClosedDetails(source) {
   let visible = '', start = 0, hiddenDepth = 0;
@@ -464,10 +457,9 @@ function withoutClosedDetails(source) {
   return visible + source.slice(start);
 }
 
-/* ── doc-plan: the shape of the tree ── */
 const VISUAL_BLOCK = /<(?:doc-(?:mock|shot|machine|calls|schema|code|flow|seq|tree|quote|contrast)\b|table\b|figure\b|div class="cols\b)/i;
-if (/<doc-plan\b/.test(html)) {
-  const flat = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|template|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<doc-example\b[^>]*>([\s\S]*?)<\/doc-example>/gi, (example, inner) => (VISUAL_BLOCK.test(inner) ? '<doc-example></doc-example>' : '')).replace(/(<doc-(machine|ask|calls|mock|note|aside|contrast)\b[^>]*>)[\s\S]*?(<\/doc-\2>)/gi, '$1$3');
+if (/<doc-plan\b/.test(filled)) {
+  const flat = filled.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|template|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<doc-example\b[^>]*>([\s\S]*?)<\/doc-example>/gi, (example, inner) => (VISUAL_BLOCK.test(inner) ? '<doc-example></doc-example>' : '')).replace(/(<doc-(machine|ask|calls|mock|note|aside|contrast)\b[^>]*>)[\s\S]*?(<\/doc-\2>)/gi, '$1$3');
   const root = { no: '', kids: [], ex: [], l: 0 }; const stack = [root]; let inPlan = 0;
   for (const t of withoutClosedDetails(flat).matchAll(/<(\/?)(doc-plan|doc-claim)\b([^>]*)>|<(doc-(?:mock|shot|machine|calls|schema|code|flow|seq|tree|quote|contrast)\b|table\b|figure\b|div class="cols\b)|<(doc-ask)\b|<p\b[^>]*>([\s\S]*?)<\/p>|<(doc-example)\b/g)) {
     const top = stack[stack.length - 1];
@@ -484,15 +476,15 @@ if (/<doc-plan\b/.test(html)) {
     if (n.claim && wc(n.claim) > 16) warn(`${at}: the claim is ${wc(n.claim)} words — write one short sentence (≤ ~12) that can be true or false`);
     if (n.claim && n.l <= 2 && !n.a.aux && !/\p{Sentence_Terminal}$/u.test(n.claim)) warn(`${at}: "${n.claim.slice(0, 40)}" — write a full sentence with a verb, not a heading`);
     if (n.ex.length > 1) warn(`${at}: ${n.ex.length} exhibits (${n.ex.join(', ')}) — one per claim; give the others their own child claims`);
-    if (!n.ex.length && !n.shownByAnExample && !n.kids.length && n.a.aux !== 'scope' && n.l === 1) warn(`${at}: no block under it — add a visual when a picture shows this concept better than text`);   // ubc: a deeper claim can hold text only
-    if (n.claim && n.l === 1 && !n.named && !n.a.aux) warn(`${at}: start the sentence with the name of the concept in <b> — the contents list and the links back show that name`);   // ubc
+    if (!n.ex.length && !n.shownByAnExample && !n.kids.length && n.a.aux !== 'scope' && n.l === 1) warn(`${at}: no block under it — add a visual when a picture shows this concept better than text`);
+    if (n.claim && n.l === 1 && !n.named && !n.a.aux) warn(`${at}: start the sentence with the name of the concept in <b> — the contents list and the links back show that name`);
     if (n.kids.length > 5) warn(`${at}: ${n.kids.length} child claims — 5 at most; group them`);
     if (n.l > 3) warn(`${at}: level ${n.l} — three levels at most (what › how › where): move it one level up, or make it a list item`);
     n.kids.forEach(walk); };
   const tops = root.kids.filter((k) => !k.a.aux); if (tops.length > 5) warn(`doc-plan: ${tops.length} top-level claims — group them into 5 at most, plus aux="shared" and aux="scope"`);
   const i = root.kids.findIndex((k) => k.a.aux); if (i >= 0 && root.kids.slice(i).some((k) => !k.a.aux)) warn('doc-plan: aux claims go last — move them to the end');
   root.kids.forEach(walk);
-  if (/[\\/]lessons[\\/]/.test(inPath) && !isCheckPage) {   // ubc: what the reader of a lesson sees before the first tap, and how the concepts of the page reach each other
+  if (/[\\/]lessons[\\/]/.test(inPath) && !isCheckPage) {
     if (!/<(doc-(flow|machine|seq|tree|mock|schema|code)\b|figure\b|table\b)/.test(flat.slice(0, flat.search(/<doc-plan\b/)))) warn('no visual above the outline — the first screen of a lesson shows the whole lesson: put one map of its concepts (a <doc-flow>) before <doc-plan>');
     const cids = [...flat.matchAll(/<doc-claim\b[^>]*\sid=["']([^"']+)/g)].map((x) => x[1]); if (tops.length > 1 && !cids.some((id) => flat.includes(`href="#${id}"`))) warn('no concept links to another concept of this page — make each mention of another concept a link (<a href="#id">); the page then adds the link back');
   }
@@ -500,14 +492,12 @@ if (/<doc-plan\b/.test(html)) {
 }
 
 
-if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label line or a goal sentence
-  const m = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i); const t = m ? stripTags(m[1]).replace(/\s+/g, ' ').trim() : '';
-  if (t && (wc(t) > 8 || /[.!?](\s|$)/.test(t))) warn(`line ${lineOf(m.index)}: the <h1> is a title, not a sentence — name the concept in 3 to 7 words; the level-1 claims say what it is`);
+if (/<doc-plan\b/.test(filled)) {
+  const m = filled.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i); const t = m ? stripTags(m[1]).replace(/\s+/g, ' ').trim() : '';
+  if (t && (wc(t) > 8 || /[.!?](\s|$)/.test(t))) warn(`line ${lineOf(m.index, filled)}: the <h1> is a title, not a sentence — name the concept in 3 to 7 words; the level-1 claims say what it is`);
 }
 
-/* ── words: the blocks are the document; prose only joins them ── */
-{ const main = (html.match(/<main[\s\S]*<\/main>/i) || [html])[0];
-  // ubc: the limit of words is for what the first tap shows. A claim inside a claim is depth on request: its words and blocks do not count. A table, a figure and a pair of cards are blocks too.
+{ const main = (filled.match(/<main[\s\S]*<\/main>/i) || [filled])[0];
   const firstTap = (source) => { const s = withoutClosedDetails(source); let out = '', depth = 0, last = 0; for (const m of s.matchAll(/<(\/?)doc-claim\b[^>]*>/g)) { if (depth <= 1) out += s.slice(last, m.index); last = m.index + m[0].length; depth += m[1] ? -1 : 1; } return out + s.slice(last); };
   const blocks = (firstTap(main).match(/<doc-(code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft|contrast)\b|<table\b|<figure\b|<div class="cols\b/g) || []).length;
   const bare = main.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(doc-(?:code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft|quote))\b[\s\S]*?<\/\1>/gi, ' ');
@@ -517,11 +507,10 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
   if (slow) warn(`${slow} sentence${slow > 1 ? 's' : ''} over 25 words — split them; one idea per sentence`);
   const texts = /<doc-claim\b/.test(main) ? 'p|li|dd|doc-note|doc-aside|td|th' : 'p|li|dd|doc-note|doc-aside';
   for (const m of firstTap(bare).replace(/<table\b[^>]*\sdata-not-covered\b[\s\S]*?<\/table>/gi, ' ').matchAll(new RegExp(`<(${texts})\\b[^>]*>([\\s\\S]*?)<\\/\\1>`, 'gi'))) total += wc(stripTags(m[2]));
-  if (total > 600 || (blocks && total / blocks > 90 && !MAP_PAGE.test(inPath))) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'}, before the reader opens a deeper claim — a lesson stays under 600 words and about 60 for each block; cut, fold it into a deeper claim, or show it as a block`);   // ubc: a lesson needs more words than a plan
-  // ASD-STE100 (Simplified Technical English). This is a partial check: it knows a few common unapproved words and the countable writing rules, not the full dictionary.
+  if (total > 600 || (blocks && total / blocks > 90 && !MAP_PAGE.test(inPath))) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'}, before the reader opens a deeper claim — a lesson stays under 600 words and about 60 for each block; cut, fold it into a deeper claim, or show it as a block`);
   const STE = { utilize: 'use', utilizes: 'uses', leverage: 'use', leverages: 'uses', facilitate: 'help', facilitates: 'helps', 'in order to': 'to', subsequently: 'then', aforementioned: 'this', 'prior to': 'before', additionally: 'also', furthermore: 'also', however: 'but', comprehensive: 'full', robust: 'strong', seamless: 'smooth', seamlessly: 'smoothly', numerous: 'many', commence: 'start', commences: 'starts', begin: 'start', begins: 'starts', terminate: 'stop', terminates: 'stops', demonstrate: 'show', demonstrates: 'shows', indicate: 'show', indicates: 'shows', ensure: 'make sure', ensures: 'makes sure', verify: 'make sure', verifies: 'makes sure', perform: 'do', performs: 'does', 'carry out': 'do', 'carries out': 'does', obtain: 'get', obtains: 'gets', provide: 'give', provides: 'gives', should: 'must', shall: 'must', might: 'can', 'with respect to': 'about', 'due to the fact that': 'because' };
   const prose = stripTags(bare.replace(/<(code|kbd|pre)\b[\s\S]*?<\/\1>/gi, ' ')); const text = prose.toLowerCase();
-  if (lang.startsWith('en')) {   // ubc: ASD-STE100 is a rule for English only
+  if (lang.startsWith('en')) {
   const hits = Object.keys(STE).filter((w) => new RegExp(`\\b${w}\\b`).test(text)); if (/[a-z,] may\b/.test(prose)) { hits.push('may'); STE.may = 'can'; }
   if (hits.length) warn(`ASD-STE100: use the approved words — ${hits.slice(0, 8).map((w) => `"${w}" → "${STE[w]}"`).join(', ')}${hits.length > 8 ? ` … ${hits.length - 8} more` : ''}`);
   const contr = [...new Set(text.match(/\b(?:\w+n['’]t|(?:it|that|there|here|what|let|who)['’]s|\w+['’](?:re|ve|ll))\b/g) || [])];
@@ -533,7 +522,6 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
   let six = 0; for (const m of bare.matchAll(/<(p|li|dd|doc-note)\b[^>]*>([\s\S]*?)<\/\1>/gi)) if (stripTags(m[2]).split(/(?<=[.!?])\s+/).filter((x) => x.trim()).length > 6) six++;
   if (six) warn(`ASD-STE100: ${six} paragraph${six > 1 ? 's' : ''} with more than 6 sentences — split`); }
 
-/* ── inline assets ── */
 const besideThePage = new Set();
 const HAS_AN_ADDRESS_OF_ITS_OWN = /^(?:(?!file:)[a-z][a-z\d+.-]*:|\/\/|#|$)/i;
 const JS_TOKENS = /\/\*[\s\S]*?\*\/|\/\/.*|\/(?<=(?:^|[=>(,:;!&|?{[]|\breturn)\s*\/)(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/|(?:(\b(?:(?:import|fetch|importScripts|Worker)\s*\(|import|from)|\.src\s*=)(?:\s|\/\*[\s\S]*?\*\/)*)?(?:"([^"\\\n]*(?:\\.[^"\\\n]*)*)"|'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`\\]*(?:\\[\s\S][^`\\]*)*)`)(?=(\s*(?:[;,)}\n]|$))|)/g;
@@ -581,33 +569,36 @@ function filesThatDoNotShow(source, folder, { page = folder, where = '', seen = 
 function dataOf(path) {
   const f = !HAS_AN_ADDRESS_OF_ITS_OWN.test(path) && findFile(path.split(/[?#]/)[0]); if (!f) return undefined;
   const size = statSync(f).size; if (size > 6e6) { besideThePage.add(path); warn(`${path} is ${(size / 1e6).toFixed(1)} MB — not inlining; the packed file will need it alongside. Use a smaller image, or send the two files together`); return undefined; }
-  inlined++; return `data:${MIME[extname(f).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(f).toString('base64')}`;
+  inlined.push(f); return `data:${MIME[extname(f).toLowerCase()] || 'application/octet-stream'};base64,${readFileSync(f).toString('base64')}`;
 }
 const withDataIn = (css, folder) => css.replace(/@import[^;]*;|url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (whole, quote, url) => { const path = url?.trim(), data = path && !HAS_AN_ADDRESS_OF_ITS_OWN.test(path) && dataOf(relative(baseDir, resolve(folder, path))); return data ? `url(${data})` : whole; });
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2' };
 const SHOWS_A_FILE = /^<(?:img|image|doc-shot|video|audio|source|link(?=[^>]*\srel=["'][^"']*icon))\b/i;
-let packed = html; let inlined = 0;
-if (lintOnly) {
-  const { fromNetwork, absent } = filesThatDoNotShow(html, baseDir);
-  if (fromNetwork.length) err(`the page loads ${fromNetwork.join(', ')} from the network — save each one in ./assets/ of the course and write that path; only a link to a source, <a href>, leads to a website`);
-  if (absent.length) err(`the page needs ${absent.join(', ')}, and the course has no such file — save it in ./assets/ of the course, or correct the path`);
-} else {
+const inlined = [];
+function packedPage() {
+  let packed = filled;
   packed = packed.replace(/(<style\b[^>]*>)([\s\S]*?)(?=<\/style\s*>)/gi, (whole, tag, css) => tag + withDataIn(css, baseDir));
-  packed = packed.replace(/<link\b(?=[^>]*\srel=["']stylesheet["'])[^>]*\shref=["']([^"':]+\.css)["'][^>]*>/gi, (m, href) => { const f = findFile(href); if (!f) return m; inlined++; return `<style>/* ${basename(href)} */\n${withDataIn(readFileSync(f, 'utf8'), dirname(f))}\n</style>`; });  // any other local stylesheet
-  packed = packed.replace(/<script\b[^>]*src=["']([^"':]+\.js)["'][^>]*>\s*<\/script>/gi, (m, src) => { const f = findFile(src); if (!f) return m; inlined++; return `<script>\n${readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`; });   // ubc: labels.js and the like
+  packed = packed.replace(/<link\b(?=[^>]*\srel=["']stylesheet["'])[^>]*\shref=["']([^"':]+\.css)["'][^>]*>/gi, (m, href) => { const f = findFile(href); if (!f) return m; inlined.push(f); return `<style>/* ${basename(href)} */\n${withDataIn(readFileSync(f, 'utf8'), dirname(f))}\n</style>`; });
+  packed = packed.replace(/<script\b[^>]*src=["']([^"':]+\.js)["'][^>]*>\s*<\/script>/gi, (m, src) => { const f = findFile(src); if (!f) return m; inlined.push(f); return `<script>\n${readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`; });
   packed = packed.replace(/<script\b[^>]*text\/plain[\s\S]*?<\/script\s*>|<([a-z][\w-]*)\b(?:"[^"]*"|'[^']*'|[^"'>])*>/gi, (tag, name) => (!name ? tag : (SHOWS_A_FILE.test(tag) ? tag.replace(/(\s(?:src|poster|(?:xlink:)?href)=["'])([^"']+)/gi, (m, pre, path) => { const data = dataOf(path); return data ? pre + data : m; }) : tag).replace(/\sstyle="[^"]*"/i, (style) => withDataIn(style, baseDir))));
   const { remote, outside, byScripts } = whatThePageLoads(packed);
   if (remote.length) err(`the packed page must work with no network, and it loads ${remote.join(', ')} — save each one in ./assets/ of the course, write that path in the page and pack again`);
   if (outside.length) err(`the packed page is one file, and it still needs ${outside.join(', ')} — correct the path of each one that is absent, and load the others with <link rel="stylesheet">, <script src>, <img src>, <image href> or url() in a style`);
   if (byScripts.length) warn(`a script can load ${byScripts.join(', ')} — the packed page has no network: keep these data in the script, or take the call out`);
-  for (const { marker, packedTag } of runtimeTags.values()) {
+  for (const [name, { marker, packedTag }] of runtimeTags) {
     packed = packed.replace(marker, () => packedTag);
-    inlined++;
+    inlined.push(name);
   }
   packed = packed.replace(/<html\b(?![^>]*\sdata-htmlplan-packed\b)/i, '<html data-htmlplan-packed');
+  return packed;
 }
+if (lintOnly) {
+  const { fromNetwork, absent } = filesThatDoNotShow(filled, baseDir);
+  if (fromNetwork.length) err(`the page loads ${fromNetwork.join(', ')} from the network — save each one in ./assets/ of the course and write that path; only a link to a source, <a href>, leads to a website`);
+  if (absent.length) err(`the page needs ${absent.join(', ')}, and the course has no such file — save it in ./assets/ of the course, or correct the path`);
+}
+const packed = lintOnly ? null : packedPage();
 
-/* ── report ── */
 const rel = (p) => relative(process.cwd(), p) || p;
 if (!quiet) {
   console.log(`\n${basename(inPath)}`);
@@ -619,7 +610,7 @@ if (errors.length) { console.log(`\n✗ ${errors.length} error(s), ${warns.lengt
 if (lintOnly) { console.log(`✓ page check clean${warns.length ? ` (${warns.length} warning${warns.length > 1 ? 's' : ''})` : ''}`); process.exit(0); }
 write(outPath, packed);
 if (reads.size && (!quiet || artifact)) console.log(`  code from ${reads.size} file${reads.size > 1 ? 's' : ''} is now inside the page: ${[...reads].sort().join(', ')}`);
-if (artifact) {   // the Artifact tool wraps the page in its own <html><head><body>: publish content only
+if (artifact) {
   const bodyAttrs = attrs((packed.match(/<body\b([^>]*)>/i) || [])[1] || ''); const data = Object.fromEntries(Object.entries(bodyAttrs).filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5).replace(/-(\w)/g, (m, c) => c.toUpperCase()), v]));
   let art = packed.replace(/<!doctype[^>]*>\s*/i, '').replace(/<\/?html\b[^>]*>\s*/gi, '').replace(/<meta\b[^>]*charset[^>]*>\s*/i, '').replace(/<\/?head\b[^>]*>\s*/gi, '').replace(/<\/?body\b[^>]*>\s*/gi, '');
   if (Object.keys(data).length) art = art.replace(/<script data-htmlplan>/, `<script>Object.assign(document.body.dataset, ${JSON.stringify(data)});</script>\n<script data-htmlplan>`);
@@ -627,4 +618,4 @@ if (artifact) {   // the Artifact tool wraps the page in its own <html><head><bo
   const artPath = outPath.replace(/((\.packed)?\.html?)?$/, '.artifact.html'); write(artPath, art);
   console.log(`✓ ${rel(artPath)}  publish this one with the Artifact tool`);
 }
-console.log(`✓ ${rel(outPath)}  ${(Buffer.byteLength(packed) / 1024).toFixed(0)} KB · ${inlined} asset(s) inlined${warns.length ? ` · ${warns.length} warning(s)` : ''}`);
+console.log(`✓ ${rel(outPath)}  ${(Buffer.byteLength(packed) / 1024).toFixed(0)} KB · ${inlined.length} asset(s) inlined${warns.length ? ` · ${warns.length} warning(s)` : ''}`);

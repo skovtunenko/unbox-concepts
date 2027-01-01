@@ -3,7 +3,6 @@ const defs = [];
 function define(tag, setup) { defs.push([tag, setup]); }
 function upgradeAll() { defs.forEach(([tag, setup]) => $$(tag).forEach((el) => { if (el._nw) return; el._nw = true; try { setup(el); } catch (e) { console.error(`[htmlplan] <${tag}>`, e); el.prepend(h('div', { class: 'nw-err' }, `<${tag}> failed: ${e.message}`)); } })); }
 
-/* ── doc-code ─────────────────────────────────────── */
 function parseRanges(s) { const set = new Set(); String(s || '').split(',').forEach((p) => { const mm = p.trim().match(/^(\d+)(?:-(\d+))?$/); if (mm) { const a = +mm[1], b = +(mm[2] || mm[1]); for (let i = a; i <= b; i++) set.add(i); } }); return set; }
 define('doc-code', (el) => {
   const src = srcOf(el); const file = el.getAttribute('file') || ''; const linesAttr = el.getAttribute('lines') || '';
@@ -14,10 +13,9 @@ define('doc-code', (el) => {
   const pins = {}, oldPins = {}; $$(':scope > doc-pin', el).forEach((p) => { if (p.hasAttribute('old')) (oldPins[+p.getAttribute('old')] ||= []).push(p); else (pins[+p.getAttribute('line')] ||= []).push(p); });
   const lines = src.split('\n');
   const hiLang = isDiff ? (el.getAttribute('lang') && lang !== 'diff' ? lang : 'plain') : lang;
-  // highlight whole text then split by line so multi-line tokens survive
   let hlSrc = isDiff ? lines.map((l) => /^[+\- ]/.test(l) ? l.slice(1) : l).join('\n') : src;
-  const ci = hlSrc.indexOf('*/'), oi = hlSrc.indexOf('/*'); const midComment = ci >= 0 && (oi < 0 || ci < oi);  // slice opens inside /* … */
-  let hlLines = NW.highlight(midComment ? '/*' + hlSrc : hlSrc, hiLang).split('\n'); if (midComment) hlLines[0] = hlLines[0].replace('/*', '');
+  const ci = hlSrc.search(/\*\/(?!\*)/), oi = hlSrc.indexOf('/*'); const midComment = ci >= 0 && (oi < 0 || ci < oi);
+  let hlLines = NW.highlightLines(midComment ? '/*' + hlSrc : hlSrc, hiLang); if (midComment) hlLines[0] = hlLines[0].replace('/*', '');
   let lnA = start, lnB = +(el.getAttribute('old-start') || start); const rows = []; let numbered = !isDiff || el.hasAttribute('start') || !!linesAttr || /^@@ .*\+\d/m.test(src);
   const pinRow = (p, orphan) => h('tr', { class: 'pin-row' }, h('td', { class: 'ln' }), h('td', null, h('div', { class: 'c-pin', 'data-tone': orphan ? 'risk' : (p.getAttribute('tone') || '') }, orphan ? h('b', { class: 't' }, `pin line=${p.getAttribute('line') || p.getAttribute('old')} matches no line shown`) : null, p.getAttribute('title') ? h('b', { class: 't' }, p.getAttribute('title')) : null, h('span', { html: p.innerHTML }))));
   lines.forEach((raw, i) => {
@@ -45,7 +43,6 @@ define('doc-code', (el) => {
   if (el.getAttribute('sha') && head) head.querySelector('.c-lines, .c-file').after(h('span', { class: 'c-lines', title: 'commit' }, '@' + el.getAttribute('sha').slice(0, 8)));
 });
 
-/* ubc: an example (Editorial Specimen). Its title band says "Example", then the label, then where the example comes from: a dashed chip for an invented one, a clickable source keycap when one exact external URL is known (from source="..." or a single unique external link inside), or a static site chip when several external links appear. */
 define('doc-example', (el) => {
   const label = el.getAttribute('label') || '';
   const invented = el.hasAttribute('invented');
@@ -72,7 +69,6 @@ define('doc-example', (el) => {
   el.prepend(h('div', { class: 'eg-head' }, h('b', { class: 'eg-tag', 'aria-hidden': 'true' }, icon('specimen'), T.exampleTag), h('span', { class: 'eg-title', 'aria-hidden': 'true' }, label), origin));
 });
 
-/* ubc: a rule note wraps its content in a Folio inner sheet with a section-sign heading. */
 define('doc-note', (el) => {
   if (el.getAttribute('tone') !== 'rule') return;
   const sheet = h('div', { class: 'note-sheet' });
@@ -86,7 +82,6 @@ define('doc-note', (el) => {
   el.append(sheet);
 });
 
-/* ubc: an editorial aside (Folio marginalia) keeps footnotes and nuances out of the main rule flow. */
 define('doc-aside', (el) => {
   const label = el.getAttribute('label') || '';
   const body = h('div', { class: 'as-body' });
@@ -97,7 +92,6 @@ define('doc-aside', (el) => {
   el.append(h('span', { class: 'as-mark', 'aria-hidden': 'true' }, '※'), body);
 });
 
-/* ubc: a two-column contrast block sets a misconception beside what is actually true. */
 define('doc-contrast', (el) => {
   const [bad, good] = [...el.children];
   if (!bad || !good) { errBox(el, ['needs two child blocks'], 'doc-contrast'); return; }
@@ -110,7 +104,6 @@ define('doc-contrast', (el) => {
   bad.prepend(h('p', { class: 'ct-head' }, h('span', { class: 'ct-mark', 'aria-hidden': 'true' }, '×'), h('strong', { class: 'ct-label' }, badLabel)));
   good.prepend(h('p', { class: 'ct-head' }, h('span', { class: 'ct-mark', 'aria-hidden': 'true' }, '✓'), h('strong', { class: 'ct-label' }, goodLabel)));
 });
-/* ubc: an example value in a drawing has a dashed outline, and the title band of the drawing shows the key of the outline. A group that is an example has the dashes on its own shape. A drawing in a folded claim gets its outlines when it opens. */
 const EG_SHAPE = 'rect, path, ellipse, circle';
 const EG_PAD = { x: 4, y: 2 };
 function markValues(sv) {
@@ -134,7 +127,6 @@ function markValues(sv) {
   }
 }
 
-/* ── doc-draft (editable text; response carries a diff) ── */
 define('doc-draft', (el) => {
   const orig = srcOf(el); const id = el.id || ('draft-' + $$('doc-draft').indexOf(el)); const label = el.getAttribute('label') || el.id || 'Draft';
   let cur = S.drafts[id] ?? orig; let editing = false;

@@ -13,20 +13,39 @@ const KW = {
 const LANG_ALIAS = { ts: 'js', tsx: 'js', jsx: 'js', mjs: 'js', cjs: 'js', javascript: 'js', typescript: 'js', python: 'py', golang: 'go', rust: 'rs', cpp: 'c', 'c++': 'c', h: 'c', hpp: 'c', cc: 'c', cs: 'java', kt: 'java', kotlin: 'java', swift: 'java', scala: 'java', bash: 'sh', zsh: 'sh', shell: 'sh', console: 'sh', ruby: 'rb', yml: 'yaml', htm: 'html', xml: 'html', svg: 'html', vue: 'html', svelte: 'html', jsonc: 'json', json5: 'json' };
 const LITS = new Set('true false null undefined None True False nil NULL'.split(' '));
 NW.langOf = (l) => { l = String(l || '').toLowerCase(); return LANG_ALIAS[l] || l; };
+const skipQuoted = (code, at) => { const quote = code[at++]; while (at < code.length && code[at] !== quote && code[at] !== '\n') at += code[at] === '\\' ? 2 : 1; return at + 1; };
+function skipExpression(code, at) {
+  for (let depth = 1; at < code.length;) {
+    const c = code[at];
+    if (c === '`') at = skipTemplate(code, at); else if (c === '"' || c === "'") at = skipQuoted(code, at);
+    else { at++; if (c === '{') depth++; if (c === '}' && !--depth) break; }
+  }
+  return at;
+}
+function skipTemplate(code, at) {
+  for (at++; at < code.length && code[at] !== '`';) at = code[at] === '\\' ? at + 2 : code.startsWith('${', at) ? skipExpression(code, at + 2) : at + 1;
+  return at + 1;
+}
+const jsTemplate = { lastIndex: 0, exec(code) { const at = this.lastIndex, end = code[at] === '`' ? skipTemplate(code, at) : Infinity; return end <= code.length ? Object.assign([code.slice(at, end)], { index: at }) : null; } };
+const JS_REGEX = /(?<=(?:^|[(,=:[!&|?{};+>]|\breturn|\bcase|\btypeof)\s*)\/(?![*\/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\n[])+\/[dgimsuvy]*(?!\w)/y;
 NW.highlight = function highlight(code, lang) {
   lang = NW.langOf(lang);
   if (!lang || lang === 'plain' || lang === 'text' || lang === 'txt') return esc(code);
   if (lang === 'html') return esc(code)
     .replace(/&lt;!--[\s\S]*?--&gt;/g, (m) => `<span class="tk-c">${m}</span>`)
     .replace(/(&lt;\/?)([\w:-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, attrs, z) => `${a}<span class="tk-k">${t}</span>${attrs.replace(/([\w:@.-]+)(=)(&quot;[^&]*?&quot;|'[^']*'|[^\s]*)?/g, (mm, n, eq, v) => `<span class="tk-f">${n}</span>${eq}${v ? `<span class="tk-s">${v}</span>` : ''}`)}${z}`);
-  if (lang === 'css') return esc(code).replace(/\/\*[\s\S]*?\*\//g, (m) => `<span class="tk-c">${m}</span>`).replace(/([\w-]+)(\s*:\s*)([^;{}]+)/g, (m, p, c, v) => `<span class="tk-f">${p}</span>${c}<span class="tk-s">${v}</span>`);
+  if (lang === 'css') {
+    const part = String.raw`&\w+;|(?!\/\*)[^;{}`, value = `(?:${part}])+(?=\\/\\*|[;}]|$)|(?:${part}\\n])+`;
+    return esc(code).replace(new RegExp(String.raw`(\/\*[\s\S]*?\*\/)|([\w-]+)(\s*:\s*)(${value})`, 'g'), (m, comment, p, c, v) => comment ? `<span class="tk-c">${comment}</span>` : `<span class="tk-f">${p}</span>${c}<span class="tk-s">${v}</span>`);
+  }
   if (lang === 'md' || lang === 'markdown') return esc(code).replace(/^(#{1,6} .*)$/gm, '<span class="tk-k">$1</span>').replace(/(`[^`\n]+`)/g, '<span class="tk-s">$1</span>').replace(/^(\s*[-*] )/gm, '<span class="tk-p">$1</span>');
   const kws = new Set((KW[lang] || KW.js).split(' '));
   const hashComment = ['py', 'sh', 'yaml', 'toml', 'rb', 'dockerfile', 'make', 'ini'].includes(lang);
   const dashComment = lang === 'sql';
+  const blockComment = KW[lang] ? /(?<!\*)\/\*[\s\S]*?(?:\*\/|(?![\s\S]))/y : /(?<!\*)\/\*(?:[\s\S]*?\*\/|[^\n]*)/y;
   const rules = [
-    [/\/\*[\s\S]*?(?:\*\/|(?![\s\S]))/y, 'c', !hashComment], [/(?<!:)\/\/[^\n]*/y, 'c', !hashComment || lang === 'yaml' ? !hashComment : false], [/#[^\n]*/y, 'c', hashComment], [/--[^\n]*/y, 'c', dashComment],
-    [/"""[\s\S]*?(?:"""|(?![\s\S]))|'''[\s\S]*?(?:'''|(?![\s\S]))/y, 's', lang === 'py'], [/`(?:\\[\s\S]|[^`\\])*`/y, 's', lang === 'js' || lang === 'go'],
+    [blockComment, 'c', !hashComment], [/(?<!:)\/\/[^\n]*/y, 'c', !hashComment || lang === 'yaml' ? !hashComment : false], [/#[^\n]*/y, 'c', hashComment], [/--[^\n]*/y, 'c', dashComment],
+    [/"""[\s\S]*?(?:"""|(?![\s\S]))|'''[\s\S]*?(?:'''|(?![\s\S]))/y, 's', lang === 'py'], [jsTemplate, 's', lang === 'js'], [JS_REGEX, '', lang === 'js'], [/`[^`]*`/y, 's', lang === 'go'],
     [/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/y, 's', true],
     [/\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\w*\b|0x[\da-f]+/iy, 'n', true],
     [/@[\w.]+/y, 'f', true],
@@ -44,8 +63,15 @@ NW.highlight = function highlight(code, lang) {
   }
   return out;
 };
+NW.highlightLines = function highlightLines(code, lang) {
+  let open = [];
+  return NW.highlight(code, lang).split('\n').map((line) => {
+    const fromLineBefore = open.join('');
+    for (const [tag] of line.matchAll(/<span[^>]*>|<\/span>/g)) open = tag === '</span>' ? open.slice(0, -1) : [...open, tag];
+    return fromLineBefore + line + '</span>'.repeat(open.length);
+  });
+};
 
-/* ───────────────────────── line diff (pure) ───────────────────────── */
 NW.diffLines = function diffLines(a, b) {
   const A = a.split('\n'), B = b.split('\n'); const n = A.length, m = B.length;
   if (n * m > 4e6) return [{ t: '-', s: a }, { t: '+', s: b }];

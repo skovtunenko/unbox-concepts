@@ -17,31 +17,31 @@
 <svg viewBox="0 0 870 520" role="img" aria-label="The control plane, nodes, addons and application objects in a Kubernetes cluster"><defs><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g id="cluster" data-group="bounds" data-comment="Cluster"><rect class="fr" x="8" y="80" width="854" height="436" rx="12"/><text x="22" y="100" class="h">Cluster</text></g>
 <g data-group="bounds" id="namespace" data-comment="Namespace · objects stored in etcd"><rect class="fr" x="450" y="106" width="400" height="398" rx="12"/><text x="464" y="126" class="h">Namespace · objects stored in etcd</text></g>
-<path class="ln" d="M238 35 H156" marker-end="url(#ah1)"/>
+<path class="ln" d="M238 35 H156" data-comment="kubectl reads Manifest" marker-end="url(#ah1)"/>
 <text class="v" x="197" y="29" text-anchor="middle">reads</text>
-<path class="ln" d="M255 60 V118" marker-end="url(#ah1)"/>
+<path class="ln" d="M255 60 V118" data-comment="kubectl sends requests to Control plane" marker-end="url(#ah1)"/>
 <text class="v" x="249" y="74" text-anchor="end">sends requests</text>
-<path class="ln" d="M150 258 V206" marker-end="url(#ah1)"/>
+<path class="ln" d="M150 258 V206" data-comment="Node watches records in Control plane" marker-end="url(#ah1)"/>
 <text class="v" x="158" y="236" text-anchor="start">watches records</text>
-<path class="ln" d="M270 162 H414 V280 H464" marker-end="url(#ah1)"/>
+<path class="ln" d="M270 162 H414 V280 H464" data-comment="Control plane selects one Node for each Pod" marker-end="url(#ah1)"/>
 <text class="v" x="276" y="177" text-anchor="start">selects one Node</text><text class="v" x="276" y="191" text-anchor="start">for each Pod</text>
-<path class="ln" d="M270 302 H464" marker-end="url(#ah1)"/>
+<path class="ln" d="M270 302 H464" data-comment="Node keeps the containers of Pod running" marker-end="url(#ah1)"/>
 <text class="v" x="276" y="317" text-anchor="start">keeps the Pod’s</text><text class="v" x="276" y="331" text-anchor="start">containers running</text>
-<path class="ln out" d="M240 342 V380 H750 V344" marker-end="url(#ah1)"/>
+<path class="ln out" d="M240 342 V380 H750 V344" data-comment="Node sets network rules for Services in Networking when kube-proxy runs" marker-end="url(#ah1)"/>
 <text class="v" x="276" y="374" text-anchor="start">sets network rules</text>
 <text class="v" x="276" y="395" text-anchor="start">for Services when</text><text class="v" x="276" y="409" text-anchor="start">kube-proxy runs</text>
-<path class="ln" d="M270 444 H490 V344" marker-end="url(#ah1)"/>
+<path class="ln" d="M270 444 H490 V344" data-comment="Addons assign an IP to Pod: the network plugin does it" marker-end="url(#ah1)"/>
 <text class="v" x="276" y="438" text-anchor="start">network plugin assigns IPs</text>
-<path class="ln" d="M270 490 H830 V308 H814" marker-end="url(#ah1)"/>
+<path class="ln" d="M270 490 H830 V308 H814" data-comment="Addons list the names of Services in Networking: DNS does it" marker-end="url(#ah1)"/>
 <text class="v" x="276" y="484" text-anchor="start">DNS lists Service names</text>
-<path class="ln" d="M531 200 V256" marker-end="url(#ah1)"/>
+<path class="ln" d="M531 200 V256" data-comment="Deployment manages Pod" marker-end="url(#ah1)"/>
 <text class="v" x="525" y="228" text-anchor="end">manages</text>
-<path class="ln" d="M716 200 V228 H580 V256" marker-end="url(#ah1)"/>
+<path class="ln" d="M716 200 V228 H580 V256" data-comment="StatefulSet, DaemonSet, Job and CronJob manage Pod" marker-end="url(#ah1)"/>
 <text class="v" x="648" y="223" text-anchor="middle">manage</text>
-<path class="ln" d="M688 300 H604" marker-end="url(#ah1)"/>
+<path class="ln" d="M688 300 H604" data-comment="Networking routes traffic to Pod" marker-end="url(#ah1)"/>
 <text class="v" x="646" y="294" text-anchor="middle">routes</text>
 <text class="v" x="646" y="315" text-anchor="middle">traffic</text>
-<path class="ln" d="M580 414 V344" marker-end="url(#ah1)"/>
+<path class="ln" d="M580 414 V344" data-comment="Config and storage gives settings, secrets and storage to Pod" marker-end="url(#ah1)"/>
 <text class="v" x="588" y="398" text-anchor="start">gives settings, secrets</text><text class="v" x="588" y="412" text-anchor="start">and storage</text>
 <g data-comment="Counts at line ends"><text class="v n" x="162" y="50" text-anchor="start">N</text><text class="v n" x="234" y="50" text-anchor="end">1</text><text class="v n" x="261" y="74" text-anchor="start">N</text><text class="v n" x="261" y="115" text-anchor="start">1</text><text class="v n" x="144" y="252" text-anchor="end">N</text><text class="v n" x="144" y="220" text-anchor="end">1</text><text class="v n" x="276" y="157" text-anchor="start">1</text><text class="v n" x="458" y="275" text-anchor="end">N</text><text class="v n" x="276" y="297" text-anchor="start">1</text><text class="v n" x="458" y="297" text-anchor="end">N</text><text class="v n" x="234" y="356" text-anchor="end">N</text><text class="v n" x="756" y="358" text-anchor="start">N</text><text class="v n" x="276" y="458" text-anchor="start">1</text><text class="v n" x="484" y="358" text-anchor="end">N</text><text class="v n" x="276" y="504" text-anchor="start">1</text><text class="v n" x="821" y="303" text-anchor="middle">N</text><text class="v n" x="537" y="214" text-anchor="start">1</text><text class="v n" x="537" y="252" text-anchor="start">N</text><text class="v n" x="722" y="214" text-anchor="start">1</text><text class="v n" x="586" y="252" text-anchor="start">N</text><text class="v n" x="684" y="315" text-anchor="end">N</text><text class="v n" x="608" y="315" text-anchor="start">N</text><text class="v n" x="574" y="410" text-anchor="end">N</text><text class="v n" x="574" y="358" text-anchor="end">N</text></g>
 <a class="bx" data-group="around" href="glossary.html#manifest" data-comment="Manifest"><rect x="24" y="10" width="130" height="50" rx="7"/><text class="h" x="89" y="31.5" text-anchor="middle">Manifest</text><text class="s" x="89" y="46.5" text-anchor="middle">YAML file</text></a>
@@ -63,20 +63,20 @@
 <p class="mk-label">How control plane components use kube-apiserver</p>
 <svg viewBox="0 0 760 456" role="img" aria-label="Control plane connections between kube-apiserver, etcd, controllers and the scheduler"><defs><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="control" data-comment="Control plane components"><rect class="fr" x="10" y="80" width="562" height="280" rx="12"/><text x="24" y="100" class="h">Control plane components</text></g>
-<path class="ln" d="M335 58 V128" marker-end="url(#ah2)"/>
+<path class="ln" d="M335 58 V128" data-comment="kubectl sends requests to kube-apiserver" marker-end="url(#ah2)"/>
 <text class="v" x="341" y="74" text-anchor="start">sends requests</text>
-<path class="ln" d="M238 155 H142" marker-end="url(#ah2)"/>
+<path class="ln" d="M238 155 H142" data-comment="kube-apiserver stores records in etcd" marker-end="url(#ah2)"/>
 <text class="v" x="190" y="149" text-anchor="middle">stores</text>
 <text class="v" x="190" y="170" text-anchor="middle">records</text>
-<path class="ln" d="M618 155 H432" marker-end="url(#ah2)"/>
+<path class="ln" d="M618 155 H432" data-comment="Node watches records in kube-apiserver" marker-end="url(#ah2)"/>
 <text class="v" x="438" y="149" text-anchor="start">watches records</text>
-<path class="ln" d="M120 290 V240 H335 V182" marker-end="url(#ah2)"/>
+<path class="ln" d="M120 290 V240 H335 V182" data-comment="kube-controller-manager, kube-scheduler and cloud-controller-manager watch and update records in kube-apiserver" marker-end="url(#ah2)"/>
 <path class="ln" d="M286 290 V240"/>
 <path class="ln out" d="M457 290 V240 H335"/>
 <text class="v" x="320" y="232" text-anchor="end">watch and update records</text>
-<path class="ln" d="M286 340 V398" marker-end="url(#ah2)"/>
+<path class="ln" d="M286 340 V398" data-comment="kube-scheduler selects one Node for each Pod" marker-end="url(#ah2)"/>
 <text class="v" x="280" y="377" text-anchor="end">selects one Node</text><text class="v" x="280" y="391" text-anchor="end">for each Pod</text>
-<path class="ln out" d="M457 340 V398" marker-end="url(#ah2)"/>
+<path class="ln out" d="M457 340 V398" data-comment="cloud-controller-manager calls Cloud API if configured" marker-end="url(#ah2)"/>
 <text class="v" x="465" y="377" text-anchor="start">calls the cloud API if configured</text>
 <g data-comment="Counts at line ends"><text class="v n" x="329" y="72" text-anchor="end">N</text><text class="v n" x="329" y="125" text-anchor="end">1</text><text class="v n" x="612" y="170" text-anchor="end">N</text><text class="v n" x="438" y="170" text-anchor="start">1</text><text class="v n" x="292" y="355" text-anchor="start">1</text><text class="v n" x="292" y="394" text-anchor="start">N</text></g>
 <a class="bx" data-group="around" href="#kubectl" data-comment="kubectl"><rect x="270" y="10" width="130" height="46" rx="7"/><text class="h" x="335" y="29.5" text-anchor="middle">kubectl</text><text class="s" x="335" y="44.5" text-anchor="middle">local client</text></a>
@@ -97,18 +97,18 @@
 <p class="mk-label">What runs on each Node</p>
 <svg viewBox="0 0 752 398" role="img" aria-label="The kubelet, container runtime and kube-proxy on a Node"><defs><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="node" data-comment="Node · machine"><rect class="fr" x="10" y="90" width="414" height="212" rx="12"/><text x="114" y="110" class="h">Node · machine <tspan class="n">one or more</tspan></text></g>
-<path class="ln" d="M105 130 V58" marker-end="url(#ah3)"/>
+<path class="ln" d="M105 130 V58" data-comment="kubelet watches and updates records in Control plane" marker-end="url(#ah3)"/>
 <text class="v" x="111" y="76" text-anchor="start">watches and updates records</text>
-<path class="ln out" d="M370 230 V33 H202" marker-end="url(#ah3)"/>
+<path class="ln out" d="M370 230 V33 H202" data-comment="kube-proxy watches records in Control plane if installed" marker-end="url(#ah3)"/>
 <text class="v" x="376" y="62" text-anchor="start">watches records</text><text class="v" x="376" y="76" text-anchor="start">if installed</text>
-<path class="ln" d="M172 155 H610" marker-end="url(#ah3)"/>
+<path class="ln" d="M172 155 H610" data-comment="kubelet keeps the containers of Pod running" marker-end="url(#ah3)"/>
 <text class="v" x="432" y="149" text-anchor="start">keeps the Pod’s</text>
 <text class="v" x="432" y="170" text-anchor="start">containers running</text>
-<path class="ln" d="M105 180 V230" marker-end="url(#ah3)"/>
+<path class="ln" d="M105 180 V230" data-comment="kubelet asks container runtime to start containers" marker-end="url(#ah3)"/>
 <text class="v" x="111" y="209" text-anchor="start">asks it to start containers</text>
-<path class="ln" d="M105 282 V340" marker-end="url(#ah3)"/>
+<path class="ln" d="M105 282 V340" data-comment="container runtime pulls images from Image registry" marker-end="url(#ah3)"/>
 <text class="v" x="111" y="326" text-anchor="start">pulls images</text>
-<path class="ln out" d="M402 257 H610" marker-end="url(#ah3)"/>
+<path class="ln out" d="M402 257 H610" data-comment="kube-proxy sets network rules for Service if installed" marker-end="url(#ah3)"/>
 <text class="v" x="432" y="251" text-anchor="start">sets network rules</text>
 <text class="v" x="432" y="272" text-anchor="start">if installed</text>
 <g data-comment="Counts at line ends"><text class="v n" x="99" y="125" text-anchor="end">N</text><text class="v n" x="99" y="72" text-anchor="end">1</text><text class="v n" x="364" y="227" text-anchor="end">N</text><text class="v n" x="208" y="48" text-anchor="start">1</text><text class="v n" x="178" y="170" text-anchor="start">1</text><text class="v n" x="606" y="170" text-anchor="end">N</text><text class="v n" x="99" y="297" text-anchor="end">N</text><text class="v n" x="99" y="336" text-anchor="end">N</text><text class="v n" x="406" y="272" text-anchor="start">N</text><text class="v n" x="606" y="272" text-anchor="end">N</text></g>
@@ -128,17 +128,17 @@
 <p class="mk-label">How a request reaches a Pod</p>
 <svg viewBox="0 0 846 270" role="img" aria-label="Traffic from a client through Ingress or Gateway to a Service and a Pod"><defs><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="bounds" data-comment="Cluster"><rect class="fr" x="238" y="10" width="600" height="250" rx="12"/><text x="252" y="30" class="h">Cluster</text></g>
-<path class="ln" d="M122 85 H262" marker-end="url(#ah4)"/>
+<path class="ln" d="M122 85 H262" data-comment="Client sends HTTP to Ingress or Gateway" marker-end="url(#ah4)"/>
 <text class="v" x="126" y="79" text-anchor="start">sends HTTP</text>
-<path class="ln out" d="M378 85 H522" marker-end="url(#ah4)"/>
+<path class="ln out" d="M378 85 H522" data-comment="Ingress or Gateway routes requests to Service if a controller is installed" marker-end="url(#ah4)"/>
 <text class="v" x="450" y="79" text-anchor="middle">routes requests</text>
 <text class="v" x="450" y="100" text-anchor="middle">if a controller</text><text class="v" x="450" y="114" text-anchor="middle">is installed</text>
-<path class="ln" d="M636 85 H730" marker-end="url(#ah4)"/>
+<path class="ln" d="M636 85 H730" data-comment="Service routes traffic to Pod" marker-end="url(#ah4)"/>
 <text class="v" x="683" y="79" text-anchor="middle">routes</text>
 <text class="v" x="683" y="100" text-anchor="middle">traffic</text>
-<path class="ln out" d="M548 200 V112" marker-end="url(#ah4)"/>
+<path class="ln out" d="M548 200 V112" data-comment="kube-proxy sets network rules for Service if installed" marker-end="url(#ah4)"/>
 <text class="v" x="542" y="152" text-anchor="end">sets network rules</text><text class="v" x="542" y="166" text-anchor="end">if installed</text>
-<path class="ln" d="M618 200 V112" marker-end="url(#ah4)"/>
+<path class="ln" d="M618 200 V112" data-comment="DNS lists the name of Service" marker-end="url(#ah4)"/>
 <text class="v" x="624" y="159" text-anchor="start">lists names</text>
 <g data-comment="Counts at line ends"><text class="v n" x="128" y="100" text-anchor="start">N</text><text class="v n" x="256" y="100" text-anchor="end">N</text><text class="v n" x="382" y="100" text-anchor="start">N</text><text class="v n" x="518" y="100" text-anchor="end">N</text><text class="v n" x="640" y="100" text-anchor="start">N</text><text class="v n" x="728" y="100" text-anchor="end">N</text><text class="v n" x="542" y="196" text-anchor="end">N</text><text class="v n" x="542" y="126" text-anchor="end">N</text><text class="v n" x="624" y="196" text-anchor="start">1</text><text class="v n" x="624" y="126" text-anchor="start">N</text></g>
 <a class="bx" data-group="around" href="glossary.html#client" data-comment="Client"><rect x="10" y="60" width="110" height="50" rx="7"/><text class="h" x="65" y="81.5" text-anchor="middle">Client</text><text class="s" x="65" y="96.5" text-anchor="middle">external</text></a>
@@ -156,11 +156,11 @@
 <p class="mk-label">How a Pod gets settings, credentials and storage</p>
 <svg viewBox="0 0 700 350" role="img" aria-label="ConfigMap, Secret, PersistentVolumeClaim and PersistentVolume connections to a Pod"><defs><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="bounds" data-comment="Namespace · objects stored in etcd"><rect class="fr" x="10" y="10" width="680" height="234" rx="12"/><text x="24" y="30" class="h">Namespace · objects stored in etcd</text></g>
-<path class="ln" d="M90 172 V69 H268" marker-end="url(#ah5)"/>
+<path class="ln" d="M90 172 V69 H268" data-comment="ConfigMap supplies settings to Pod" marker-end="url(#ah5)"/>
 <text class="v" x="96" y="124" text-anchor="start">supplies settings</text>
-<path class="ln" d="M335 172 V94" marker-end="url(#ah5)"/>
+<path class="ln" d="M335 172 V94" data-comment="Secret supplies secrets to Pod" marker-end="url(#ah5)"/>
 <text class="v" x="341" y="137" text-anchor="start">supplies secrets</text>
-<path class="ln" d="M560 172 V69 H402" marker-end="url(#ah5)"/>
+<path class="ln" d="M560 172 V69 H402" data-comment="PersistentVolumeClaim gives storage to Pod" marker-end="url(#ah5)"/>
 <text class="v" x="554" y="124" text-anchor="end">gives storage</text>
 <path class="ln" d="M560 220 V290"/>
 <text class="v" x="568" y="267" text-anchor="start">bound</text>
@@ -179,12 +179,12 @@
 <p class="mk-label">What addons do for a cluster</p>
 <svg viewBox="0 0 700 266" role="img" aria-label="How networking, monitoring, logs, UI and DNS relate to Pods and Services"><defs><marker id="ah6" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0 0 8 4 0 8z"/></marker></defs>
 <g data-group="addons" data-comment="Cluster addons"><rect class="fr" x="10" y="10" width="284" height="246" rx="12"/><text x="24" y="30" class="h">Cluster addons</text></g>
-<path class="ln" d="M242 67 H538" marker-end="url(#ah6)"/>
+<path class="ln" d="M242 67 H538" data-comment="network plugin assigns each Pod an IP" marker-end="url(#ah6)"/>
 <text class="v" x="304" y="61" text-anchor="start">assigns each Pod an IP</text>
-<path class="ln out" d="M242 137 H538" marker-end="url(#ah6)"/>
+<path class="ln out" d="M242 137 H538" data-comment="metrics and logs addons collect logs and metrics from Pod when installed" marker-end="url(#ah6)"/>
 <text class="v" x="304" y="131" text-anchor="start">collect logs and metrics</text>
 <text class="v" x="304" y="152" text-anchor="start">when installed</text>
-<path class="ln" d="M242 221 H538" marker-end="url(#ah6)"/>
+<path class="ln" d="M242 221 H538" data-comment="DNS lists the name of Service" marker-end="url(#ah6)"/>
 <text class="v" x="304" y="215" text-anchor="start">lists names</text>
 <g data-comment="Counts at line ends"><text class="v n" x="248" y="82" text-anchor="start">1</text><text class="v n" x="532" y="82" text-anchor="end">N</text><text class="v n" x="248" y="152" text-anchor="start">N</text><text class="v n" x="532" y="152" text-anchor="end">N</text><text class="v n" x="248" y="236" text-anchor="start">1</text><text class="v n" x="532" y="236" text-anchor="end">N</text></g>
 <a class="bx" data-group="addons" href="glossary.html#network-plugin" data-comment="network plugin"><rect x="40" y="44" width="200" height="46" rx="7"/><text class="h" x="140" y="63.5" text-anchor="middle">network plugin</text><text class="s" x="140" y="78.5" text-anchor="middle">Pod networking</text></a>

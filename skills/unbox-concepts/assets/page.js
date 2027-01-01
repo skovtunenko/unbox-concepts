@@ -2,7 +2,7 @@
    DO NOT READ THIS FILE TO WRITE A PAGE. The markup of every block is in PAGE-BLOCKS.md of the skill.
    One file, no dependencies. It registers the <doc-*> elements, builds the contents list,
    and collects answers, comments and requests into one response that the reader copies to the agent.
-   Adapted from the html-plan runtime (htmlplan.js, Apache-2.0); each changed place starts with "ubc:".
+   A changed version of the html-plan runtime (htmlplan.js) by Thariq Shihipar, under the MIT license.
    The pure parsers are on globalThis.HtmlPlan, so scripts/page.mjs can check a page with them.
    page.js is built from the parts in build/productivity/unbox-concepts/page/js/ by build.mjs of that folder: a change goes into a part, not into page.js. */
 (function () {
@@ -10,7 +10,6 @@
 const NW = {};
 const HAS_DOM = typeof document !== 'undefined';
 
-/* ───────────────────────── utils ───────────────────────── */
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const words = (s, n) => { const w = String(s).trim().split(/\s+/); return w.slice(0, n).join(' ') + (w.length > n ? '…' : ''); };
@@ -23,7 +22,6 @@ function dedent(text) {
   const ind = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length), 999);
   return lines.map((l) => l.slice(ind === 999 ? 0 : ind)).join('\n');
 }
-/** A block's source: its <script type="text/plain"> child if present, else its own text. */
 function srcOf(el) {
   const s = el.querySelector(':scope > script[type="text/plain"]');
   return dedent(s ? s.textContent : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''));
@@ -32,14 +30,13 @@ const MARK = { '+': 'new', '-': 'gone', '~': 'mod', '!': 'hl' };
 function takeMark(line) { const m = line.match(/^([+\-~!])\s+(?=\S)|^([+\-!])(?=[A-Za-z_])/); return m && !/^--/.test(line) && !/^->/.test(line) ? [MARK[m[1] || m[2]], line.slice(m[0].length)] : [null, line]; }
 NW.util = { esc, dedent, srcOf };
 
-/* ───────────────────────── parsers (pure) ───────────────────────── */
 const SHAPES = new Set(['box', 'pill', 'diamond', 'db', 'circle', 'note', 'hex', 'actor']);
 const TONES = new Set(['amber', 'red', 'muted', 'ink']);
+const ANOTHER_PAGE = /\.html?(#|$)/;
 const EDGE_RE = /^(\S+)\s+(<?)(-->|->|=>|==>|-x->|\.\.>|--(?=\s))\s*(\S+?)(?:\s*:\s*(.*))?$/;
 
 NW.shownTone = (n) => (n.group && !n.mark ? '' : n.tone);
 
-/** Flow DSL → { nodes:{id:{id,label,sub,shape,tone,mark,href,detail}}, edges:[], grid:[[id|null]], groups:[{label,ids,group}], dir, errors:[] } */
 NW.parseFlow = function parseFlow(text) {
   const m = { nodes: {}, order: [], edges: [], grid: [], groups: [], dir: 'TB', errors: [] };
   const node = (id, ln) => { if (!/^[\w.-]+$/.test(id)) m.errors.push(`line ${ln}: bad node id "${id}" — use letters, digits, ".", "_" and "-" with no space, and put the text after "=": id = Label`); if (!m.nodes[id]) { m.nodes[id] = { id, label: id, sub: '', shape: 'box', tone: '', group: '', mark: null, href: '', detail: [] }; m.order.push(id); } return m.nodes[id]; };
@@ -47,12 +44,12 @@ NW.parseFlow = function parseFlow(text) {
   text.split('\n').forEach((raw, i) => {
     const ln = i + 1;
     if (!raw.trim() || /^\s*\/\//.test(raw)) return;
-    if (/^\s+\S/.test(raw) && last) { last.detail.push(raw.trim()); return; }   // indented → detail of previous node
+    if (/^\s+\S/.test(raw) && last) { last.detail.push(raw.trim()); return; }
     let line = raw.trim(); last = null;
     let [mark, rest] = takeMark(line); line = rest;
     let mm;
     if ((mm = line.match(/^dir\s*[:=]?\s*(LR|TB)$/i))) { m.dir = mm[1].toUpperCase(); return; }
-    if (line.startsWith('|')) {                                                     // grid row
+    if (line.startsWith('|')) {
       const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
       m.grid.push(cells.map((c) => (c && c !== '.' && c !== '·') ? (node(c, ln), c) : null)); return;
     }
@@ -61,26 +58,24 @@ NW.parseFlow = function parseFlow(text) {
       m.groups.push({ label: mm[1] || mm[2], ids, group: mm[3] || '' }); return;
     }
     if ((mm = line.match(EDGE_RE))) {
-      const [, a, back, op, b, said] = mm; node(a, ln); node(b, ln); if (back) m.errors.push(`line ${ln}: "${a} <-> ${b}" has two arrow heads — write one line for each direction, each with its own verb: ${a} -> ${b} : … and ${b} -> ${a} : …`); const count = (said || '').match(/\s*\[([\w.*]{1,5}):([\w.*]{1,5})\]\s*$/), label = count ? said.slice(0, count.index) : said;   // ubc: [1:N] at the end of a label puts 1 and N at the two ends of the line, and "--" is a line with no arrow head
+      const [, a, back, op, b, said] = mm; node(a, ln); node(b, ln); if (back) m.errors.push(`line ${ln}: "${a} <-> ${b}" has two arrow heads — write one line for each direction, each with its own verb: ${a} -> ${b} : … and ${b} -> ${a} : …`); const count = (said || '').match(/\s*\[([\w.*]{1,5}):([\w.*]{1,5})\]\s*$/), label = count ? said.slice(0, count.index) : said;
       m.edges.push({ from: a, to: b, counts: count && [count[1], count[2]], plain: op === '--', label: (label || '').trim(), dash: op === '-->' || op === '..>', bold: op === '=>' || op === '==>', mark, ln }); return;
     }
-    if ((mm = line.match(/^([\w.-]+)\s*=\s*(.*)$/))) {                               // node def
+    if ((mm = line.match(/^([\w.-]+)\s*=\s*(.*)$/))) {
       const n = node(mm[1], ln); let body = mm[2];
       const attr = body.match(/\[([^\]]*)\]\s*$/); if (attr) { body = body.slice(0, attr.index).trim();
-        attr[1].split(/[\s,]+/).filter(Boolean).forEach((t) => { if (SHAPES.has(t)) n.shape = t; else if (t === 'hatch') n.hatch = true; else if (TONES.has(t)) n.tone = t; else if (t.startsWith('@')) n.group = t.slice(1); else if (t.startsWith('#') || /\.html?(#|$)/.test(t)) n.href = t;   /* ubc: a link to another page too */ else m.errors.push(`line ${ln}: unknown node attribute "${t}" — use one of these (shapes: ${[...SHAPES].join(' ')}; tones: ${[...TONES].join(' ')}; the group of the concept: @id; hatch, with hatch="what it means" on the <doc-flow>)`); }); }
+        attr[1].split(/[\s,]+/).filter(Boolean).forEach((t) => { if (SHAPES.has(t)) n.shape = t; else if (t === 'hatch') n.hatch = true; else if (TONES.has(t)) n.tone = t; else if (t.startsWith('@')) n.group = t.slice(1); else if (t.startsWith('#') || ANOTHER_PAGE.test(t)) n.href = t; else m.errors.push(`line ${ln}: unknown node attribute "${t}" — use one of these (shapes: ${[...SHAPES].join(' ')}; tones: ${[...TONES].join(' ')}; the group of the concept: @id; hatch, with hatch="what it means" on the <doc-flow>)`); }); }
       const parts = body.split(/\s+\/\s+/); n.label = parts[0].replace(/\\n/g, '\n') || n.id; n.sub = parts.slice(1).join(' / ');
       if (mark) n.mark = mark; last = n; return;
     }
     if (/^[\w.-]+$/.test(line)) { const n = node(line, ln); if (mark) n.mark = mark; last = n; return; }
     m.errors.push(`line ${ln}: couldn't parse "${line}" — expected  id = Label [attrs]  |  a -> b : label  |  | a | b |  |  group Name: a b`);
   });
-  // grid sanity
   const seen = {}; m.grid.forEach((row, r) => row.forEach((id, c) => { if (!id) return; if (seen[id]) m.errors.push(`grid: "${id}" appears twice (${seen[id]} and ${r},${c}) — leave it in one cell and write "." in the other`); seen[id] = `${r},${c}`; }));
   if (m.grid.length) m.order.forEach((id) => { if (!seen[id]) m.errors.push(`grid: node "${id}" is used but has no cell — add it to a | row |`); });
   return m;
 };
 
-/** Sequence DSL → { actors:[{id,label}], steps:[{kind:'msg'|'note'|'div', ...}], errors } */
 NW.parseSeq = function parseSeq(text) {
   const m = { actors: [], steps: [], errors: [] }; const idx = {};
   const actor = (id, label, group) => { if (!(id in idx)) { idx[id] = m.actors.length; m.actors.push({ id, label: label || id, group: '' }); } else if (label) m.actors[idx[id]].label = label; if (group) m.actors[idx[id]].group = group; };
@@ -97,7 +92,6 @@ NW.parseSeq = function parseSeq(text) {
   return m;
 };
 
-/** Tree DSL (indented paths) → { rows:[{depth,name,dir,note,mark,last:[]}], errors } */
 NW.parseTree = function parseTree(text) {
   const rows = []; const errors = [];
   text.split('\n').forEach((raw) => {
@@ -108,28 +102,17 @@ NW.parseTree = function parseTree(text) {
   });
   const levels = [...new Set(rows.map((r) => r.ind))].sort((a, b) => a - b);
   rows.forEach((r) => { r.depth = levels.indexOf(r.ind); });
-  // compute "is last sibling" chain for guides
   rows.forEach((r, i) => { r.last = []; for (let d = 0; d <= r.depth; d++) { let last = true; for (let j = i + 1; j < rows.length; j++) { if (rows[j].depth < d) break; if (rows[j].depth === d) { last = false; break; } } r.last[d] = last; } });
   return { rows, errors };
 };
 
-/** Call-tree diff DSL → { roots:[node], nodes:[node], errors }
- *  node = { id, depth, mark:' '|'+'|'-'|'~'|'?', name, kind, loc, file, line, note, tags:{ui,net,data,cond,new}, children, parent }
- *  line grammar:  [mark] <indent> name  [@ file[:line]]  [-- note]      indent = 2 spaces per level (tabs ok)
- *  name conventions:  <Comp/> → ui · post(/…) | POST … | fetch( → net · if (…) / else → cond · **bold** or *x* → new symbol
- *  a leading `…` line ("… 5 framework frames") is a collapsed gap row */
 NW.parseCalls = function parseCalls(text) {
   const m = { roots: [], nodes: [], errors: [] }; const stack = [];
-  // pass 1: split mark from body, measure indent of the body; depth is relative to the shallowest line
   const pre = []; text.replace(/\t/g, '  ').split('\n').forEach((raw, i) => {
     if (!raw.trim() || /^\s*\/\//.test(raw)) return;
-    // column 0 is the rail: a mark char or a space. Body indent is measured from column 1, so
-    //   "+   foo()"  and  "    foo()"  are the same depth (2 spaces per level after the rail).
     let mark = ' ', line = raw; const mm = raw.match(/^([+\-~?·=])(?=[ \t])/); if (mm) { mark = mm[1] === '·' || mm[1] === '=' ? ' ' : mm[1]; line = ' ' + raw.slice(1); }
     pre.push({ ln: i + 1, mark, col: line.match(/^ */)[0].length, marked: !!mm, line });
   });
-  // depth 0 = the body column of the shallowest MARKED line (marks sit in column 0, so a root reads "+ foo" / "~ foo");
-  // an unmarked root may start at column 0 or at that same column — both are depth 0. 2 spaces per level after that.
   const marked = pre.filter((x) => x.marked); const base = marked.length ? Math.min(...marked.map((x) => x.col)) : Math.min(...pre.map((x) => x.col), 0);
   pre.forEach(({ ln, mark, col, marked: isM, line }) => {
     const rel = isM ? col - base : (col < base ? 0 : col - base);
@@ -201,7 +184,6 @@ NW.parseMachine = function parseMachine(text) {
   return m;
 };
 
-/** Layer states left→right by BFS distance from initial; branches stack vertically. Returns { W, H, pos:{id:[x,y]}, NW: width, NH } */
 NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
   const ids = m.order; if (!ids.length) return { W: 0, H: 0, pos: {} };
   const longest = Math.max(...ids.map((id) => columnsOf(m.states[id].label)));
@@ -211,11 +193,9 @@ NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
   if (m.grid?.length) { const pos = {}; let W = 0, H = 0; m.grid.forEach((row, r) => row.forEach((id, c) => { if (!id) return; const x = PAD + c * (NWID + GX), y = PAD + r * (NH + GY); pos[id] = [x, y]; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); })); return { W, H: H + 8, pos, NW: NWID, NH, GX, GY, dir: 'LR', grid: true }; }
   const depth = { [m.initial]: 0 }; const q = [m.initial]; while (q.length) { const u = q.shift(); m.events.forEach((e) => { if (e.from === u && depth[e.to] == null) { depth[e.to] = depth[u] + 1; q.push(e.to); } }); }
   ids.forEach((id) => { if (depth[id] == null) depth[id] = 0; });
-  // detours: a state that only bounces back to the state it came from (sending ⇄ failed) sits under its source, not in the next column
   const under = {}; ids.forEach((id) => { const outs = m.events.filter((e) => e.from === id && e.to !== id), ins = m.events.filter((e) => e.to === id && e.from !== id); const srcs = [...new Set(ins.map((e) => e.from))]; if (srcs.length === 1 && outs.length && outs.every((e) => e.to === srcs[0]) && id !== m.initial) { under[id] = srcs[0]; depth[id] = depth[srcs[0]]; } });
   const layers = []; ids.forEach((id) => { if (!under[id]) (layers[depth[id]] ||= []).push(id); });
   Object.entries(under).forEach(([id, src]) => { const l = layers[depth[src]]; const k = l.indexOf(src); l.splice(k + 1, 0, id); });
-  // order within a layer: keep the "trunk" (first event's target) on top; finals sink to the bottom-most row after their sources
   for (let li = 1; li < layers.length; li++) { const prevPos = {}; layers[li - 1].forEach((id, k) => (prevPos[id] = k)); layers[li].sort((a, b) => { const pa = m.events.filter((e) => e.to === a && prevPos[e.from] != null).map((e) => prevPos[e.from]); const pb = m.events.filter((e) => e.to === b && prevPos[e.from] != null).map((e) => prevPos[e.from]); const ba = pa.length ? Math.min(...pa) : 99, bb = pb.length ? Math.min(...pb) : 99; const ia = m.events.findIndex((e) => e.to === a && prevPos[e.from] != null), ib = m.events.findIndex((e) => e.to === b && prevPos[e.from] != null); return ba - bb || ia - ib; }); Object.entries(under).forEach(([id, src]) => { const l = layers[li]; if (l.includes(id)) { l.splice(l.indexOf(id), 1); l.splice(l.indexOf(src) + 1, 0, id); } }); }
   const pos = {}; let W = 0, H = 0;
   if (dir === 'TB') { const GXt = clamp(Math.ceil(evLen * 3.4 + 24), 40, 120), GYt = clamp(Math.ceil(evLen * 0 + 56), 56, 80); layers.forEach((l, li) => l.forEach((id, k) => { const x = PAD + k * (NWID + GXt), y = PAD + li * (NH + GYt); pos[id] = [x, y]; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); })); return { W, H, pos, NW: NWID, NH, GX: GXt, GY: GYt, dir }; }
@@ -226,7 +206,6 @@ NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
 NW.layoutFlow = function layoutFlow(m, opt = {}) {
   const ids = m.order; if (!ids.length) return { W: 0, H: 0, boxes: {}, routes: [], groups: [] };
   const wrapAt = 18;
-  // wrap labels at ~18 chars; long identifiers soft-break at camelCase / punctuation without inserting spaces
   const soft = (w) => w.length > wrapAt ? w.replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2').replace(/([._/:-])(?=\w)/g, '$1\u200b').split('\u200b').map((t, i) => ({ t, sp: i === 0 })) : [{ t: w, sp: true }];
   const wrap = (s) => { const out = []; String(s).split('\n').forEach((para) => { let cur = ''; para.split(/\s+/).filter(Boolean).flatMap(soft).forEach(({ t, sp }) => { const join = cur ? cur + (sp ? ' ' : '') + t : t; if (join.length > wrapAt && cur) { out.push(cur); cur = t; } else cur = join; }); if (cur) out.push(cur); }); return out.length ? out : ['']; };
   const wrapSub = (t) => { t = String(t || ''); if (t.length <= 24) return t ? [t] : []; const mid = Math.round(t.length / 2); let at = -1; for (let d = 0; d < mid; d++) { if (/[\s/·,]/.test(t[mid - d])) { at = mid - d; break; } if (/[\s/·,]/.test(t[mid + d])) { at = mid + d; break; } } return at > 0 ? [t.slice(0, at + (t[at] === ' ' ? 0 : 1)).trim(), t.slice(at + 1).trim()] : [t]; };
@@ -240,10 +219,9 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
   const SIDE = Math.ceil(Math.max(14, ...counted.map((text) => Math.max(23, awayOf(text) + countWidth(text) / 2 + 4)))), ROOM = 2 * (SIDE - 14), UNDER = Math.min(SIDE, 23), ABOVE = counted.length ? 48 : 32;
   let NWID = opt.nodeW || clamp(Math.ceil(longest + 30), 120, 240), NH = Math.max(50, Math.ceil(20 + maxLines * 16)), GX = clamp(Math.ceil(maxLbl + (m.edges.some((e) => e.counts) ? 52 : 26)), 64, 176) + ROOM, PAD = SIDE + 14;
   let GY = m.edges.some((e) => e.counts) ? 72 : m.edges.some((e) => e.th > 18) ? 62 : maxLbl > 0 ? 54 : 44;
-  let cells = {}; // id -> {c, r} possibly fractional c for auto layout
+  let cells = {};
   if (m.grid.length) { m.grid.forEach((row, r) => row.forEach((id, c) => { if (id) cells[id] = { c, r }; })); }
   else {
-    // longest-path layering over a DAG (back edges ignored via DFS)
     const out = {}, inn = {}; ids.forEach((id) => { out[id] = []; inn[id] = []; });
     const state = {}; const back = new Set();
     m.edges.forEach((e, i) => { if (e.from !== e.to) { out[e.from].push([e.to, i]); inn[e.to].push([e.from, i]); } });
@@ -252,7 +230,6 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
     const layer = {}; const L = (u) => { if (layer[u] != null) return layer[u]; layer[u] = -1; let best = 0; inn[u].forEach(([p, i]) => { if (!back.has(i)) best = Math.max(best, L(p) + 1); }); return (layer[u] = best); };
     ids.forEach((id) => L(id));
     const layers = []; ids.forEach((id) => { (layers[layer[id]] ||= []).push(id); });
-    // barycenter ordering, two down-sweeps
     for (let pass = 0; pass < 2; pass++) for (let i = 1; i < layers.length; i++) { const pos = {}; layers[i - 1].forEach((id, k) => { pos[id] = k; }); layers[i].sort((a, b) => { const pa = inn[a].map(([p]) => pos[p]).filter((x) => x != null), pb = inn[b].map(([p]) => pos[p]).filter((x) => x != null); const ba = pa.length ? pa.reduce((s, x) => s + x, 0) / pa.length : 1e9, bb = pb.length ? pb.reduce((s, x) => s + x, 0) / pb.length : 1e9; return ba - bb; }); }
     const maxN = Math.max(...layers.map((l) => l.length));
     layers.forEach((l, li) => l.forEach((id, k) => { const off = (maxN - l.length) / 2; cells[id] = m.dir === 'LR' ? { c: li, r: k + off } : { c: k + off, r: li }; }));
@@ -262,19 +239,16 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
   if (m.edges.some(({ from, to }) => cells[from] && cells[to] && cells[from].r !== cells[to].r && framesOf(from) !== framesOf(to))) GY = Math.max(GY, UNDER + ABOVE + 25);
   const boxes = {}; let W = 0, H = 0;
   ids.forEach((id) => { const cell = cells[id]; if (!cell) return; const n = m.nodes[id]; const x = PAD + cell.c * (NWID + GX), y = PAD + cell.r * (NH + GY); boxes[id] = { id, x, y, w: NWID, h: NH, cx: x + NWID / 2, cy: y + NH / 2, c: cell.c, r: cell.r, n }; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); });
-  // groups
   const groups = m.groups.map((g) => { const bs = g.ids.map((id) => boxes[id]).filter(Boolean); if (!bs.length) return null; const x0 = Math.min(...bs.map((b) => b.x)) - SIDE, y0 = Math.min(...bs.map((b) => b.y)) - ABOVE, x1 = Math.max(...bs.map((b) => b.x + b.w)) + SIDE, y1 = Math.max(...bs.map((b) => b.y + b.h)) + UNDER; W = Math.max(W, x1 + 8); H = Math.max(H, y1 + 8); return { label: g.label, group: g.group, x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }).filter(Boolean);
   if (groups.length) { const miny = Math.min(0, ...groups.map((g) => g.y - 6)); if (miny < 0) { Object.values(boxes).forEach((b) => { b.y -= miny; b.cy -= miny; }); groups.forEach((g) => { g.y -= miny; }); H -= miny; } }
-  // routing
   const occupied = (x, y, skip) => Object.values(boxes).some((b) => !skip.includes(b.id) && x > b.x - 4 && x < b.x + b.w + 4 && y > b.y - 4 && y < b.y + b.h + 4);
   const segClear = (x1, y1, x2, y2, skip) => { const steps = 24; for (let i = 1; i < steps; i++) { const t = i / steps; if (occupied(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, skip)) return false; } return true; };
   const lane = {}; const laneOff = (key) => { lane[key] = (lane[key] || 0) + 1; const k = lane[key] - 1; return k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8; };
-  // 1) decide each edge's exit/entry sides
   const plans = m.edges.map((e) => {
     const a = boxes[e.from], b = boxes[e.to]; if (!a || !b || a === b) return null;
     const skip = [a.id, b.id]; const dx = b.cx - a.cx, dy = b.cy - a.cy;
     const sameRow = Math.abs(dy) < 2, sameCol = Math.abs(dx) < 2;
-    let orient; // 'h' = leave from left/right, 'v' = leave from top/bottom
+    let orient;
     if (sameRow) orient = 'h'; else if (sameCol) orient = 'v';
     else {
       const hFirstClear = segClear(dx > 0 ? a.x + a.w : a.x, a.cy, dx > 0 ? b.x - GX / 2 : b.x + b.w + GX / 2, a.cy, skip) && segClear(dx > 0 ? b.x - GX / 2 : b.x + b.w + GX / 2, b.cy, dx > 0 ? b.x : b.x + b.w, b.cy, skip);
@@ -287,20 +261,19 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
     const sideB = orient === 'h' ? (sameRow ? (dx >= 0 ? 'l' : 'r') : (dx >= 0 ? 'l' : 'r')) : (sameCol ? (dy >= 0 ? 't' : 'b') : (dy >= 0 ? 't' : 'b'));
     return { e, a, b, skip, dx, dy, sameRow, sameCol, orient, sideA, sideB };
   }).filter(Boolean);
-  plans.forEach((p) => { p.back = plans.find((q) => q.a === p.b && q.b === p.a); });   // ubc: a relation there and a relation back are two lines with room between them
-  // 2) spread ports: several edges on one side of a node get distinct attachment points
+  plans.forEach((p) => { p.wayBack = plans.find((q) => q.a === p.b && q.b === p.a); });
   const portList = {}; plans.forEach((p) => { (portList[p.a.id + p.sideA] ||= []).push([p, 'A']); (portList[p.b.id + p.sideB] ||= []).push([p, 'B']); });
   Object.values(portList).forEach((list) => {
     const side = list[0][1] === 'A' ? list[0][0].sideA : list[0][0].sideB; const horizSide = side === 't' || side === 'b';
     list.sort((u, v) => { const ou = u[1] === 'A' ? u[0].b : u[0].a, ov = v[1] === 'A' ? v[0].b : v[0].a; return horizSide ? ou.cx - ov.cx : ou.cy - ov.cy; });
-    const n = list.length, thereAndBack = list.some(([p]) => p.back); list.forEach(([p, end], i) => { const off = (i - (n - 1) / 2) * (horizSide ? Math.min(thereAndBack ? 28 : 22, (NWID - 30) / Math.max(1, n - 1)) : Math.min(thereAndBack ? 22 : 14, (NH - 16) / Math.max(1, n - 1))); p['off' + end] = n > 1 ? off : 0; });
+    const n = list.length, thereAndBack = list.some(([p]) => p.wayBack); list.forEach(([p, end], i) => { const off = (i - (n - 1) / 2) * (horizSide ? Math.min(thereAndBack ? 28 : 22, (NWID - 30) / Math.max(1, n - 1)) : Math.min(thereAndBack ? 22 : 14, (NH - 16) / Math.max(1, n - 1))); p['off' + end] = n > 1 ? off : 0; });
   });
   const port = (bx, side, off) => side === 'r' ? [bx.x + bx.w, bx.cy + off] : side === 'l' ? [bx.x, bx.cy + off] : side === 'b' ? [bx.cx + off, bx.y + bx.h] : [bx.cx + off, bx.y];
-  const placed = groups.map((g) => ({ x: g.x + 14 + columnsOf(g.label) * 3.65, y: g.y + 20, w: columnsOf(g.label) * 7.3, h: 16 })); // label rects for collision avoidance
+  const placed = groups.map((g) => ({ x: g.x + 14 + columnsOf(g.label) * 3.65, y: g.y + 20, w: columnsOf(g.label) * 7.3, h: 16 }));
   const frameLines = groups.flatMap(({ x, y, w, h }) => [[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]]);
   const routes = plans.map((p) => {
     const { e, a, b, skip, dx, dy, sameRow, sameCol, orient } = p;
-    if (sameRow || sameCol) { const o = ((p.offA || 0) + (p.offB || 0)) / 2; p.offA = p.offB = o; }  // straight edges stay straight
+    if (sameRow || sameCol) { const o = ((p.offA || 0) + (p.offB || 0)) / 2; p.offA = p.offB = o; }
     const [sx, sy] = port(a, p.sideA, p.offA), [tx, ty] = port(b, p.sideB, p.offB); let pts;
     if (orient === 'h') {
       if (sameRow && segClear(sx, sy, tx, ty, skip)) pts = [[sx, sy], [tx, ty]];
@@ -313,15 +286,11 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
       else { let my = dy >= 0 ? b.y - GY / 2 : b.y + b.h + GY / 2; my += laneOff('hy' + Math.round(my / 10)); pts = [[sx, sy], [sx, my], [tx, my], [tx, ty]];
         if (!segClear(sx, sy, sx, my, skip)) { const gx = (dx > 0 ? a.x + a.w + GX / 2 : a.x - GX / 2) + laneOff('vx' + Math.round((dx > 0 ? a.x + a.w : a.x) / 10)); pts = [[dx > 0 ? a.x + a.w : a.x, a.cy], [gx, a.cy], [gx, my], [tx, my], [tx, ty]]; } }
     }
-    // simplify collinear points
     pts = pts.filter((pt, i) => i === 0 || i === pts.length - 1 || !((pts[i - 1][0] === pt[0] && pt[0] === pts[i + 1][0]) || (pts[i - 1][1] === pt[1] && pt[1] === pts[i + 1][1])));
     const segsOut = pts.slice(0, -1).map((pt, i) => [pt[0], pt[1], pts[i + 1][0], pts[i + 1][1]]);
-    return { e, pts, lx: 0, ly: 0, segs: segsOut, outer: p.back && (sameRow || sameCol) ? Math.sign((p.offA || 0)) : 0 };
+    return { e, pts, lx: 0, ly: 0, segs: segsOut, outer: p.wayBack && (sameRow || sameCol) ? Math.sign((p.offA || 0)) : 0 };
   });
-  // ubc: a relation of a concept to itself (a commit has a parent commit) is a small loop at the top right corner of its box
-  m.edges.forEach((e) => { const b = boxes[e.from]; if (e.from !== e.to || !b) return; const x1 = b.x + b.w - 22, x2 = b.x + b.w + 16, y1 = b.y - 14; const pts = [[x1, b.y], [x1, y1], [x2, y1], [x2, b.y + 12], [b.x + b.w, b.y + 12]]; routes.push({ e, pts, lx: 0, ly: 0, segs: pts.slice(0, -1).map((pt, i) => [pt[0], pt[1], pts[i + 1][0], pts[i + 1][1]]) }); });
-  // 3) labels — placed once every route is known: try along own segments (longest first), then just off the line,
-  //    avoiding nodes, other labels, and other edges' lines
+  m.edges.forEach((e) => { const b = boxes[e.from]; if (e.from !== e.to || !b) return; const x1 = b.x + b.w - 22, x2 = b.x + b.w + 16, y1 = b.y - 14; const loop = [[x1, b.y], [x1, y1], [x2, y1], [x2, b.y + 12], [b.x + b.w, b.y + 12]]; routes.push({ e, pts: loop, lx: 0, ly: 0, segs: loop.slice(0, -1).map((pt, i) => [pt[0], pt[1], loop[i + 1][0], loop[i + 1][1]]) }); });
   routes.forEach((r) => {
     if (!r.e.counts) return; const side = r.outer || 0, end = ([x1, y1], [x2, y2], text) => { const l = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l, uy = (y2 - y1) / l, c = { x: x1 + ux * awayOf(text) + Math.abs(uy) * (r.e.bold ? 15 : 12) * (side || 1), y: y1 + uy * 13 + Math.abs(ux) * 9 * (side || -1), w: countWidth(text), h: 14, text }; placed.push(c); return c; };
     r.counts = [end(r.pts[0], r.pts[1], r.e.counts[0]), end(r.pts.at(-1), r.pts.at(-2), r.e.counts[1])];
@@ -332,21 +301,21 @@ NW.layoutFlow = function layoutFlow(m, opt = {}) {
     const segs = pts.slice(0, -1).map((pt, i) => ({ i, l: Math.hypot(pts[i + 1][0] - pt[0], pts[i + 1][1] - pt[1]) })).sort((u, v) => v.l - u.l);
     const at = (i, t) => [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
     const cands = [];
-    segs.slice(0, 2).forEach(({ i, l }) => { const horiz = Math.abs(pts[i + 1][1] - pts[i][1]) < 1, sides = r.outer ? [r.outer] : [-1, 1]; if (l < 24) return; [0.5, 0.35, 0.65].forEach((t) => { const [cx, cy] = at(i, t); sides.forEach((side) => cands.push(horiz ? [cx, cy + side * (th / 2 + 3)] : [cx + side * (tw / 2 + 3), cy])); }); });   // ubc: the words stand beside the line, so that the line stays whole
+    segs.slice(0, 2).forEach(({ i, l }) => { const horiz = Math.abs(pts[i + 1][1] - pts[i][1]) < 1, sidesOfTheLine = r.outer ? [r.outer] : [-1, 1]; if (l < 24) return; [0.5, 0.35, 0.65].forEach((t) => { const [cx, cy] = at(i, t); sidesOfTheLine.forEach((side) => cands.push(horiz ? [cx, cy + side * (th / 2 + 3)] : [cx + side * (tw / 2 + 3), cy])); }); });
     segs.forEach(({ i }) => [0.5, 0.33, 0.67, 0.2, 0.8].forEach((t) => cands.push(at(i, t))));
     segs.slice(0, 2).forEach(({ i }) => { const horiz = Math.abs(pts[i + 1][1] - pts[i][1]) < 1; [0.5, 0.35, 0.65].forEach((t) => { const [cx, cy] = at(i, t); if (horiz) { cands.push([cx, cy - th / 2 - 5], [cx, cy + th / 2 + 5]); } else { cands.push([cx - tw / 2 - 6, cy], [cx + tw / 2 + 6, cy]); } }); });
-    segs.slice(0, 2).forEach(({ i }) => { const horiz = Math.abs(pts[i + 1][1] - pts[i][1]) < 1; const [cx, cy] = at(i, 0.5); if (horiz) cands.push([cx, cy - NH / 2 - th / 2 - 4], [cx, cy + NH / 2 + th / 2 + 4]); else cands.push([cx - NWID / 2 - tw / 2 - 4, cy], [cx + NWID / 2 + tw / 2 + 4, cy]); });  // last resort: clear of the whole node row/column
+    segs.slice(0, 2).forEach(({ i }) => { const horiz = Math.abs(pts[i + 1][1] - pts[i][1]) < 1; const [cx, cy] = at(i, 0.5); if (horiz) cands.push([cx, cy - NH / 2 - th / 2 - 4], [cx, cy + NH / 2 + th / 2 + 4]); else cands.push([cx - NWID / 2 - tw / 2 - 4, cy], [cx + NWID / 2 + tw / 2 + 4, cy]); });
     const bad = (x, y) => (!r.outer && x - tw / 2 < 2) || y - th / 2 < 2 || placed.some((q) => Math.abs(q.x - x) < (q.w + tw) / 2 + 4 && Math.abs(q.y - y) < (q.h + th) / 2 + 2) || Object.values(boxes).some((bx) => x + tw / 2 > bx.x - 2 && x - tw / 2 < bx.x + bx.w + 2 && y + th / 2 > bx.y - 2 && y - th / 2 < bx.y + bx.h + 2);
     const onOther = (x, y) => others.some(([x1, y1, x2, y2]) => (Math.abs(y1 - y2) < 1 && Math.abs(y - y1) < th / 2 + 1 && x + tw / 2 > Math.min(x1, x2) && x - tw / 2 < Math.max(x1, x2)) || (Math.abs(x1 - x2) < 1 && Math.abs(x - x1) < tw / 2 + 1 && y + th / 2 > Math.min(y1, y2) && y - th / 2 < Math.max(y1, y2)));
     const ok = cands.find(([x, y]) => !bad(x, y) && !onOther(x, y)) || cands.find(([x, y]) => !bad(x, y)) || cands[0];
     [r.lx, r.ly] = ok; placed.push({ x: ok[0], y: ok[1], w: tw, h: th }); W = Math.max(W, ok[0] + tw / 2 + 6); H = Math.max(H, ok[1] + th / 2 + 6);
   });
-  const over = Math.max(0, 6 - Math.min(...routes.filter((r) => r.e.label).map((r) => r.lx - r.e.tw / 2), 6));   // ubc: room for the words at the left of a line back
-  if (over) {
-    W += over;
-    Object.values(boxes).forEach((b) => { b.x += over; b.cx += over; });
-    groups.forEach((g) => { g.x += over; });
-    routes.forEach((r) => { r.lx += over; r.pts = r.pts.map(([x, y]) => [x + over, y]); (r.counts || []).forEach((c) => { c.x += over; }); });
+  const roomAtLeft = Math.max(0, 6 - Math.min(...routes.filter((r) => r.e.label).map((r) => r.lx - r.e.tw / 2), 6));
+  if (roomAtLeft) {
+    W += roomAtLeft;
+    Object.values(boxes).forEach((b) => { b.x += roomAtLeft; b.cx += roomAtLeft; });
+    groups.forEach((g) => { g.x += roomAtLeft; });
+    routes.forEach((r) => { r.lx += roomAtLeft; r.pts = r.pts.map(([x, y]) => [x + roomAtLeft, y]); (r.counts || []).forEach((c) => { c.x += roomAtLeft; }); });
   }
   return { W, H, boxes, routes, groups, NH, NWID };
 };
@@ -366,20 +335,39 @@ const KW = {
 const LANG_ALIAS = { ts: 'js', tsx: 'js', jsx: 'js', mjs: 'js', cjs: 'js', javascript: 'js', typescript: 'js', python: 'py', golang: 'go', rust: 'rs', cpp: 'c', 'c++': 'c', h: 'c', hpp: 'c', cc: 'c', cs: 'java', kt: 'java', kotlin: 'java', swift: 'java', scala: 'java', bash: 'sh', zsh: 'sh', shell: 'sh', console: 'sh', ruby: 'rb', yml: 'yaml', htm: 'html', xml: 'html', svg: 'html', vue: 'html', svelte: 'html', jsonc: 'json', json5: 'json' };
 const LITS = new Set('true false null undefined None True False nil NULL'.split(' '));
 NW.langOf = (l) => { l = String(l || '').toLowerCase(); return LANG_ALIAS[l] || l; };
+const skipQuoted = (code, at) => { const quote = code[at++]; while (at < code.length && code[at] !== quote && code[at] !== '\n') at += code[at] === '\\' ? 2 : 1; return at + 1; };
+function skipExpression(code, at) {
+  for (let depth = 1; at < code.length;) {
+    const c = code[at];
+    if (c === '`') at = skipTemplate(code, at); else if (c === '"' || c === "'") at = skipQuoted(code, at);
+    else { at++; if (c === '{') depth++; if (c === '}' && !--depth) break; }
+  }
+  return at;
+}
+function skipTemplate(code, at) {
+  for (at++; at < code.length && code[at] !== '`';) at = code[at] === '\\' ? at + 2 : code.startsWith('${', at) ? skipExpression(code, at + 2) : at + 1;
+  return at + 1;
+}
+const jsTemplate = { lastIndex: 0, exec(code) { const at = this.lastIndex, end = code[at] === '`' ? skipTemplate(code, at) : Infinity; return end <= code.length ? Object.assign([code.slice(at, end)], { index: at }) : null; } };
+const JS_REGEX = /(?<=(?:^|[(,=:[!&|?{};+>]|\breturn|\bcase|\btypeof)\s*)\/(?![*\/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\n[])+\/[dgimsuvy]*(?!\w)/y;
 NW.highlight = function highlight(code, lang) {
   lang = NW.langOf(lang);
   if (!lang || lang === 'plain' || lang === 'text' || lang === 'txt') return esc(code);
   if (lang === 'html') return esc(code)
     .replace(/&lt;!--[\s\S]*?--&gt;/g, (m) => `<span class="tk-c">${m}</span>`)
     .replace(/(&lt;\/?)([\w:-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, attrs, z) => `${a}<span class="tk-k">${t}</span>${attrs.replace(/([\w:@.-]+)(=)(&quot;[^&]*?&quot;|'[^']*'|[^\s]*)?/g, (mm, n, eq, v) => `<span class="tk-f">${n}</span>${eq}${v ? `<span class="tk-s">${v}</span>` : ''}`)}${z}`);
-  if (lang === 'css') return esc(code).replace(/\/\*[\s\S]*?\*\//g, (m) => `<span class="tk-c">${m}</span>`).replace(/([\w-]+)(\s*:\s*)([^;{}]+)/g, (m, p, c, v) => `<span class="tk-f">${p}</span>${c}<span class="tk-s">${v}</span>`);
+  if (lang === 'css') {
+    const part = String.raw`&\w+;|(?!\/\*)[^;{}`, value = `(?:${part}])+(?=\\/\\*|[;}]|$)|(?:${part}\\n])+`;
+    return esc(code).replace(new RegExp(String.raw`(\/\*[\s\S]*?\*\/)|([\w-]+)(\s*:\s*)(${value})`, 'g'), (m, comment, p, c, v) => comment ? `<span class="tk-c">${comment}</span>` : `<span class="tk-f">${p}</span>${c}<span class="tk-s">${v}</span>`);
+  }
   if (lang === 'md' || lang === 'markdown') return esc(code).replace(/^(#{1,6} .*)$/gm, '<span class="tk-k">$1</span>').replace(/(`[^`\n]+`)/g, '<span class="tk-s">$1</span>').replace(/^(\s*[-*] )/gm, '<span class="tk-p">$1</span>');
   const kws = new Set((KW[lang] || KW.js).split(' '));
   const hashComment = ['py', 'sh', 'yaml', 'toml', 'rb', 'dockerfile', 'make', 'ini'].includes(lang);
   const dashComment = lang === 'sql';
+  const blockComment = KW[lang] ? /(?<!\*)\/\*[\s\S]*?(?:\*\/|(?![\s\S]))/y : /(?<!\*)\/\*(?:[\s\S]*?\*\/|[^\n]*)/y;
   const rules = [
-    [/\/\*[\s\S]*?(?:\*\/|(?![\s\S]))/y, 'c', !hashComment], [/(?<!:)\/\/[^\n]*/y, 'c', !hashComment || lang === 'yaml' ? !hashComment : false], [/#[^\n]*/y, 'c', hashComment], [/--[^\n]*/y, 'c', dashComment],
-    [/"""[\s\S]*?(?:"""|(?![\s\S]))|'''[\s\S]*?(?:'''|(?![\s\S]))/y, 's', lang === 'py'], [/`(?:\\[\s\S]|[^`\\])*`/y, 's', lang === 'js' || lang === 'go'],
+    [blockComment, 'c', !hashComment], [/(?<!:)\/\/[^\n]*/y, 'c', !hashComment || lang === 'yaml' ? !hashComment : false], [/#[^\n]*/y, 'c', hashComment], [/--[^\n]*/y, 'c', dashComment],
+    [/"""[\s\S]*?(?:"""|(?![\s\S]))|'''[\s\S]*?(?:'''|(?![\s\S]))/y, 's', lang === 'py'], [jsTemplate, 's', lang === 'js'], [JS_REGEX, '', lang === 'js'], [/`[^`]*`/y, 's', lang === 'go'],
     [/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/y, 's', true],
     [/\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\w*\b|0x[\da-f]+/iy, 'n', true],
     [/@[\w.]+/y, 'f', true],
@@ -397,8 +385,15 @@ NW.highlight = function highlight(code, lang) {
   }
   return out;
 };
+NW.highlightLines = function highlightLines(code, lang) {
+  let open = [];
+  return NW.highlight(code, lang).split('\n').map((line) => {
+    const fromLineBefore = open.join('');
+    for (const [tag] of line.matchAll(/<span[^>]*>|<\/span>/g)) open = tag === '</span>' ? open.slice(0, -1) : [...open, tag];
+    return fromLineBefore + line + '</span>'.repeat(open.length);
+  });
+};
 
-/* ───────────────────────── line diff (pure) ───────────────────────── */
 NW.diffLines = function diffLines(a, b) {
   const A = a.split('\n'), B = b.split('\n'); const n = A.length, m = B.length;
   if (n * m > 4e6) return [{ t: '-', s: a }, { t: '+', s: b }];
@@ -431,7 +426,6 @@ NW.diffWords = function diffWords(a, b) {
 globalThis.HtmlPlan = NW;
 if (!HAS_DOM) { if (typeof module !== 'undefined') module.exports = NW; return; }
 
-/* ═════════════════════════ DOM runtime ═════════════════════════ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 function h(tag, attrs, ...kids) {
@@ -446,10 +440,8 @@ const scrollPace = () => (document.hidden || matchMedia('(prefers-reduced-motion
 function toast(msg) { const t = h('div', { class: 'nw-toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 1600); }
 function errBox(el, errors, what) { if (!errors.length) return; el.prepend(h('div', { class: 'nw-err' }, `${what}: \n` + errors.join('\n'))); console.warn(`[htmlplan] ${what}`, errors); }
 
-/* ── state: answers, comments, drafts — persisted per document ── */
 const KEY = 'nw:2:' + location.pathname + ':' + document.title;
 const S = { defaults: {}, comments: {}, drafts: {}, strikes: {}, seen: {}, checked: {}, reqs: {}, gone: {}, open: {}, loaded: null };
-/* ubc: labels. English is the default. <html lang> picks a translation that stands here, and window.PAGE_LABELS gives one for any other language. The response text stays English: the agent reads it. */
 const LABELS = {
   en: { key: 'Key', opensMap: 'opens a map', awayFromMap: 'its place is on another map', trap: 'a trap', mainPath: 'the main path', keyOnly: 'Show only this group', manyOf: 'any number', mainName: 'Material: the arrow keys move between blocks, Enter opens a remark', moveUp: 'Move up: {item}', moveDown: 'Move down: {item}', theme: 'Theme', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark', lines: 'Lines', letGo: 'Release the key to write.', blocks: '{n} block|{n} blocks', places: 'Places of the group', placeNo: 'Place {n} of {all}', oneRemark: 'One remark for {blocks}. This is place {n} of {all}', prevPlace: 'Previous place', nextPlace: 'Next place', hintClick: '{key} + click: one block. Shift + click: all blocks up to it.', groupNamed: 'Group {letter}', groupLetters: 'ABCDEFGHJKLMNPQRSTUVWXYZ', hintPick: 'Click a block to add it. Click it again to remove it.', hintTap: 'Tap a block to add it. Tap it again to remove it.', hintKeys: 'Shift + Space adds or removes the block in focus.', hintSelection: 'The selected blocks take one remark.', hintSweep: 'Release the mouse button to write.', ruler: 'Places of the group on the page', leaveOut: 'Leave out of the group', source: 'Source', openPage: 'Open the page', whole: 'Whole map', wholeShow: 'Whole map: show {name}', partOpen: '{name}: open the map of this part', onOtherMap: '{name}: its place is on the map “{map}”', map: 'Map', mapOfCourse: 'Map of the course', mapOpen: 'Open the map', mapShow: 'Map of the course: show {name}', sectionLink: 'Link to the section {name}', gather: 'Add blocks', gatherTitle: 'One remark for several blocks', keyClick: '{key} + click', takeOut: 'Leave out', drag: 'Remark. Drag it over the next blocks for a group.', exampleTag: 'Example', invented: 'invented', exampleValue: 'example values', kExample: 'Example', ruleTag: 'Rule', contrastBad: 'Do not confuse', contrastGood: 'Actually', kAside: 'Aside', kContrast: 'Comparison', comment: 'Comment', commentPh: 'Comment for the agent…', feedback: 'Remark', respond: 'Respond', toAnswer: '{n} to answer', response: 'Your response', close: 'Close', copy: 'Copy response', copied: 'Copied. Paste it to the agent', reset: 'Reset', resetAsk: 'Clear everything?', hint: 'Copy this and paste it to the agent.', contents: 'On this page', pages: 'Pages', fold: 'Fold', toneOnMap: 'colour on the map', menu: 'Menu', outside: 'Another site, opens in a new tab', decisions: 'Decisions', questions: 'Questions', allAnswered: 'all answered', asProposed: 'as proposed', changed: 'changed', added: 'new', todo: 'to answer', decision: 'Decision', question: 'Question', of: 'of', check: 'Check', done: 'Done', reveal: 'Show the answer', right: 'right', wrong: 'wrong', forAgent: 'the agent judges', choose: 'choose…', unclear: 'Not clear', unclearTitle: 'explain it in another way', simpler: 'Simplify it', redraw: 'Draw it', basics: 'Explain basics', tooGeneric: 'Too generic', tooSpecific: 'Too specific', verify: 'Check facts', why: 'What for', whyTitle: 'which problem it solves', deeper: 'Deeper', deeperTitle: 'show what is inside', wider: 'Connections', widerTitle: 'show its place in the whole', similar: 'Analogy', similarTitle: 'explain it through a known thing', opposite: 'Differences', oppositeTitle: 'how it differs from another thing', example: 'Example', exampleTitle: 'show one case', gone: 'Remove', goneTitle: 'take it off the page', known: 'I know this', offTopic: 'Off topic', linkedFrom: 'Linked from', depth: 'How much to show', names: 'Names', namesTitle: 'Fold all: only the names stay', gist: 'Explanations', gistTitle: 'Open the first level: each concept with its explanation', full: 'All details', fullTitle: 'Open all, with each folded detail', wholeSection: 'whole section', tapState: 'Tap a state', jump: 'Go to', figure: 'Figure', howTo: 'Nothing to send yet. Point at any element and press +; on a phone, tap the element two times. Choose what the agent must do, write a comment, or do both.', dashed: 'not always', show: 'show', simplerTitle: 'say the same in plain words', redrawTitle: 'show it on a diagram', basicsTitle: 'first explain what I must know to understand this', tooGenericTitle: 'it fits any topic: give the facts, names and numbers of this one', tooSpecificTitle: 'it is only one case: give the general rule first', verifyTitle: 'compare it with the source', knownTitle: 'do not explain it again', offTopicTitle: 'it is not a part of the topic', act: 'Choose an action or write', noMarks: 'no remarks', group: 'Group', clear: 'Clear', clearAsk: 'Clear this remark?', keep: 'Keep', inner: 'More exact:', legend: 'Legend', legendOff: 'Hide the legend', pickPair: 'Choose what to compare it with', against: 'Compared with', second: 'Point at the second element.', cancel: 'Cancel', addPhrase: '+ Phrase', markPhrase: 'Mark the phrase', firstTap: 'Tap any place. A second tap opens the remark.', kLesson: 'Whole page', kHeading: 'Heading', kItem: 'List item', kList: 'List', kFacts: 'Facts', kTable: 'Table', kRow: 'Row', kLink: 'Link', kCode: 'Code', kTree: 'Tree', kCaption: 'Caption', kNote: 'Note', kQuote: 'Quote', kDiagram: 'Diagram', kCard: 'Card', kText: 'Paragraph', viewOpen: 'Expand', viewTools: 'Scale', viewOut: 'Zoom out', viewIn: 'Zoom in', viewFit: 'Fit', viewReal: 'Actual size', viewTurn: 'Rotate', viewTurnHint: 'Rotate the drawing to see it larger.', viewFull: 'Full screen', viewCap: 'Caption', viewScale: 'Scale {n}%', viewTurned: 'The drawing is turned on its side. Rotate turns it back.', viewBusy: 'Finish choosing the group first.', viewStage: 'Drawing canvas: arrow keys move, plus and minus change scale, 0 fits', viewPresets: 'Choose scale', viewPan: 'Move drawing', viewUp: 'Move up', viewDown: 'Move down', viewLeft: 'Move left', viewRight: 'Move right', viewCenter: 'Center', viewKeysZoom: 'zoom', viewKeysPan: 'move', viewKeysFast: 'fast', viewSave: 'Save', viewSaveMenu: 'Save or copy drawing', viewCopyImg: 'Copy image', viewSaveSvg: 'Download SVG', viewSavePng: 'Download PNG', viewSaveJpg: 'Download JPEG', viewVector: 'vector', viewCopiedImg: 'Image copied', viewSaved: 'Saved {fmt}', viewExportFail: 'Could not export the drawing', viewCopyFail: 'Could not copy the image', stateMachine: 'State machine', startOver: 'Start over', sendEvent: 'Send an event or tap an outlined state:', notLegal: 'Struck out: does nothing in this state', machineCount: 'States: {n} · events: {events} · step {step}', stateNow: 'now', stateFinal: 'the last state, no event applies', stateEnd: 'the last state', statePath: 'path', pin: 'Pin {n}', edit: 'Edit', revert: 'Undo my edits', edited: 'edited', editedSend: 'edited, the difference goes into the response' },
   ru: { key: 'Обозначения', opensMap: 'открывает карту', awayFromMap: 'его место на другой карте', trap: 'ловушка', mainPath: 'главный путь', keyOnly: 'Показать только эту группу', manyOf: 'сколько угодно', mainName: 'Материал: стрелки переходят по блокам, Enter открывает замечание', moveUp: 'Выше: {item}', moveDown: 'Ниже: {item}', theme: 'Тема', themeSystem: 'Как в системе', themeLight: 'Светлая', themeDark: 'Тёмная', lines: 'Строки', letGo: 'Отпусти клавишу, чтобы написать.', blocks: '{n} блок|{n} блока|{n} блоков', places: 'Места группы', placeNo: 'Место {n} из {all}', oneRemark: 'Одно замечание на {blocks}. Это место {n} из {all}', prevPlace: 'Предыдущее место', nextPlace: 'Следующее место', hintClick: '{key} + клик: один блок. Shift + клик: все блоки до него.', groupNamed: 'Группа {letter}', groupLetters: 'АБВГДЕЖИКЛМНПРСТУФХЦШЩЭЮЯ', hintPick: 'Клик по блоку добавляет его, повторный клик убирает.', hintTap: 'Коснись блока, чтобы добавить его. Второе касание убирает.', hintKeys: 'Shift + Пробел добавляет или убирает блок в фокусе.', hintSelection: 'Выделенные блоки получат одно замечание.', hintSweep: 'Отпусти кнопку мыши, чтобы написать.', ruler: 'Места группы на странице', leaveOut: 'Убрать из группы', source: 'Источник', openPage: 'Открыть страницу', whole: 'Общая карта', wholeShow: 'Общая карта: показать {name}', partOpen: '{name}: открыть карту этой части', onOtherMap: '{name}: место на карте «{map}»', map: 'Карта', mapOfCourse: 'Карта курса', mapOpen: 'Открыть карту', mapShow: 'Карта курса: показать {name}', sectionLink: 'Ссылка на раздел {name}', gather: 'Добавить блоки', gatherTitle: 'Одно замечание на несколько блоков', keyClick: '{key} + клик', takeOut: 'Исключить', drag: 'Замечание. Потяни по соседним блокам, чтобы собрать группу.', exampleTag: 'Пример', invented: 'придуман', exampleValue: 'значения для примера', kExample: 'Пример', ruleTag: 'Правило', contrastBad: 'Не путать', contrastGood: 'На самом деле', kAside: 'Сноска', kContrast: 'Сравнение', comment: 'Комментарий', commentPh: 'Комментарий для агента…', feedback: 'Замечание', respond: 'Ответ', toAnswer: 'Осталось: {n}', response: 'Твой ответ', close: 'Закрыть', copy: 'Скопировать ответ', copied: 'Скопировано. Вставь агенту', reset: 'Сбросить', resetAsk: 'Стереть всё?', hint: 'Скопируй это и вставь агенту.', contents: 'На этой странице', pages: 'Страницы', fold: 'Свернуть', toneOnMap: 'цвет на карте', menu: 'Меню', outside: 'Другой сайт, откроется в новой вкладке', decisions: 'Решения', questions: 'Вопросы', allAnswered: 'на всё отвечено', asProposed: 'как предложено', changed: 'изменено', added: 'новое', todo: 'ждёт ответа', decision: 'Решение', question: 'Вопрос', of: 'из', check: 'Проверить', done: 'Готово', reveal: 'Показать ответ', right: 'верно', wrong: 'неверно', forAgent: 'оценит агент', choose: 'выбери…', unclear: 'Непонятно', unclearTitle: 'объяснить иначе', simpler: 'Скажи проще', redraw: 'Нарисуй', basics: 'Объясни базу', tooGeneric: 'Слишком общо', tooSpecific: 'Слишком узко', verify: 'Проверь факты', why: 'Зачем', whyTitle: 'какую задачу решает', deeper: 'Глубже', deeperTitle: 'показать, что внутри', wider: 'Связи', widerTitle: 'показать место в общей картине', similar: 'Аналогия', similarTitle: 'объяснить через знакомое', opposite: 'Различия', oppositeTitle: 'чем отличается от другого', example: 'Пример', exampleTitle: 'показать один случай', gone: 'Убрать', goneTitle: 'удалить это со страницы', known: 'Уже знаю', offTopic: 'Не по теме', linkedFrom: 'Ссылаются', depth: 'Сколько показать', names: 'Названия', namesTitle: 'Свернуть всё: остаются только названия', gist: 'Объяснения', gistTitle: 'Раскрыть первый уровень: каждое понятие с объяснением', full: 'Все детали', fullTitle: 'Раскрыть всё, вместе со свёрнутыми деталями', wholeSection: 'весь раздел', tapState: 'Нажми на состояние', jump: 'Перейти:', figure: 'Рисунок', howTo: 'Пока отправлять нечего. Наведи мышь на любой элемент и нажми +, на телефоне коснись элемента дважды. Выбери, что сделать агенту, напиши комментарий или сделай и то и другое.', dashed: 'не всегда', show: 'показать', simplerTitle: 'то же самое простыми словами', redrawTitle: 'показать на схеме', basicsTitle: 'сначала объяснить то, без чего это не понять', tooGenericTitle: 'подходит к любой теме: дать факты, имена и числа этой', tooSpecificTitle: 'это только частный случай: сначала дать общее правило', verifyTitle: 'сверить с источником', knownTitle: 'больше не объяснять', offTopicTitle: 'не относится к делу', act: 'Выбери действие или напиши', noMarks: 'без замечаний', group: 'Группа', clear: 'Снять', clearAsk: 'Снять замечание?', keep: 'Оставить', inner: 'Точнее:', legend: 'Легенда', legendOff: 'Скрыть легенду', pickPair: 'Выбрать, с чем сравнить', against: 'С чем', second: 'Укажи второй элемент.', cancel: 'Отмена', addPhrase: '+ Фразу', markPhrase: 'Отметить фразу', firstTap: 'Коснись любого места, второе касание откроет замечание.', kLesson: 'Весь урок', kHeading: 'Заголовок', kItem: 'Пункт', kList: 'Список', kFacts: 'Факты', kTable: 'Таблица', kRow: 'Строка', kLink: 'Ссылка', kCode: 'Код', kTree: 'Дерево', kCaption: 'Подпись', kNote: 'Заметка', kQuote: 'Цитата', kDiagram: 'Схема', kCard: 'Карточка', kText: 'Абзац', viewOpen: 'Развернуть', viewTools: 'Масштаб', viewOut: 'Мельче', viewIn: 'Крупнее', viewFit: 'По размеру', viewReal: 'Настоящий размер', viewTurn: 'Повернуть', viewTurnHint: 'Поверни схему: она станет крупнее.', viewFull: 'Во весь экран', viewCap: 'Подпись', viewScale: 'Масштаб {n}%', viewTurned: 'Схема повёрнута набок. «Повернуть» вернёт её.', viewBusy: 'Сначала закончи выбор группы.', viewStage: 'Полотно рисунка: стрелки двигают, плюс и минус меняют масштаб, 0 вписывает', viewPresets: 'Выбрать масштаб', viewPan: 'Двигать рисунок', viewUp: 'Сдвинуть вверх', viewDown: 'Сдвинуть вниз', viewLeft: 'Сдвинуть влево', viewRight: 'Сдвинуть вправо', viewCenter: 'По центру', viewKeysZoom: 'масштаб', viewKeysPan: 'сдвиг', viewKeysFast: 'быстрее', viewSave: 'Сохранить', viewSaveMenu: 'Сохранить или скопировать рисунок', viewCopyImg: 'Скопировать картинку', viewSaveSvg: 'Скачать SVG', viewSavePng: 'Скачать PNG', viewSaveJpg: 'Скачать JPEG', viewVector: 'вектор', viewCopiedImg: 'Картинка скопирована', viewSaved: 'Сохранено в {fmt}', viewExportFail: 'Не удалось сохранить рисунок', viewCopyFail: 'Не удалось скопировать картинку', stateMachine: 'Схема состояний', startOver: 'Начать сначала', sendEvent: 'Выбери событие или нажми на обведённое состояние:', notLegal: 'Зачёркнутое в этом состоянии ничего не делает', machineCount: 'Состояний: {n} · событий: {events} · шаг {step}', stateNow: 'сейчас', stateFinal: 'последнее состояние, событий больше нет', stateEnd: 'последнее состояние', statePath: 'путь', pin: 'Метка {n}', edit: 'Изменить', revert: 'Отменить мои правки', edited: 'изменено', editedSend: 'изменено, разница попадёт в ответ' },
@@ -457,7 +449,7 @@ const LABELS = {
 const T = Object.assign({}, LABELS.en, LABELS[(document.documentElement.lang || 'en').slice(0, 2).toLowerCase()], window.PAGE_LABELS);
 document.documentElement.style.setProperty('--l-added', JSON.stringify('  ' + T.added));
 document.documentElement.style.setProperty('--l-changed', JSON.stringify('  ' + T.changed));
-document.documentElement.style.setProperty('--l-show', JSON.stringify(T.show + ' ▾'));   // ubc: the stylesheet writes this label on a folded code block
+document.documentElement.style.setProperty('--l-show', JSON.stringify(T.show + ' ▾'));
 try { S.loaded = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
 if (S.loaded?.comments) S.comments = S.loaded.comments;
 if (S.loaded?.drafts) S.drafts = S.loaded.drafts;
@@ -466,13 +458,11 @@ if (S.loaded?.seen) S.seen = S.loaded.seen;
 ['checked', 'reqs', 'gone', 'open'].forEach((k) => { if (S.loaded?.[k]) S[k] = S.loaded[k]; });
 let saveT; function save() { if (PEEK) return; clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ answers: readAnswers(), comments: S.comments, drafts: S.drafts, strikes: S.strikes, seen: S.seen, checked: S.checked, reqs: S.reqs, gone: S.gone, open: S.open })); } catch {} }, 250); refreshChrome(); paintMarks(); }
 
-/* ── section context for labels ── */
 function sectionOf(el) { let n = el; while (n && n !== document.body) { let p = n; while (p) { if (p.matches?.('h2[data-sec]')) return p; let s = p.previousElementSibling; while (s) { if (s.matches('h2[data-sec]')) return s; const inner = s.querySelectorAll?.('h2[data-sec]'); if (inner?.length) return inner[inner.length - 1]; s = s.previousElementSibling; } p = null; } n = n.parentElement; } return null; }
 const claimRef = (c) => `${c.dataset.no || c.getAttribute('aux') || ''} ${words(c.dataset.claim || '', 7)}`.trim();
 const secLabel = (el) => { const c = el.closest?.('doc-claim'); if (c) return claimRef(c); const s = sectionOf(el); return s ? `${s.dataset.sec ? `§${s.dataset.sec} ` : ''}${s.dataset.title}` : ''; };
 
 let pop = null;
-/* ubc: a closed sheet gives the focus back to what opened it, and Tab stays inside an open window. */
 function refocus(box, opener) { if (box?.contains(document.activeElement)) opener?.focus?.({ preventScroll: true }); }
 function keepTab(e, box) { if (e.key !== 'Tab') return; const all = $$('button, textarea, a[href], input, select', box).filter((x) => !x.disabled && x.offsetParent && x.tabIndex >= 0); const edge = e.shiftKey ? all[0] : all[all.length - 1]; if (document.activeElement === edge || document.activeElement === box) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0])?.focus(); } }
 const written = { body: null, code: '', copyOf: new WeakMap(), sourceOf: new WeakMap() };
@@ -517,7 +507,7 @@ function findSource(host) {
   const twins = $$('*', written.body).filter((one) => codeOf(one).startsWith(code));
   return twins.length < 2 ? { code } : { code, nth: twins.indexOf(copy) + 1, of: twins.length };
 }
-/* ubc: from here to openNote, the feedback on any element of the page. S.reqs, S.gone and S.comments keep it by the key of the element; REQS gives each action and its heading in the response, REASONS the reasons that the reader can add. */
+/* From here to openNote, the feedback on any element of the page. S.reqs, S.gone and S.comments keep it by the key of the element; REQS gives each action and its heading in the response, REASONS the reasons that the reader can add. */
 const REQS = [['unclear', 'Explain again'], ['deeper', 'Go deeper'], ['why', 'Explain why'], ['example', 'Give an example'], ['wider', 'Go wider'], ['similar', 'Show similar'], ['opposite', 'Show the opposite']];
 const REASONS = { unclear: [['simpler', 'use simpler words'], ['redraw', 'show it as a picture'], ['basics', 'the basics are missing'], ['tooGeneric', 'too generic'], ['tooSpecific', 'too specific'], ['verify', 'check it against the source']], gone: [['known', 'I know this'], ['offTopic', 'off topic']] };
 const HEAD_OF = Object.fromEntries([...REQS, ['gone', 'Remove']]);
@@ -566,10 +556,9 @@ const kindOf = (t) => KINDS.find(([s]) => t.matches(s));
 const keyOf = (t) => info.get(t).key, faceOf = (t) => info.get(t).face, refOf = (t) => val(info.get(t).label);
 const nameOf = (t) => val(info.get(t).name) || T[kindOf(t)[1]];
 const targetOf = (node) => { const from = node?.nodeType === 1 ? node : node?.parentElement; if (from?.closest('.nw-view')) return null; for (let n = from; n; n = n.parentElement || n.getRootNode().host) if (info.has(n)) return n; return null; };
-const inText = (t) => t.matches('a, .nw-phrase') && !t.closest('svg');   // ubc: a link in a drawing is a part of the drawing, not a word of a text
+const inText = (t) => t.matches('a, .nw-phrase') && !t.closest('svg');
 const pointOf = (node) => { const t = targetOf(node); return t && inText(t) ? targetOf(t.parentElement) : t; };
 const parentOf = (t) => { if (t === root) return null; if (isGroup(t)) return hostOf(membersOf(t)); const up = targetOf(t.parentElement || t.getRootNode().host); if (up && up !== root) return up; const s = sectionOf(t); return s && s !== t && info.has(s) ? s : root; };
-/* ubc: what a target covers. A heading covers its section: everything up to the next heading of its level or higher. A summary covers its folded block. Each other target covers what it holds. */
 const levelOf = (n) => +(n.matches('h2, h3, h4') && n.tagName[1]);
 function scopeOf(t) {
   if (isGroup(t)) return membersOf(t); if (t.matches('summary')) return [t.parentElement]; const level = levelOf(t); if (!level) return [t];
@@ -603,12 +592,12 @@ function linesOf(t) {
     const row = rows.find((w) => q.top < w.bottom - 4 && q.bottom > w.top + 4); if (row) { row.left = Math.min(row.left, left); row.right = Math.max(row.right, right); row.top = Math.min(row.top, q.top); row.bottom = Math.max(row.bottom, q.bottom); } else rows.push({ left, right, top: q.top, bottom: q.bottom }); });
   return rows.length ? rows : [own.getBoundingClientRect()];
 }
-const unframed = (n) => { const s = getComputedStyle(n); return !parseFloat(s.borderTopWidth) && s.backgroundColor === 'rgba(0, 0, 0, 0)'; };   // ubc: a block with no border and no ground: its text stands at the very edge of its box
+const unframed = (n) => { const s = getComputedStyle(n); return !parseFloat(s.borderTopWidth) && s.backgroundColor === 'rgba(0, 0, 0, 0)'; };
 const boxOf = (part) => { const q = part.map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height); return { left: Math.min(...q.map((r) => r.left)), right: Math.max(...q.map((r) => r.right)), top: Math.min(...q.map((r) => r.top)), bottom: Math.max(...q.map((r) => r.bottom)) }; };
 function tint(t) {
   if (isGroup(t)) return frames(membersOf(t).filter(shown)).map((n) => { n._of = t; n.classList.toggle('gone', !!S.gone[keyOf(t)]); return n; });
   const wide = t !== root && (levelOf(t) || t.matches('summary')) && scopeOf(t), whole = !!wide || !isText(t) && !faceOf(t).closest('svg');
-  const x = t === root ? 20 : wide ? 10 : whole ? (unframed(faceOf(t)) ? 10 : 0) : 3, y = whole ? Math.min(x, t === root ? 20 : wide ? 10 : 6) : 1, row = faceOf(t).closest('.pl-row'), z = row ? +getComputedStyle(row).zIndex + 1 : '';   // ubc: the row of a concept has a ground of its own, so its tint stands above it
+  const x = t === root ? 20 : wide ? 10 : whole ? (unframed(faceOf(t)) ? 10 : 0) : 3, y = whole ? Math.min(x, t === root ? 20 : wide ? 10 : 6) : 1, row = faceOf(t).closest('.pl-row'), z = row ? +getComputedStyle(row).zIndex + 1 : '';
   return (wide ? [boxOf(wide)] : linesOf(t)).map((q) => { const n = h('div', { class: 'nw-tint' + (whole ? ' whole' : '') + (t !== root && S.gone[keyOf(t)] ? ' gone' : '') }); n._of = t; Object.assign(n.style, { left: q.left + scrollX - x + 'px', top: q.top + scrollY - y + 'px', width: q.right - q.left + 2 * x + 'px', height: q.bottom - q.top + 2 * y + 'px', zIndex: z }); return n; });
 }
 
@@ -662,7 +651,6 @@ function toggle(t, kind) {
   said.textContent = nameOf(t) + ': ' + (picks(key).map((k) => T[k]).join(', ') || T.noMarks); learnt(); save(); return !was;
 }
 
-/** ubc: the small cross on a mark. It takes the comment and all actions of the element away, after a dialog where Enter clears and Esc keeps. */
 function askClear(t) {
   closePop(); t = live(t); if (!t) return; const key = keyOf(t);
   const box = h('dialog', { class: 'nw-ask', 'aria-labelledby': 'nw-ask-title', onclick: (e) => { if (e.target === box) box.close(); }, onclose: () => box.remove() },
@@ -717,7 +705,7 @@ function openFeedback(t, kind, at) {
   });
 }
 function seatWindow(t) {
-  const ta = $('textarea', pop), r = whereOf(t), H = innerHeight, tall = pop.offsetHeight - ta.offsetHeight + parseFloat(getComputedStyle(ta).maxHeight);   // ubc: the room for the longest text field, so a growing comment never moves the window
+  const ta = $('textarea', pop), r = whereOf(t), H = innerHeight, tall = pop.offsetHeight - ta.offsetHeight + parseFloat(getComputedStyle(ta).maxHeight);
   if (touch()) { const room = H - pop.offsetHeight - 16; if (r.bottom > room || r.top < 8) scrollBy(0, r.height > room - 8 ? r.top - 8 : r.bottom - room); return; }
   const huge = r.height > H - tall - 24, below = r.bottom + 8, above = r.top - tall - 8, extra = below + tall + 10 - H; const up = above >= 8 && (extra > 0 || !!levelOf(t)); let top = below; const y = scrollY;
   if (up) { pop.style.top = 'auto'; pop.style.bottom = html.clientHeight - r.top + (levelOf(t) ? 14 : 8) - y + 'px'; }
@@ -787,7 +775,7 @@ function offerPhrase() {
   over.append(take); const at = found.range.getBoundingClientRect(); take.style.left = Math.min(at.right + 6, html.clientWidth - take.offsetWidth - 4) + scrollX + 'px'; take.style.top = Math.max(4, at.top - 34) + scrollY + 'px';
 }
 
-/* ubc: a group: several blocks that take one mark. Its element is an empty box over the blocks, in a layer of its own, so the frame, the circle, the window and the keys treat it as any other element. Its key holds the keys of the blocks. */
+/* A group: several blocks that take one mark. Its element is an empty box over the blocks, in a layer of its own, so the frame, the circle, the window and the keys treat it as any other element. Its key holds the keys of the blocks. */
 const groups = h('div', { class: 'nw-layer nw-groups' });
 const groupKey = (part) => 'gr:' + JSON.stringify(part.map(keyOf));
 const seatGroup = (g) => { g.setAttribute('aria-label', nameOf(g)); const part = membersOf(g).filter(shown); g.hidden = !part.length; if (g.hidden) return; const b = boxOf(pieces(part)[0].map(faceOf)); Object.assign(g.style, { left: b.left + scrollX + 'px', top: b.top + scrollY + 'px', width: b.right - b.left + 'px', height: b.bottom - b.top + 'px', zIndex: part.some((t) => faceOf(t).matches('.pl-row')) ? 31 : '' }); };
@@ -811,7 +799,6 @@ function groupTitle(g) {
   const letter = g ? letterOf(g) : '';
   return letter ? groupWithLetter(letter) : T.group;
 }
-/* ubc: the frame of a group. Blocks that stand together get one frame. When another block stands between them, each one gets its own. */
 const codeRef = (row) => row._ref();
 const isLine = (t) => t.matches('.c-body tr'), lineNo = (t) => +t.querySelector('.ln')?.dataset.ln || 0;
 const inRow = (part) => part.length > 1 && part.every((t, i) => isLine(t) && lineNo(t) && t.closest('doc-code') === part[0].closest('doc-code') && lineNo(t) === lineNo(part[0]) + i);
@@ -841,7 +828,6 @@ function frames(part, places = pieces(part)) {
   const lines = part.every(isLine), x = lines ? -4 : part.every((t) => faceOf(t).closest('svg')) ? 6 : 10, y = lines ? 0 : part.some((t) => faceOf(t).matches('thead + tbody tr')) ? -1 : 6, z = part.some((t) => faceOf(t).matches('.pl-row')) ? 31 : '';
   return places.map((some) => { const b = boxOf(some.map(faceOf)); const n = h('div', { class: 'nw-tint whole' + (lines ? ' band' : '') }); n._piece = some; Object.assign(n.style, { left: b.left + scrollX - x + 'px', top: b.top + scrollY - y + 'px', width: b.right - b.left + 2 * x + 'px', height: b.bottom - b.top + 2 * y + 'px', zIndex: z }); return n; });
 }
-/* ubc: a group in several places is beads on a thread. Each place has a capsule that says in words which place it is, such as "2 of 5". A dotted thread joins two places only when they stand near on the page; toward a far place the capsule has three dots that fade. In a drawing there is no thread, because a line there is a relation. The hand or the focus on one capsule lights every place and shows two arrows, to the place before and to the place after. */
 const NEAR_PLACES_PX = 160;
 const FADING_DOTS = [[7, 0.8], [14, 0.5], [21, 0.25]];
 const FLASH_MS = 900;
@@ -981,7 +967,6 @@ function placesOfGroup(part) {
   return out.map((some) => (some.length > 1 ? { ...placeOf(some[0]), name: `${codeRef(some[0])}-L${lineNo(some.at(-1))} “${text(some[0])} … ${text(some.at(-1))}”` } : placeOf(some[0])));
 }
 
-/* ubc: more ways to a group. picking: the blocks chosen one by one, with a key and a click, from the button of the window, or with Shift and Space. sweep: one drag of the "+", of a line number, or over a drawing. offered: the blocks under a selection of text. While one of the three stands, the frames of the chosen places carry their numbers and the tray of the group is up. */
 let picking = null, sweep = null, swept = false, offered = null, kept = null, chosenPlaces = [];
 const inOrder = (part) => all().filter((t) => part.includes(t));
 function choice() {
@@ -1117,7 +1102,6 @@ function showPlace(some) {
   faceOf(some[0]).scrollIntoView({ block: 'center' });
   drawChoice();
 }
-/* ubc: the reader holds a key and clicks the blocks; when the key goes up, the window opens. A click with Cmd or Ctrl takes one block or lets it go. A click with Shift takes all the blocks from the block chosen before, or from the place of the last click, up to this one: they are whole blocks with frames and numbers, and no selection of text stays. A click with the key while a window is open adds a block to that element, so a key that went up too early costs nothing. A click with Cmd or Ctrl after a selection of text adds a block to the selected ones. */
 const keyHeld = (e) => e.shiftKey || e.metaKey || e.ctrlKey; let grown = null;
 function letGo() { if (!picking?.held) return; if (picking.part.length) takePick(); else endPick(true); }
 document.addEventListener('keyup', (e) => { if (/^(Shift|Meta|Control)$/.test(e.key) && !keyHeld(e)) letGo(); });
@@ -1192,7 +1176,7 @@ function blocksIn(range) {
   return inside(root).filter(touched).flatMap(take);
 }
 
-/* ubc: the tray of a group. While the reader chooses the blocks of one remark, by any way, this one bar stands at the bottom of the window: the count in words, a numbered bead for each chosen place, one hint, Done and Cancel. It keeps its place and its size while the count changes. */
+/* The tray of a group. While the reader chooses the blocks of one remark, by any way, this one bar stands at the bottom of the window: the count in words, a numbered bead for each chosen place, one hint, Done and Cancel. It keeps its place and its size while the count changes. */
 const TRAY_NEEDS_PX = 560;
 const ON_A_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform);
 const KEY_OF_ONE_BLOCK = ON_A_MAC ? '⌘' : 'Ctrl';
@@ -1272,7 +1256,7 @@ function drawTray(now) {
   if (held >= 0) (trayBeads.children[Math.min(held, chosenPlaces.length - 1)]?.firstChild || trayDone).focus();
   keepInTray(trayBeads.children[chosenPlaces.findIndex((some) => some.includes(picking?.last))]);
 }
-/* ubc: the ruler of a group. While a group is in use (the hand or the focus on one of its capsules or on the ruler, its window open, or blocks being chosen), a thin strip at the right edge of the window stands for the whole page. It has one tick for each place of the group, the ticks of the places in view are stronger, and a click on a tick goes to the place. It stays for a moment after the hand left the capsule, so the hand can cross the page to it. It stands left of the scrollbar and only in a free margin, so it covers no text; a tick takes the pointer on 24 px by 24 px, at the left of the scrollbar, and two near ticks share the space between them. It is not there on a touch screen and in print. */
+/* The ruler of a group. While a group is in use (the hand or the focus on one of its capsules or on the ruler, its window open, or blocks being chosen), a thin strip at the right edge of the window stands for the whole page. It has one tick for each place of the group, the ticks of the places in view are stronger, and a click on a tick goes to the place. It stays for a moment after the hand left the capsule, so the hand can cross the page to it. It stands left of the scrollbar and only in a free margin, so it covers no text; a tick takes the pointer on 24 px by 24 px, at the left of the scrollbar, and two near ticks share the space between them. It is not there on a touch screen and in print. */
 const RULER_NEEDS_PX = 28;
 const RULER_STAYS_MS = 1500;
 const TICK_HIT_PX = 24;
@@ -1513,8 +1497,8 @@ function feedbackOn() {
     const tag = el.tagName.toLowerCase(); count[tag] = (count[tag] || 0) + 1; if (info.has(el) || !el.closest('main, body > header') && main !== document.body || el.parentElement.closest(CLOSED) || el.matches('.pl-claim') || (el.matches('p') && el.parentElement.closest('li, dd, tr, blockquote, doc-note, doc-aside, doc-contrast'))) return;
     const kind = kindOf(el); const own = () => el.dataset.comment || ['title', 'label', 'caption', 'file', 'from'].map((k) => attributeAsWritten(el, k)).find(Boolean);
     const text = () => own() || words(el.matches('tr') && nameOfRow(el) || textAsWritten(!el.matches(TEXT) && (el.querySelector(':scope > .mk-label') || el.querySelector('figcaption, h3, h4, strong, tr, .fig-cap')) || el), 12);
-    target(el, el.id ? 'el:' + el.id : `at:${tag}:${count[tag]}`, () => { const s = secLabel(el); const art = el.closest('svg') && el.closest('figure')?.querySelector(':scope > .mk-label')?.firstChild.textContent.trim();   // ubc: a part of a drawing names its drawing
-      const drawn = art && `drawing “${words(art, 12)}”`;
+    target(el, el.id ? 'el:' + el.id : `at:${tag}:${count[tag]}`, () => { const s = secLabel(el); const titleOfItsDrawing = el.closest('svg') && el.closest('figure')?.querySelector(':scope > .mk-label')?.firstChild.textContent.trim();
+      const drawn = titleOfItsDrawing && `drawing “${words(titleOfItsDrawing, 12)}”`;
       return el.dataset.comment ? [s, drawn, el.dataset.comment].filter(Boolean).join(' › ') : el.matches('h2') && s ? s : [s, drawn, `${kind[2] && kind[2] + ' '}“${text()}”`].filter(Boolean).join(' › '); },
       { name: () => el.dataset.comment || (el.matches('h2') && el.dataset.title && words(el.dataset.title, 5)) || (el.matches('a') && `${T.kLink} «${words(textAsWritten(el), 4)}»`) || (el.matches('dd') && el.previousElementSibling?.textContent.trim()) || '' });
   });
@@ -1523,7 +1507,6 @@ function feedbackOn() {
   if (touch() && !seen) { taught = h('p', { class: 'nw-hint' }, T.firstTap); document.body.append(taught); }
   new ResizeObserver(() => paintMarks()).observe(main); addEventListener('resize', paintMarks); document.fonts?.ready.then(paintMarks); paintMarks();
 }
-/** A read-only popover: what a pin on a mockup or screenshot points at. */
 function openNote({ anchor, num, title, html }) {
   closePop();
   pop = h('div', { class: 'nw-pop note', role: 'tooltip' }, h('span', { class: 'k' }, String(num)), h('div', { class: 'b' }, title ? h('b', null, title) : null, h('div', { html })));
@@ -1538,8 +1521,8 @@ function openNote({ anchor, num, title, html }) {
 
 /* ───────────────────────── answers (forms inside doc-ask) ───────────────────────── */
 function controls() { return $$('doc-ask input[name], doc-ask textarea[name], doc-ask select[name], doc-ask ol.rank[data-name]'); }
-const lastPlay = {};   // ask-group → last trace played, so re-checking the same option doesn't replay
-const machines = {};   // name → { get state, fire, play, reset }  — machines publish their state like an ask publishes an answer
+const lastPlay = {};
+const machines = {};
 function readAnswers() {
   const out = {}; Object.values(machines).forEach((mc) => { out[mc.name] = mc.state; });
   controls().forEach((c) => {
@@ -1552,7 +1535,7 @@ function readAnswers() {
   return out;
 }
 function writeAnswers(ans) {
-  if (!ans) return;   // machines always start at initial — a restored 'sent' with nothing reachable just looks broken
+  if (!ans) return;
   controls().forEach((c) => {
     if (c.matches('ol.rank')) { const order = ans[c.dataset.name]; if (Array.isArray(order)) { const lis = $$(':scope > li', c); order.forEach((v) => { const li = lis.find((l) => (l.dataset.value || l.textContent.trim()) === v); if (li) c.append(li); }); } return; }
     const v = ans[c.name]; if (v === undefined) return;
@@ -1565,7 +1548,6 @@ const labelOf = (input) => { const l = input.closest('label'); if (!l) return in
 function optionLabel(name, value) { const i = $(`doc-ask input[name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`); return i ? labelOf(i) : value; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/* data-if="name=value" | name!=value | name | !name | name~value (multi includes) */
 function applyIfs(ans) {
   $$('[data-if]').forEach((el) => {
     const ok = el.dataset.if.split(/\s*&&\s*/).every((cond) => { let mm;
@@ -1576,12 +1558,10 @@ function applyIfs(ans) {
   });
 }
 
-/* ───────────────────────── decisions: which ones the reader still has to open ───────────────────────── */
 const ownOf = (c) => (c.matches('textarea') && c.name.includes('.') && $$('input[type=radio]', c.closest('doc-ask')).find((r) => `${r.name}.${r.value}` === c.name)) || null;
 const askQ = (ask, i) => onOneLine(ask.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent || '') || ask.id || `Question ${i + 1}`;
 const askNames = (ask) => [...new Set($$('input[name], textarea[name], select[name], ol.rank[data-name]', ask).map((c) => c.name || c.dataset.name))];
 const askChanged = (ask, ans) => askNames(ask).some((nm) => !same(ans[nm], S.defaults[nm]));
-/* ubc: self-check. A <doc-ask test> is a question. The page checks it when it has marks of the right answer (data-ok, data-pos); the agent judges a text answer. */
 const isTest = (ask) => ask.hasAttribute('test');
 const testCtl = (ask) => $$('input[name], textarea[name], select[name], ol.rank[data-name]', ask);
 const testAuto = (ask) => !!ask.querySelector('[data-ok], [data-pos]');
@@ -1613,7 +1593,8 @@ function testLines(ask) {
   if (bad) { const ok = $$('input[data-ok]', ask).map(labelOf); if (ok.length) out.push('   right: ' + ok.map((x) => `**${x}**`).join(', ')); }
   return out;
 }
-const askTodo = (ask, ans) => isTest(ask) ? !S.checked[ask.id] : !S.seen[ask.id] && !askChanged(ask, ans) && !ask.querySelector('[checked]');       // a question: not checked; a decision: not opened and not answered. ubc: a choice with a proposal waits for no answer
+const hasProposal = (ask) => !!ask.querySelector('[checked]');
+const askTodo = (ask, ans) => isTest(ask) ? !S.checked[ask.id] : !S.seen[ask.id] && !askChanged(ask, ans) && !hasProposal(ask);
 function askPick(ask, ans) {
   const said = [];
   for (const nm of askNames(ask)) {
@@ -1628,12 +1609,13 @@ function askPick(ask, ans) {
   return said.filter(Boolean).join(', ');
 }
 function markSeen(ask) { if (!ask.id || S.seen[ask.id]) return; S.seen[ask.id] = 1; save(); }
+const TIMER_THAT_RUNS_IN_A_HIDDEN_TAB_MS = 30;
 function goToAsk(ask) {
   closeSheet(); for (let d = ask.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
   ask.closest('doc-plan')?._reveal?.(ask);
-  setTimeout(() => { ask.scrollIntoView({ block: 'center', behavior: scrollPace() }); ask.classList.add('flash'); setTimeout(() => ask.classList.remove('flash'), 1500); }, 30);   // a timer, not rAF: rAF does not run while the tab is hidden
+  setTimeout(() => { ask.scrollIntoView({ block: 'center', behavior: scrollPace() }); ask.classList.add('flash'); setTimeout(() => ask.classList.remove('flash'), 1500); }, TIMER_THAT_RUNS_IN_A_HIDDEN_TAB_MS);
 }
-function nextAsk() { const ans = readAnswers(); const a = $$('doc-ask').find((x) => askTodo(x, ans)); if (!a) return; goToAsk(a); markSeen(a); }   // in page order; the one you land on counts as opened
+function nextAsk() { const ans = readAnswers(); const a = $$('doc-ask').find((x) => askTodo(x, ans)); if (!a) return; goToAsk(a); markSeen(a); }
 
 /* ───────────────────────── response (the one copy-out) ───────────────────────── */
 const fenceAround = (text, shortest) => '`'.repeat((text.match(/`+/g) || []).reduce((most, run) => Math.max(most, run.length + 1), shortest));
@@ -1662,7 +1644,7 @@ function buildResponse() {
   const ans = readAnswers(); const title = onOneLine($('h1')?.textContent || document.title);
   const L = [`# Re: ${title}`, `Page: ${inCode(pageAddress())}`, '', RULES, ''];
   const tests = $$('doc-ask[test]'); const asks = $$('doc-ask:not([test])'); let nChanged = 0;
-  if (tests.length) {   // ubc: the self-check, with the result of each question
+  if (tests.length) {
     const n = (k) => tests.filter((a) => testState(a) === k).length; const auto = tests.filter(testAuto).length;
     L.push('## Self-check', `Score: ${n('right')} of ${auto} right, checked by the page.` + (n('agent') ? ` ${n('agent')} for the agent to judge.` : '') + (n('todo') ? ` ${n('todo')} not checked.` : ''));
     tests.forEach((ask, i) => { const k = testState(ask); const open = k === 'todo' && testAnswered(ask); L.push(`${i + 1}. ${askQ(ask, i)} — ${open ? '_answered, not checked_' : k === 'todo' ? '_not answered_' : k === 'agent' ? '_for the agent to judge_' : '**' + k + '**'}`); if (k !== 'todo' || open) L.push(...testLines(ask)); });
@@ -1688,7 +1670,7 @@ function buildResponse() {
         else if (isText) s = String(v || '').trim() ? '\n' + verbatim(String(v)).join('\n') : null;
         else s = v ? inCode(String(v)) : null;
         if (s == null && own) s = ' _(empty: ask the reader what to take)_';
-        if (s == null) return;                                   // empty free-text adds nothing
+        if (s == null) return;
         const tag = isText ? `${nm.includes('.') ? nm.split('.').pop() : (names.length > 1 ? nm : 'note')}:` : names.length > 1 ? `${nm}: ` : '';
         let line = tag + s;
         if (ch && c.type === 'radio' && d != null) line += `  ✎ (was: ${optionLabel(nm, d)})`;
@@ -1713,7 +1695,7 @@ function buildResponse() {
   return { md: L.join('\n').trim() + '\n', nChanged, nComments: said.length + st.length + tests.filter((a) => S.checked[a.id]).length, nDrafts: drafts.length, nAsks: asks.length + tests.length };
 }
 
-/* ubc: messages between a page and the frames that the page itself made: the window over the page and the small map. A message goes only to such a frame or to the page around this one, and it counts only when it comes from there and from this site. A page that is opened from a file has no origin that a message can name: there the browser gets "*", and a page of the course must stand in the folder of the course. */
+/* messages between a page and the frames that the page itself made: the window over the page and the small map. A message goes only to such a frame or to the page around this one, and it counts only when it comes from there and from this site. A page that is opened from a file has no origin that a message can name: there the browser gets "*", and a page of the course must stand in the folder of the course. */
 const FROM_A_FILE = location.protocol === 'file:';
 const ORIGIN_OF_FRAMES = FROM_A_FILE ? '*' : location.origin;
 const ORIGINS_OF_A_FILE = ['null', 'file://'];
@@ -1761,7 +1743,6 @@ function openResponse() {
       return h('button', { class: 'nw-askrow ' + st, onclick: () => goToAsk(a) }, h('span', { class: 'k' }, String(i + 1)), h('span', { class: 'q' }, askQ(a, i), h('small', null, [no ? `claim ${no}` : '', words(askPick(a, ans), 9)].filter(Boolean).join(' · '))), h('span', { class: 's' }, { todo: T.todo, kept: T.asProposed, changed: T.changed, right: '✓ ' + T.right, wrong: '✗ ' + T.wrong, agent: T.forAgent }[st])); })) : null;
   const copy = h('button', { class: 'nw-btn primary', onclick: async () => { try { await navigator.clipboard.writeText(r.md); toast(T.copied); } catch { const ta = h('textarea'); ta.value = r.md; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(T.copied); } } }, T.copy);
   const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = T.resetAsk; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = T.reset; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; S.checked = {}; S.reqs = {}; S.gone = {}; S.open = {}; dropPhrases(); $$('ol.rank').forEach((ol) => { delete ol.dataset.moved; }); writeAnswers(S.defaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} onFormChange(); closeSheet(); toast(T.reset); } }, T.reset);
-  // ubc: an empty response says how to fill it
   openSheet(T.response, [list, h('p', { class: 'hint' }, r.nAsks || r.nChanged + r.nComments + r.nDrafts ? T.hint : T.howTo), pre], [reset, h('span', { class: 'sp' }), copy]);
 }
 function refreshChrome() {
@@ -1775,7 +1756,6 @@ function refreshChrome() {
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); $$('doc-ask[test]').forEach(testPaint); save(); }
 
-/* ubc: the links of the course: the manifest that the page loads as assets/course.js */
 const bare = (url) => url.split(/[?#]/)[0];
 const otherSite = (a) => /^https?:$/.test(a.protocol) && a.origin !== location.origin;
 function courseLinks() {
@@ -1783,7 +1763,6 @@ function courseLinks() {
   if (!src || !Array.isArray(window.COURSE)) return [];
   return window.COURSE.filter(Array.isArray).map(([path, name]) => [new URL(path, new URL('..', src)).href, name]);
 }
-/* ubc: the height of the two panes. Each pane says how much its list needs; the stylesheet gives a short pane that much and the rest to the long one. */
 function edges(box) { box.classList.toggle('more-up', box.scrollTop > 1); box.classList.toggle('more-down', box.scrollTop + box.clientHeight < box.scrollHeight - 1); }
 function keepInView(a) {
   const box = a.closest('.nw-list'); if (!box) return; const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(), room = Math.min(32, b.height / 4);
@@ -1796,7 +1775,6 @@ function sharePanes(toc) {
   $$('.nw-list', toc).forEach((box) => { const a = $('[aria-current], .on', box); if (a && !toc._placed) keepInView(a); edges(box); });
   toc._placed = true;
 }
-/* ubc: the number of a lesson is a stop on the line of the course */
 function withStop(name) {
   const [, number, title] = /^(\d+) · (.+)$/.exec(name) || [];
   return number ? [h('span', { class: 'nw-stop' }, number), ' ', title] : name;
@@ -1812,13 +1790,12 @@ function buildToc() {
   const course = courseLinks(), items = [], address = addressOfPage(course); let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
     if (el.closest('.nw-sheet, doc-mock, template, [data-toc="off"]')) return;
-    if (el.tagName === 'DOC-CLAIM') { items.push({ el, cls: 'concept', no: el.dataset.no, text: el.querySelector(':scope > p > b:first-child')?.textContent || el.dataset.claim }); return; }   // ubc: a concept shows in the contents by its name
+    if (el.tagName === 'DOC-CLAIM') { items.push({ el, cls: 'concept', no: el.dataset.no, text: el.querySelector(':scope > p > b:first-child')?.textContent || el.dataset.claim }); return; }
     if (el.tagName === 'H2') { sec++; el.dataset.sec = address === null ? '' : address + sec; el.dataset.title = el.textContent.trim(); if (!el.id) el.id = 's' + sec; if (el.dataset.sec) el.prepend(h('span', { class: 'sec-n' }, h('span', null, '§'), el.dataset.sec), ' '); el.append(h('a', { class: 'anchor', href: '#' + el.id, 'aria-label': T.sectionLink.replace('{name}', el.dataset.title) }, '#')); items.push({ el, cls: 'h2', no: el.dataset.sec, text: el.dataset.title }); }
     else if (el.tagName === 'H3') { if (!el.id) el.id = 's' + sec + '-' + (items.length + 1); items.push({ el, cls: 'h3', text: el.textContent.trim() }); }
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
-  if (!course.length && items.filter((i) => i.cls !== 'h3').length < 3) return null;   // ubc: a page of a course always has the rail and the menu
-  /* ubc: two panes, the course and the contents. Each scrolls by itself. The pages before the first lesson, such as the map and the glossary, stay in view over the scroll, and a self-check stands under its lesson. */
+  if (!course.length && items.filter((i) => i.cls !== 'h3').length < 3) return null;
   const pane = (name, cls, links, pinned = []) => (links.length + pinned.length ? h('nav', { class: 'nw-pane ' + cls, 'aria-label': name }, h('div', { class: 'ttl' }, name), pinned, h('div', { class: 'nw-list', onscroll: (e) => edges(e.target) }, links)) : null), link = (attrs, text) => h('a', { ...attrs, onclick: () => closeSheet() }, text);
   const first = course.findIndex(([href]) => /\/lessons\//.test(href)), pins = first > 0 && first < 5 ? first : 0;
   const checks = (i) => /-check\.html$/.test(bare(course[i][0])) && i > 0 && bare(course[i - 1][0]) === bare(course[i][0]).replace('-check.html', '.html');
@@ -1832,7 +1809,6 @@ function buildToc() {
   followReading(rail, items.map((it) => it.el));
   return mk;
 }
-/* ubc: the section in view is the last entry of the contents whose top stands above the reading line, or the first entry while it is on the screen. At the end of the page no later entry can reach that line, so each entry on the screen counts there. The place of the address comes before both: while its top stands between the top of the screen and that line, or anywhere on the screen at the end of the page, its entry is the section in view, also when the next heading stands directly under it. The contents list marks the section, and the small map reads the mark. */
 const READING_LINE = 0.3;
 function onScreen(el) {
   const box = el.getBoundingClientRect();
@@ -1872,7 +1848,7 @@ function followReading(rail, entries) {
   mark();
 }
 
-/* ubc: the theme of the page. The reader chooses "as the system", light or dark: at the foot of the menu at the left, or in the ☰ menu. The choice is kept for every page of the course, and a page in a frame shows the theme of the page around it. The colours of both themes are in css/00-tokens-themes.css. */
+/* the theme of the page. The reader chooses "as the system", light or dark: at the foot of the menu at the left, or in the ☰ menu. The choice is kept for every page of the course, and a page in a frame shows the theme of the page around it. The colours of both themes are in css/00-tokens-themes.css. */
 const THEME_KEY = 'nw:theme';
 const THEMES = ['system', 'light', 'dark'];
 const THEME_LABEL = { system: 'themeSystem', light: 'themeLight', dark: 'themeDark' };
@@ -1951,7 +1927,6 @@ const defs = [];
 function define(tag, setup) { defs.push([tag, setup]); }
 function upgradeAll() { defs.forEach(([tag, setup]) => $$(tag).forEach((el) => { if (el._nw) return; el._nw = true; try { setup(el); } catch (e) { console.error(`[htmlplan] <${tag}>`, e); el.prepend(h('div', { class: 'nw-err' }, `<${tag}> failed: ${e.message}`)); } })); }
 
-/* ── doc-code ─────────────────────────────────────── */
 function parseRanges(s) { const set = new Set(); String(s || '').split(',').forEach((p) => { const mm = p.trim().match(/^(\d+)(?:-(\d+))?$/); if (mm) { const a = +mm[1], b = +(mm[2] || mm[1]); for (let i = a; i <= b; i++) set.add(i); } }); return set; }
 define('doc-code', (el) => {
   const src = srcOf(el); const file = el.getAttribute('file') || ''; const linesAttr = el.getAttribute('lines') || '';
@@ -1962,10 +1937,9 @@ define('doc-code', (el) => {
   const pins = {}, oldPins = {}; $$(':scope > doc-pin', el).forEach((p) => { if (p.hasAttribute('old')) (oldPins[+p.getAttribute('old')] ||= []).push(p); else (pins[+p.getAttribute('line')] ||= []).push(p); });
   const lines = src.split('\n');
   const hiLang = isDiff ? (el.getAttribute('lang') && lang !== 'diff' ? lang : 'plain') : lang;
-  // highlight whole text then split by line so multi-line tokens survive
   let hlSrc = isDiff ? lines.map((l) => /^[+\- ]/.test(l) ? l.slice(1) : l).join('\n') : src;
-  const ci = hlSrc.indexOf('*/'), oi = hlSrc.indexOf('/*'); const midComment = ci >= 0 && (oi < 0 || ci < oi);  // slice opens inside /* … */
-  let hlLines = NW.highlight(midComment ? '/*' + hlSrc : hlSrc, hiLang).split('\n'); if (midComment) hlLines[0] = hlLines[0].replace('/*', '');
+  const ci = hlSrc.search(/\*\/(?!\*)/), oi = hlSrc.indexOf('/*'); const midComment = ci >= 0 && (oi < 0 || ci < oi);
+  let hlLines = NW.highlightLines(midComment ? '/*' + hlSrc : hlSrc, hiLang); if (midComment) hlLines[0] = hlLines[0].replace('/*', '');
   let lnA = start, lnB = +(el.getAttribute('old-start') || start); const rows = []; let numbered = !isDiff || el.hasAttribute('start') || !!linesAttr || /^@@ .*\+\d/m.test(src);
   const pinRow = (p, orphan) => h('tr', { class: 'pin-row' }, h('td', { class: 'ln' }), h('td', null, h('div', { class: 'c-pin', 'data-tone': orphan ? 'risk' : (p.getAttribute('tone') || '') }, orphan ? h('b', { class: 't' }, `pin line=${p.getAttribute('line') || p.getAttribute('old')} matches no line shown`) : null, p.getAttribute('title') ? h('b', { class: 't' }, p.getAttribute('title')) : null, h('span', { html: p.innerHTML }))));
   lines.forEach((raw, i) => {
@@ -1993,7 +1967,6 @@ define('doc-code', (el) => {
   if (el.getAttribute('sha') && head) head.querySelector('.c-lines, .c-file').after(h('span', { class: 'c-lines', title: 'commit' }, '@' + el.getAttribute('sha').slice(0, 8)));
 });
 
-/* ubc: an example (Editorial Specimen). Its title band says "Example", then the label, then where the example comes from: a dashed chip for an invented one, a clickable source keycap when one exact external URL is known (from source="..." or a single unique external link inside), or a static site chip when several external links appear. */
 define('doc-example', (el) => {
   const label = el.getAttribute('label') || '';
   const invented = el.hasAttribute('invented');
@@ -2020,7 +1993,6 @@ define('doc-example', (el) => {
   el.prepend(h('div', { class: 'eg-head' }, h('b', { class: 'eg-tag', 'aria-hidden': 'true' }, icon('specimen'), T.exampleTag), h('span', { class: 'eg-title', 'aria-hidden': 'true' }, label), origin));
 });
 
-/* ubc: a rule note wraps its content in a Folio inner sheet with a section-sign heading. */
 define('doc-note', (el) => {
   if (el.getAttribute('tone') !== 'rule') return;
   const sheet = h('div', { class: 'note-sheet' });
@@ -2034,7 +2006,6 @@ define('doc-note', (el) => {
   el.append(sheet);
 });
 
-/* ubc: an editorial aside (Folio marginalia) keeps footnotes and nuances out of the main rule flow. */
 define('doc-aside', (el) => {
   const label = el.getAttribute('label') || '';
   const body = h('div', { class: 'as-body' });
@@ -2045,7 +2016,6 @@ define('doc-aside', (el) => {
   el.append(h('span', { class: 'as-mark', 'aria-hidden': 'true' }, '※'), body);
 });
 
-/* ubc: a two-column contrast block sets a misconception beside what is actually true. */
 define('doc-contrast', (el) => {
   const [bad, good] = [...el.children];
   if (!bad || !good) { errBox(el, ['needs two child blocks'], 'doc-contrast'); return; }
@@ -2058,7 +2028,6 @@ define('doc-contrast', (el) => {
   bad.prepend(h('p', { class: 'ct-head' }, h('span', { class: 'ct-mark', 'aria-hidden': 'true' }, '×'), h('strong', { class: 'ct-label' }, badLabel)));
   good.prepend(h('p', { class: 'ct-head' }, h('span', { class: 'ct-mark', 'aria-hidden': 'true' }, '✓'), h('strong', { class: 'ct-label' }, goodLabel)));
 });
-/* ubc: an example value in a drawing has a dashed outline, and the title band of the drawing shows the key of the outline. A group that is an example has the dashes on its own shape. A drawing in a folded claim gets its outlines when it opens. */
 const EG_SHAPE = 'rect, path, ellipse, circle';
 const EG_PAD = { x: 4, y: 2 };
 function markValues(sv) {
@@ -2082,7 +2051,6 @@ function markValues(sv) {
   }
 }
 
-/* ── doc-draft (editable text; response carries a diff) ── */
 define('doc-draft', (el) => {
   const orig = srcOf(el); const id = el.id || ('draft-' + $$('doc-draft').indexOf(el)); const label = el.getAttribute('label') || el.id || 'Draft';
   let cur = S.drafts[id] ?? orig; let editing = false;
@@ -2103,7 +2071,7 @@ define('doc-draft', (el) => {
   render();
 });
 
-/* ubc: what a drawing of the author gets with no work. A line with class="link" gets its arrow head. The pattern inside a shape is a second shape over the first one, because a pattern of SVG takes its colour from the place where it is defined: each colour has a pattern of its own. A sign of the author has its meaning in data-sign, and the key shows a small copy of the element with that meaning, so that the copy follows the theme and the styles of the course. */
+/* what a drawing of the author gets with no work. A line with class="link" gets its arrow head. The pattern inside a shape is a second shape over the first one, because a pattern of SVG takes its colour from the place where it is defined: each colour has a pattern of its own. A sign of the author has its meaning in data-sign, and the key shows a small copy of the element with that meaning, so that the copy follows the theme and the styles of the course. */
 const SHAPE = 'rect, path, ellipse, circle, polygon';
 const PATTERNS = {
   dots: { size: 6, mark: () => svg('circle', { cx: 3, cy: 3, r: 1.1 }) },
@@ -2188,7 +2156,7 @@ function signsOfAuthor(drawing) {
   const signs = new Map($$('[data-sign]', drawing).reverse().map((element) => [element.dataset.sign, element]));
   return [...signs].reverse().map(([meaning, element]) => [smallCopy(element), meaning]);
 }
-/* ubc: the groups of concepts and their colours. assets/course.js names each group one time, in window.GROUPS, and its place in that list gives its colour. Neighbours in the list differ in lightness too, so a reader who does not tell red from green still tells the first six apart. When the colours end, they come again with dots inside. An element with data-group="id" takes the colour of the group, and an empty heading or pill takes its name. Under each drawing stands a key: the groups that the drawing shows and its signs. A press on a group of the key leaves only its boxes bright. */
+/* the groups of concepts and their colours. assets/course.js names each group one time, in window.GROUPS, and its place in that list gives its colour. Neighbours in the list differ in lightness too, so a reader who does not tell red from green still tells the first six apart. When the colours end, they come again with dots inside. An element with data-group="id" takes the colour of the group, and an empty heading or pill takes its name. Under each drawing stands a key: the groups that the drawing shows and its signs. A press on a group of the key leaves only its boxes bright. */
 const GROUP_COLOURS = [[255, 1], [145, 0], [315, 0], [118, 1], [350, 1], [195, 0], [285, 0], [165, 1]];
 const conceptGroups = new Map(window.GROUPS || []);
 const NAMED_BY_GROUP = ':is(h2, .pill)[data-group]:empty';
@@ -2303,7 +2271,6 @@ function fitFigure(frame, svgEl, W) {
   fit();
   viewable(frame);
 }
-/* ubc: one set of arrow heads for the whole page, in an svg that is always drawn. With a set in each diagram, every arrow used the first set of the document, and the browser draws no head from a set in a folded claim. */
 function arrowDefs() {
   if (document.getElementById('nw-arr')) return '';
   const mk = (id, size = 7) => svg('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z' }));
@@ -2323,7 +2290,9 @@ define('doc-flow', (el) => {
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
     const g = svg('g', { class: cls }, svg('path', { d, 'marker-end': e.plain ? null : `url(#${mk})` })); (counts || []).forEach((c) => g.append(svg('text', { class: 'count', x: c.x, y: c.y }, c.text)));
     if (e.label) { const { tw, th, lines } = e; g.append(svg('rect', { class: 'lbl', x: lx - tw / 2, y: ly - th / 2, width: tw, height: th, rx: 4 })); lines.forEach((ln, i) => g.append(svg('text', { x: lx, y: ly + (i - (lines.length - 1) / 2) * 13 + 0.5 }, ln))); }
-    root.append(g); if (!e.label) return; g.prepend(svg('path', { d, class: 'hit' }));   // ubc: a relation takes feedback as a node does; the wide unseen path is its place for the mouse
+    root.append(g); if (!e.label) return;
+    const wideUnseenPathForTheMouse = svg('path', { d, class: 'hit' });
+    g.prepend(wideUnseenPathForTheMouse);
     const [a, z] = [e.from, e.to].map((id) => m.nodes[id].label.replace(/\n/g, ' ')), face = $('rect.lbl', g); face.setAttribute('role', 'group'); face.setAttribute('aria-label', `${a} — ${e.label} → ${z}`);
     target(g, `flow:${el.id || $$('doc-flow').indexOf(el)}:${e.from}->${e.to}:${e.label}`, () => `${secLabel(el)} › diagram${drawingName(el)} › arrow “${a} —${e.label}→ ${z}”`, { name: e.label, face });
   });
@@ -2334,7 +2303,8 @@ define('doc-flow', (el) => {
     const g = svg('g', { class: cls, 'data-node': n.id, 'data-group': n.group || null }); g.append(shapePath(n.shape, b.x, b.y, b.w, b.h));
     const subs = n.subLines || []; const lh = 16, slh = 13.5; let ty = b.cy - ((n.lines.length - 1) * lh + subs.length * slh) / 2 + (n.shape === 'db' ? 5 : 0); const tx = b.cx + (n.shape === 'actor' ? 10 : 0);
     n.lines.forEach((ln) => { g.append(svg('text', { x: tx, y: ty }, ln)); ty += lh; }); ty -= 2; subs.forEach((ln) => { g.append(svg('text', { class: 'sub', x: tx, y: ty }, ln)); ty += slh; });
-    if (n.detail.length || templates[n.id] || n.href) g.append(svg('text', { class: 'more', x: b.x + b.w - 10, y: n.shape === 'db' ? b.y + 19 : n.shape === 'note' ? b.y + b.h - 10 : b.y + 10 }, '…'));   // ubc: the top right corner of a cylinder and of a note holds a line of the shape
+    const clearOfTheLineInTheCorner = { db: b.y + 19, note: b.y + b.h - 10 };
+    if (n.detail.length || templates[n.id] || n.href) g.append(svg('text', { class: 'more', x: b.x + b.w - 10, y: clearOfTheLineInTheCorner[n.shape] ?? b.y + 10 }, '…'));
     root.append(g);
     const key = `flow:${el.id || $$('doc-flow').indexOf(el)}:${n.id}`;
     const extra = () => h('div', { style: 'margin:0 0 8px;font-size:var(--fs-small)' }, h('div', { style: 'font-weight:var(--fw-title);margin-bottom:4px' }, n.label.replace(/\n/g, ' '), n.sub ? h('small', { style: 'margin-left:6px;font-family:var(--mono)' }, n.sub) : null),
@@ -2344,7 +2314,6 @@ define('doc-flow', (el) => {
     const more = n.detail.length || templates[n.id];
     target(g, key, () => `${secLabel(el)} › diagram${drawingName(el)} › node “${n.label.replace(/\n/g, ' ')}”`, { name: n.label.replace(/\n/g, ' '), extra: more ? extra : null, go: !!(n.href || more) }); if (n.href) g.dataset.go = n.href;
     g.setAttribute('role', n.href ? 'link' : more ? 'button' : 'group'); if (n.href || more) g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', n.label.replace(/\n/g, ' '));
-    /* ubc: a tap on a node with a link goes there; a tap on a node with a detail opens it */
     if (n.href) g.addEventListener('click', () => { const a = h('a', { href: n.href, hidden: '', 'data-name': n.label.replace(/\n/g, ' ') }); el.append(a); a.click(); a.remove(); }); else if (more) g.addEventListener('click', () => openFeedback(g));
   });
   $$(':scope > script', el).forEach((s) => s.remove()); [...el.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
@@ -2408,12 +2377,10 @@ define('doc-seq', (el) => {
   fitFigure(frame, root, W);
 });
 
-/* ── doc-schema ───────────────────────────────────── */
-/** A schema is text, in whatever language states it best (TypeScript, SQL, proto, JSON Schema…). It reads like a code block, and the reader can edit it. */
 define('doc-schema', (el) => {
   const code = defs.find(([t]) => t === 'doc-code')[1];
   const raw = srcOf(el); const isDiff = el.hasAttribute('diff');
-  const base = isDiff ? raw.split('\n').filter((l) => !/^(-|@@)/.test(l)).map((l) => (/^[+ ]/.test(l) ? l.slice(1) : l)).join('\n') : raw;   // what the reader edits: the proposed side
+  const base = isDiff ? raw.split('\n').filter((l) => !/^(-|@@)/.test(l)).map((l) => (/^[+ ]/.test(l) ? l.slice(1) : l)).join('\n') : raw;
   const id = el.id || 'schema-' + $$('doc-schema').indexOf(el); const file = el.getAttribute('file'); const label = el.getAttribute('title') || file || 'schema';
   const pins = $$(':scope > doc-pin', el); el.replaceChildren();
   let cur = S.drafts[id] ?? base, editing = false;
@@ -2441,7 +2408,6 @@ define('doc-schema', (el) => {
   render();
 });
 
-/* ── doc-calls (call-tree diff) ───────────────────── */
 define('doc-calls', (el) => {
   const m = NW.parseCalls(srcOf(el)); errBox(el, m.errors, 'doc-calls');
   const cid = el.id || 'calls' + $$('doc-calls').indexOf(el);
@@ -2455,10 +2421,6 @@ define('doc-calls', (el) => {
   const path = (n) => { const p = []; for (let x = n; x; x = x.parent) p.unshift(n === x ? x.name : x.name.replace(/\(.*\)$/, '()')); return p.join(' › '); };
   const label = (n) => [secLabel(el), 'calls' + (el.getAttribute('title') ? ' “' + el.getAttribute('title') + '”' : ''), path(n) + (n.loc ? ' · ' + n.loc : '')].filter(Boolean).join(' › ');
   const struck = (n) => { for (let x = n; x; x = x.parent) if (S.strikes[strikeKey(x)]) return true; return false; };
-  // files touched: derived from + / - / ~ rows with a file
-  // a file is touched when a row modifies it: ~ / − rows, + rows that define a new symbol, or + rows whose file already
-  // hosts a new/modified symbol (an edit inside a file we are already writing). A + edge to an existing symbol in an
-  // untouched file is "called into", not touched — that is the whole point of the tree.
   const touches = (n, touchedFiles) => n.file && !struck(n) && (n.mark === '~' || n.mark === '-' || (n.mark === '+' && (n.isNew || touchedFiles.has(n.file))));
   const fileRows = () => { const owned = new Set(); m.walk((n) => { if (n.file && !struck(n) && (n.mark === '~' || n.mark === '-' || (n.mark === '+' && n.isNew))) owned.add(n.file); });
     const f = {}; m.walk((n) => { if (touches(n, owned)) { (f[n.file] ||= { new: false }); if (n.isNew && n.mark === '+' && !m.nodes.some((o) => o.file === n.file && (o.mark === '~' || o.mark === '-' || o.mark === ' '))) f[n.file].new = true; } }); return f; };
@@ -2483,21 +2445,19 @@ define('doc-calls', (el) => {
         const tpl = templates.get(n); const exc = excerptFor(n); if (tpl || exc) row.classList.add('has-detail');
         const acts = h('span', { class: 'cl-acts' });
         target(row, `calls:${cid}:${n.id}`, () => label(n), { name: n.name, go: !!(tpl || exc) });
-        const doStrike = (ev) => { ev?.stopPropagation(); if (self) { delete S.strikes[strikeKey(n)]; save(); render(); return; } const before = fileRows(); const reason = '';   /* no dialog: the artifact viewer blocks prompt(); the reader gives a reason with the row's comment */ S.strikes[strikeKey(n)] = { label: `${path(n)}${n.loc ? ' · ' + n.loc : ''}`, reason: reason.trim(), t: Date.now() }; const after = fileRows(); S.strikes[strikeKey(n)].drops = Object.keys(before).filter((f) => !after[f]); save(); render(); };
+        const doStrike = (ev) => { ev?.stopPropagation(); if (self) { delete S.strikes[strikeKey(n)]; save(); render(); return; } const before = fileRows(); S.strikes[strikeKey(n)] = { label: `${path(n)}${n.loc ? ' · ' + n.loc : ''}`, reason: '', t: Date.now() }; const after = fileRows(); S.strikes[strikeKey(n)].drops = Object.keys(before).filter((f) => !after[f]); save(); render(); };
         if (n.mark !== ' ' && !n.gap) acts.append(h('button', { class: 'x', onclick: doStrike }, self ? 'restore' : '⊘ strike'));
         row.append(acts);
-        if (!n.gap) row.addEventListener('click', (ev) => { if (ev.target.closest('.cl-acts')) return; if (tpl || exc) { open = open === n ? null : n; render(); } else { row.classList.add('cl-flash'); setTimeout(() => row.classList.remove('cl-flash'), 500); } $$('.cl-row.sel', rows).forEach((r) => r.classList.remove('sel')); rows.querySelector(`.cl-row[data-id="${n.id}"]`)?.classList.add('sel'); });   // a tapped row keeps its actions showing: touch screens have no hover
+        if (!n.gap) row.addEventListener('click', (ev) => { if (ev.target.closest('.cl-acts')) return; if (tpl || exc) { open = open === n ? null : n; render(); } else { row.classList.add('cl-flash'); setTimeout(() => row.classList.remove('cl-flash'), 500); } $$('.cl-row.sel', rows).forEach((r) => r.classList.remove('sel')); rows.querySelector(`.cl-row[data-id="${n.id}"]`)?.classList.add('sel'); });
         rows.append(row);
         if (open === n && (tpl || exc)) {
           const det = h('div', { class: 'cl-det', style: `--d:${n.depth}` });
           if (exc) {
-            // code excerpt: file · line header, ±N lines, target line highlighted
             const lines = exc.text.replace(/\n$/, '').split('\n'); const target = +n.line;
             const hd = h('div', { class: 'cl-ex-hd' }, h('span', { class: 'cl-ex-path' }, n.file), h('span', { class: 'cl-ex-kind' }, 'code'), h('span', { class: 'cl-ex-range' }, `L${exc.start}–${exc.start + lines.length - 1}${exc.sha ? ' @ ' + exc.sha : ''}`), n.note ? h('span', { class: 'cl-ex-note' }, n.note) : null);
             const lang = (n.file.match(/\.(\w+)$/) || [])[1] || 'plain';
-            // an excerpt that starts mid block-comment: leading " * " lines up to the closing "*/" are comment, not code
             let lead = 0; if (/^\s*\*/.test(lines[0]) && !/^\s*\*\//.test(lines[0])) { while (lead < lines.length && /^\s*\*/.test(lines[lead])) { lead++; if (/\*\//.test(lines[lead - 1])) break; } }
-            const hl = [...lines.slice(0, lead).map((l) => `<span class="tk-c">${esc(l)}</span>`), ...NW.highlight(lines.slice(lead).join('\n'), lang).split('\n')];
+            const hl = [...lines.slice(0, lead).map((l) => `<span class="tk-c">${esc(l)}</span>`), ...NW.highlightLines(lines.slice(lead).join('\n'), lang)];
             const tb = h('table', { class: 'cl-ex' }, h('tbody', null, lines.map((ln, i) => { const no = exc.start + i; return h('tr', { class: no === target ? 'hl' : '' }, h('td', { class: 'ln' }, String(no)), h('td', { class: 'src', html: hl[i] || ' ' })); })));
             det.append(hd, h('div', { class: 'cl-ex-body' }, tb));
           }
@@ -2529,10 +2489,8 @@ define('doc-machine', (el) => {
   const FINAL = (id) => m.states[id]?.final;
   let cur = m.initial, n = 0, lastEv = -1; const log = []; const been = new Set([cur]);
   const evNames = [...new Set(m.events.map((e) => e.ev))];
-  // three views. default: the diagram, a one-line “now”, and the screen for that state. blocks: a row of state cards. graph: the diagram with an event bar and a path.
   const view = el.hasAttribute('blocks') ? 'blocks' : el.hasAttribute('graph') ? 'graph' : 'clean'; const simple = view === 'blocks'; m.short = view === 'clean';
   const screens = $$(':scope > [data-state]', el);
-  // ── svg (built per direction; LR on wide frames, TB on phones) ──
   let lay, root, edgeEls = [], nodeEls = {}, curDir = null;
   const headOf = (e) => (e.mark === 'new' ? 'nw-arr-new' : e.mark === 'gone' ? 'nw-arr-gone' : 'nw-arr');
   const build = (dir) => {
@@ -2547,7 +2505,7 @@ define('doc-machine', (el) => {
       if (e.from === e.to) { d = `M${x1 + NWID - 20},${y1} C${x1 + NWID + 10},${y1 - 34} ${x1 + NWID + 40},${y1 + 10} ${x1 + NWID},${y1 + NH / 2 - 4}`; lx = x1 + NWID + 26; ly = y1 - 20; anchor = 'start'; }
       else if (y1 === y2) { const dir2 = x2 > x1 ? 1 : -1; const off = anti ? (dir2 > 0 ? -7 : 7) : 0; const sx = dir2 > 0 ? x1 + NWID : x1, tx = dir2 > 0 ? x2 - 2 : x2 + NWID + 2; if (Math.abs(x2 - x1) > NWID + lay.GX + 10) { const arc = 34 + dup * 12; d = `M${x1 + NWID / 2},${y1} C${x1 + NWID / 2},${y1 - arc} ${x2 + NWID / 2},${y2 - arc} ${x2 + NWID / 2},${y2 - 2}`; lx = (x1 + x2 + NWID) / 2; ly = y1 - arc * 0.75 - 6; } else { d = `M${sx},${y1 + NH / 2 + off} L${tx},${y2 + NH / 2 + off}`; lx = (sx + tx) / 2; ly = y1 + NH / 2 + off + (off <= 0 ? -9 : 12); } }
       else if (x1 === x2) { const down = y2 > y1; const off = anti ? (down ? 16 : -16) : 0; if (Math.abs(y2 - y1) > NH + lay.GY + 10) { const arc = 30 + dup * 12; d = `M${x1 + (down ? NWID : 0)},${y1 + NH / 2} C${x1 + (down ? NWID + arc : -arc)},${y1 + NH / 2} ${x2 + (down ? NWID + arc : -arc)},${y2 + NH / 2} ${x2 + (down ? NWID + 2 : -2)},${y2 + NH / 2}`; lx = x1 + (down ? NWID + arc * 0.8 : -arc * 0.8); ly = (y1 + y2 + NH) / 2; anchor = down ? 'start' : 'end'; } else { d = `M${x1 + NWID / 2 + off},${down ? y1 + NH : y1} L${x2 + NWID / 2 + off},${down ? y2 - 2 : y2 + NH + 2}`; const leftSide = anti && !down; lx = x1 + NWID / 2 + off + (leftSide ? -8 : 8); ly = (y1 + y2 + NH) / 2; anchor = leftSide ? 'end' : 'start'; } }
-      else if (lay.grid) { const down = y2 > y1, right = x2 > x1; const sx = x1 + NWID / 2, sy = down ? y1 + NH : y1, tx = right ? x2 - 2 : x2 + NWID + 2, ty = y2 + NH / 2; d = `M${sx},${sy} C${sx},${ty} ${sx + (tx - sx) * 0.35},${ty} ${tx},${ty}`; lx = sx + (tx - sx) * 0.45; ly = ty + (down ? 15 : -15); }   // leave from the top or bottom, arrive from the side
+      else if (lay.grid) { const down = y2 > y1, right = x2 > x1; const sx = x1 + NWID / 2, sy = down ? y1 + NH : y1, tx = right ? x2 - 2 : x2 + NWID + 2, ty = y2 + NH / 2; d = `M${sx},${sy} C${sx},${ty} ${sx + (tx - sx) * 0.35},${ty} ${tx},${ty}`; lx = sx + (tx - sx) * 0.45; ly = ty + (down ? 15 : -15); }
       else if (curDir === 'TB') { const down = y2 > y1; const sx = x1 + (x2 > x1 ? NWID - 24 : 24), tx = x2 + NWID / 2 + (x2 > x1 ? -30 : 30); const sy = down ? y1 + NH : y1, ty = down ? y2 - 2 : y2 + NH + 2; d = `M${sx},${sy} C${sx},${sy + (ty - sy) * 0.55} ${tx},${sy + (ty - sy) * 0.45} ${tx},${ty}`; lx = tx + (tx > sx ? 6 : -6); ly = ty - (down ? 22 : -22); anchor = tx > sx ? 'start' : 'end'; }
       else { const dir2 = x2 > x1 ? 1 : -1; const sx = dir2 > 0 ? x1 + NWID : x1, tx = dir2 > 0 ? x2 - 2 : x2 + NWID + 2; const sy = y1 + NH / 2 + (dup ? dup * 8 : 0), ty = y2 + NH / 2; d = `M${sx},${sy} C${sx + dir2 * 40},${sy} ${tx - dir2 * 40},${ty} ${tx},${ty}`; lx = (sx + tx) / 2 + (dir2 > 0 ? 6 : -6); ly = (sy + ty) / 2 + (ty > sy ? -8 : 10) + dup * 14; anchor = dir2 > 0 ? 'start' : 'end'; if (Math.abs(x2 - x1) > NWID + lay.GX + 10) { lx = (sx + tx) / 2; anchor = 'middle'; } }
       const tw = columnsOf(txt) * 6.4 + 10; g.append(svg('path', { d, 'marker-end': `url(#${headOf(e)})` }), svg('rect', { class: 'lbl', x: anchor === 'start' ? lx - 4 : anchor === 'end' ? lx - tw + 4 : lx - tw / 2, y: ly - 8, width: tw, height: 15, rx: 3 }), svg('text', { x: lx, y: ly, style: `text-anchor:${anchor}` }, txt));
@@ -2561,7 +2519,6 @@ define('doc-machine', (el) => {
       const key = `machine:${name}:${id}`; target(g, key, () => `${secLabel(el)} › ${title} › state “${st.label}”`, { name: st.label, go: true }); g.addEventListener('click', () => { if (id === cur) return; const e = m.events.find((x) => x.from === cur && x.to === id && x.mark !== 'gone'); if (e) api.fire(e.ev); else api.goto(id); }); });
     if (drawn?.isConnected) drawn.replaceWith(root); else { frame.innerHTML = ''; frame.append(root); } root.style.width = '';
   };
-  // ── chrome ──
   const head = h('div', { class: 'mc-head' }, h('span', { class: 'mc-kind' }, T.stateMachine), h('span', { class: 'mc-title' }, title), h('span', { class: 'mc-meta' }), h('span', { class: 'mc-sp' }));
   const resetBtn = h('button', { class: 'mc-btn', onclick: () => api.reset() }, T.startOver); head.append(resetBtn);
   const say = h('div', { class: 'mc-say' }); const frame = h('div', { class: 'mc-fig' });
@@ -2570,7 +2527,6 @@ define('doc-machine', (el) => {
   const logBox = h('div', { class: 'mc-path' }); const now = h('div', { class: 'mc-now' });
   const cap = el.getAttribute('caption') ? h('div', { class: 'fig-cap' }, el.getAttribute('caption')) : null;
   const captionSaysHow = (el.getAttribute('caption') || '').toLowerCase().includes(T.tapState.toLowerCase());
-  // ── simple view: one block per state; the current block's ways out are buttons ──
   const strip = h('div', { class: 'mc-strip' });
   const renderStrip = () => {
     strip.innerHTML = '';
@@ -2612,32 +2568,23 @@ define('doc-machine', (el) => {
     build(forced || 'LR');
   }
   if (view === 'clean') viewable(frame);
-  // ── bindings ──
   const fields = new Map(); m.order.forEach((id) => (m.states[id].bind.set || []).forEach((kv) => { const k = kv.split('=')[0]; $$(`[data-field="${CSS.escape(k)}"]`).forEach((t) => { if (!fields.has(t)) fields.set(t, t.textContent); }); }));
   const codeBlocks = () => $$('doc-code'); const findCode = (spec) => { const [f, l] = spec.split(':'); const b = codeBlocks().find((c) => (c.getAttribute('file') || c.getAttribute('title') || '').endsWith(f) || (c.id && c.id === f)); return { block: b, line: +l }; };
   const applyBind = () => {
     const st = m.states[cur]; const b = st.bind;
-    // shows/hide: any element with data-state inside the machine's scope, or ids named in shows
     m.order.forEach((id) => { const bb = m.states[id].bind; (bb.shows || []).forEach((sel) => { const t = document.querySelector(sel.startsWith('#') || sel.startsWith('.') ? sel : '#' + sel); if (t) t.hidden = id !== cur; }); });
     $$(`[data-state]`).forEach((t) => { if (t.matches('doc-machine') || t.closest('svg, .mc-strip')) return; const host = t.closest('doc-machine'); if (host && host !== el) return; const scope = t.dataset.machine; if (scope && scope !== name) return; t.hidden = t.dataset.state.split(/[\s,]+/).indexOf(cur) < 0; });
-    // code line
     codeBlocks().forEach((c) => $$('tr.mc-cur', c).forEach((tr) => tr.classList.remove('mc-cur')));
-    if (b.code) { const specs = [].concat(b.code); specs.forEach((spec) => { const { block, line } = findCode(spec); if (!block) return; const tr = block.querySelector(`td.ln[data-ln="${line}"]`)?.parentElement; if (tr) { tr.classList.add('mc-cur'); if (!block.hasAttribute('collapsed')) tr.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); }
-    // seq step
+    if (b.code) { const specs = [].concat(b.code); specs.forEach((spec) => { const { block, line } = findCode(spec); if (!block) return; const tr = block.querySelector(`td.ln[data-ln="${line}"]`)?.parentElement; tr?.classList.add('mc-cur'); }); }
     $$('doc-seq').forEach((sq) => { $$('g.msg', sq).forEach((g) => g.classList.remove('mc-cur', 'mc-past')); if (b.seq != null) { const stepN = +[].concat(b.seq)[0]; $$('g.msg', sq).forEach((g) => { const k = +g.dataset.step; if (k === stepN) g.classList.add('mc-cur'); else if (k < stepN) g.classList.add('mc-past'); }); } });
-    // flow node
     $$('doc-flow').forEach((fl) => { $$('g.node', fl).forEach((g) => g.classList.toggle('mc-lit', b.node != null && [].concat(b.node).includes(g.dataset.node))); });
-    // set field=value on payload/schema rows: <… data-field="Draft.status"> gets its text replaced
     m.order.forEach((id) => (m.states[id].bind.set || []).forEach((kv) => { const [k] = kv.split('='); $$(`[data-field="${CSS.escape(k)}"]`).forEach((t) => t.classList.remove('mc-set')); }));
     (b.set || []).forEach((kv) => { const i = kv.indexOf('='); const k = i < 0 ? kv : kv.slice(0, i), v = i < 0 ? '' : kv.slice(i + 1); $$(`[data-field="${CSS.escape(k)}"]`).forEach((t) => { if (i >= 0) t.textContent = v; t.classList.add('mc-set'); }); });
     if (simple) renderStrip(); else {
     now.replaceChildren(h('b', null, st.label), h('span', null, b.say || ''), captionSaysHow ? '' : h('i', null, T.tapState));
-    // say
     say.innerHTML = ''; say.append(h('span', { class: 'now' }, T.stateNow), h('code', null, st.label), b.say ? ' — ' + b.say : (st.final ? ' — ' + T.stateFinal : ''));
-    // header meta + events
     head.querySelector('.mc-meta').textContent = T.machineCount.replace('{n}', m.order.length).replace('{events}', m.events.length).replace('{step}', n);
     evNames.forEach((ev) => { const legal = m.events.some((e) => e.from === cur && e.ev === ev && e.mark !== 'gone'); evBtns[ev].disabled = !legal; });
-    // svg classes
     m.order.forEach((id) => { const g = nodeEls[id]; g.classList.toggle('cur', id === cur); g.classList.toggle('been', been.has(id) && id !== cur); const e = m.events.find((x) => x.from === cur && x.to === id && x.mark !== 'gone'); g.classList.toggle('next', !!e); const t = g.querySelector('title'); if (e) { if (!t) g.append(svg('title', null, `${e.ev} →`)); else t.textContent = `${e.ev} →`; } else if (t) t.textContent = m.states[id].bind.say || ''; });
     edgeEls.forEach((g, i) => {
       const e = m.events[i];
@@ -2657,7 +2604,7 @@ define('doc-machine', (el) => {
     goto(id, silent) { if (!m.states[id]) return; cur = id; been.add(id); lastEv = -1; n++; addLog('⤳', m.states[cur].label); applyBind(); if (!silent) onFormChange(); },
     reset(silent) { fields.forEach((orig, t) => { t.textContent = orig; t.classList.remove("mc-set"); }); cur = m.initial; n = 0; lastEv = -1; been.clear(); been.add(cur); log.length = 0; addLog('', m.states[cur].label); applyBind(); if (!silent) onFormChange(); },
     play(trace) { const evs = m.traces[trace]; if (!evs) return; api.reset(true); let k = 0; const step = () => { if (k >= evs.length) { onFormChange(); return; } api.fire(evs[k++], true); setTimeout(step, 650); }; setTimeout(step, 250); },
-    summary() { if (view === 'clean' || !log.length || (log.length === 1 && n === 0)) return null;   // in the default view a tap is browsing, not an answer
+    summary() { const aTapIsBrowsingAndNoAnswer = view === 'clean'; if (aTapIsBrowsingAndNoAnswer || !log.length || (log.length === 1 && n === 0)) return null;
       return [`### ${title} (${name})`, `walked: ${log.filter((l) => l.ev).map((l) => `${l.ev} → ${l.to}`).join(', ') || '(no events)'} — now in **${m.states[cur].label}**${FINAL(cur) ? ' (final)' : ''}`]; },
   };
   machines[name] = api;
@@ -2685,15 +2632,13 @@ define('doc-tree', (el) => {
 const MOCK_BASE = `:host{all:initial;display:block;color-scheme:inherit} *,*::before,*::after{box-sizing:border-box} .nw-root{font:var(--fw-text) var(--fs-small)/var(--lh-small) var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased} :where(.nw-root) b,:where(.nw-root) strong{font-weight:var(--fw-strong)}
  .nw-root.terminal{font:var(--fw-text) var(--fs-code)/var(--lh-small) var(--mono);color:var(--term-ink);background:var(--term);padding:12px 14px;white-space:pre-wrap;text-indent:2ch hanging each-line} .nw-root.terminal b{color:var(--term-strong)}.nw-root.terminal .dim{color:var(--term-dim)}.nw-root.terminal .g{color:var(--term-green)}.nw-root.terminal .r{color:var(--term-red)}.nw-root.terminal .y{color:var(--term-yellow)}.nw-root.terminal .b{color:var(--term-blue)}.nw-root.terminal .m{color:var(--term-magenta)}.nw-root.terminal .o{color:var(--term-orange)}.nw-root.terminal .inv{background:var(--term-ink);color:var(--term)}.nw-root.terminal .box{border:1px solid var(--term-edge);border-radius:6px;padding:6px 10px;margin:4px 0;display:block}
  [data-ref]{cursor:pointer;transition:outline-color var(--t-press);outline:2px solid transparent;outline-offset:2px;border-radius:2px}[data-ref]:hover{outline-color:color-mix(in srgb,var(--accent) 55%,transparent)}[data-ref].nw-on{outline-color:var(--accent)}`;
-/** Numbered pins over a mock/shot. `layer` is an absolutely-positioned box matching the *content* (chrome excluded);
-    getScale() gives the current visual scale so badges stay legible; resolveRef(name) → {x,y} in % for ref= pins. */
 function mountPins(host, layer, keyBase, labelBase, getScale = () => 1, resolveRef = () => null) {
   const pins = $$(':scope > doc-pin', host); if (!pins.length) return () => {};
   const dots = pins.map((p, i) => {
     const num = i + 1;
     const dot = h('button', { class: 'nw-pin-dot', 'aria-label': T.pin.replace('{n}', num) }, String(num));
     const body = p.innerHTML;
-    dot.addEventListener('click', (ev) => { ev.stopPropagation(); openNote({ anchor: dot, num, title: p.getAttribute('title'), html: body }); });   // a pin only describes; comments go on the mockup itself
+    dot.addEventListener('click', (ev) => { ev.stopPropagation(); openNote({ anchor: dot, num, title: p.getAttribute('title'), html: body }); });
     layer.append(dot); p.remove();
     return { dot, p };
   });
@@ -2759,11 +2704,10 @@ define('doc-mock', (el) => {
   fit();
   port._fit = fit;
   viewable(port, el);
-  // data-ref targets inside the mock
   sh.addEventListener('click', (ev) => { const t = ev.composedPath().find((n) => n.dataset?.ref); if (!t) return; ev.preventDefault(); ev.stopPropagation(); openFeedback(t); });
   sh.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.ref) { e.preventDefault(); e.target.click(); } });
   $$('[data-ref]', rootDiv).forEach((t) => { t.tabIndex = 0; t.title = t.dataset.ref; target(t, `mock:${mid}:${t.dataset.ref}`, () => `${secLabel(el)} › mockup${label ? ' “' + label + '”' : ''} › ${t.dataset.ref}`, { name: t.dataset.ref }); });
-  el._marks = () => $$('[data-ref]', rootDiv).forEach((t) => t.classList.toggle('nw-on', signs(keyOf(t)).length > 0));   // ubc: the marks of the page do not reach into a mockup
+  el._marks = () => $$('[data-ref]', rootDiv).forEach((t) => t.classList.toggle('nw-on', signs(keyOf(t)).length > 0));
   sh.addEventListener('submit', (e) => e.preventDefault());
   target(el, `mock:${mid}`, () => `${secLabel(el)} › mockup${label ? ' “' + label + '”' : ''}`, { name: label || T.figure, face: stage });
 });
@@ -2781,7 +2725,7 @@ define('doc-shot', (el) => {
   img.addEventListener('load', fitS); new ResizeObserver(fitS).observe(stage); fitS();
 });
 
-/* ubc: the view of one drawing or mock on the full screen. viewable(frame) gives the card its Expand button; openView moves the live drawing into a modal dialog, opens it not smaller than it was on the page, turned on its side when a phone shows it larger that way, and lets the reader zoom (including smaller than fit, via buttons, preset menu, +/- keys, wheel or pinch), pan (by arrows, toolbar pan popover, drag or wheel), turn it, and copy or download it (SVG, PNG or JPEG) while keeping the canvas free of overlays; closeView puts it back. While the view is open it owns the keyboard, and while the reader chooses a group no view opens. */
+/* the view of one drawing or mock on the full screen. viewable(frame) gives the card its Expand button; openView moves the live drawing into a modal dialog, opens it not smaller than it was on the page, turned on its side when a phone shows it larger that way, and lets the reader zoom (including smaller than fit, via buttons, preset menu, +/- keys, wheel or pinch), pan (by arrows, toolbar pan popover, drag or wheel), turn it, and copy or download it (SVG, PNG or JPEG) while keeping the canvas free of overlays; closeView puts it back. While the view is open it owns the keyboard, and while the reader chooses a group no view opens. */
 const VIEW_EDGE = 20, VIEW_STEP = 1.4, VIEW_DEEP = 8, VIEW_TINY = 0.25, VIEW_LARGE = 3, VIEW_TURN_GAIN = 1.3, VIEW_PRESS = 6, VIEW_TWICE_MS = 320, VIEW_TWICE_PX = 24, VIEW_PAN = 64, VIEW_PAN_FAST = 192, VIEW_LOW = 520;
 const VIEW_PRESETS = [25, 50, 75, 100, 150, 200, 400];
 const VIEW_ACTIVE = 'a[href], [role="button"], [role="link"]';
@@ -3418,7 +3362,7 @@ addEventListener('click', (e) => {
 }, true);
 addEventListener('hashchange', closeView);
 document.addEventListener('fullscreenchange', () => { if (openedView) viewResized(); });
-/* ubc: offline export of the active full-screen drawing or mockup as a self-contained SVG (for vector drawings), 2x PNG or JPEG file, or a PNG image on the clipboard. Inlines resolved computed styles and referenced document <defs> (markers and patterns) so exported images keep their exact theme colours and arrowheads outside the page. */
+/* offline export of the active full-screen drawing or mockup as a self-contained SVG (for vector drawings), 2x PNG or JPEG file, or a PNG image on the clipboard. Inlines resolved computed styles and referenced document <defs> (markers and patterns) so exported images keep their exact theme colours and arrowheads outside the page. */
 const VIEW_EXPORT_PAD = 20;
 const VIEW_EXPORT_SCALE = 2;
 const VIEW_EXPORT_MAX = 4096;
@@ -3743,7 +3687,6 @@ async function viewExportCopy() {
 }
 /* ── doc-plan / doc-claim (a tree of claims; each claim shows the one exhibit that proves it) ── */
 const claimKids = (c) => $$(':scope > doc-claim, :scope > .pl-body > doc-claim', c);
-/** Runs before the TOC is built: level, number, id and plain text of every claim. */
 function prepPlans() {
   $$('doc-plan').forEach((pl, pi) => {
     const walk = (list, pre, l) => { let i = 0; list.forEach((c) => {
@@ -3758,7 +3701,7 @@ function prepPlans() {
 define('doc-plan', (el) => {
   const all = $$('doc-claim', el); if (!all.length) { errBox(el, ['no <doc-claim> inside'], 'doc-plan'); return; }
   const maxL = Math.max(...all.map((c) => +c.dataset.l)), folds = $$('details', el), deep = Math.max(maxL, folds.length ? 2 : 1); const st = { depth: null, needs: false };
-  const pk = el.id || 'plan' + $$('doc-plan').indexOf(el); const keep = () => { S.open[pk] = all.filter((c) => c.classList.contains('open')).map((c) => c.id); save(); };   // ubc: the open claims come back after a reload
+  const pk = el.id || 'plan' + $$('doc-plan').indexOf(el); const keep = () => { S.open[pk] = all.filter((c) => c.classList.contains('open')).map((c) => c.id); save(); };
   const ownAsk = (c) => !!c.querySelector(':scope > .pl-body > doc-ask');
   const setOpen = (c, on) => { c.classList.toggle('open', on); c.querySelector(':scope > .pl-body').hidden = !on; c.querySelector(':scope > .pl-row').setAttribute('aria-expanded', String(on)); };
   const openPath = (c) => { for (let p = c; p && p !== el; p = p.parentElement) if (p.tagName === 'DOC-CLAIM') setOpen(p, true); };
@@ -3767,21 +3710,18 @@ define('doc-plan', (el) => {
     const body = h('div', { class: 'pl-body' }); while (c.firstChild) body.append(c.firstChild);
     const aux = c.getAttribute('aux');
     const row = h('div', { class: 'pl-row', role: 'button' , tabindex: 0 }, h('span', { class: 'pl-knob' }, h('span', { class: 'pl-num' }, c.dataset.no || (aux === 'scope' ? '—' : '＊'))), claim, h('span', { class: 'pl-meta' }));
-    /* ubc: the group of a concept, as a colour and a written name */
     if (c.dataset.group) row.lastChild.append(h('span', { class: 'pill', 'data-group': c.dataset.group }, conceptGroups.get(c.dataset.group) || c.dataset.group));
     c.append(row, body); body.hidden = true;
-    const flip = (deep) => { st.depth = null; st.needs = false; const before = row.getBoundingClientRect().top; const on = !c.classList.contains('open'); setOpen(c, on); if (on && deep) $$('doc-claim', c).forEach((k) => setOpen(k, true)); paint(); keep();   /* ubc: a tap opens one level, one black box at a time; with Alt or Shift it opens every claim under it */ window.scrollBy(0, row.getBoundingClientRect().top - before); };
+    const flip = (deep) => { st.depth = null; st.needs = false; const before = row.getBoundingClientRect().top; const on = !c.classList.contains('open'); setOpen(c, on); if (on && deep) $$('doc-claim', c).forEach((k) => setOpen(k, true)); paint(); keep(); window.scrollBy(0, row.getBoundingClientRect().top - before); };
     body.append(h('button', { type: 'button', class: 'pl-rail', tabindex: -1, 'aria-hidden': 'true', title: T.fold, onclick: () => { flip(); if (row.getBoundingClientRect().top < -1) c.scrollIntoView(); } }));
     row.addEventListener('click', (e) => { if (e.target.closest('button, a')) return; flip(e.altKey || e.shiftKey); });
     row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(); } });
     target(c, `claim:${c.id}`, () => claimRef(c), { name: claim.querySelector('b')?.textContent || words(c.dataset.claim, 4), face: row });
   });
-  // control bar: open the whole tree to one depth, or only where an answer is needed
   const setDepth = (d) => { st.depth = d; st.needs = false; all.forEach((c) => setOpen(c, +c.dataset.l <= d)); paint(); };
   const needsYou = () => { st.needs = true; st.depth = null; all.forEach((c) => setOpen(c, false)); all.filter(ownAsk).forEach(openPath); paint(); };
   const nAsk = $$('doc-ask', el).length;
   const sticky = () => { const walk = (c, top) => { const row = c.querySelector(':scope > .pl-row'); row.style.setProperty('--top', top + 'px'); if (c.classList.contains('open')) claimKids(c).forEach((k) => walk(k, top + row.offsetHeight)); }; claimKids(el).forEach((c) => walk(c, 0)); };
-  /* ubc: how much the outline shows: the names, then each concept with its explanation, then every folded detail. The pressed step is the present state; a tap on one concept can leave no step pressed. */
   const steps = [['names', 0, 'M3 4h10M3 8h10M3 12h10'], ['gist', 1, 'M3 3h10M6 6.500h7M3 10h10M6 13.500h7'], ...(deep > 1 ? [['full', deep, 'M3 2.500h10M6 5.250h7M9 8h4M9 10.750h4M6 13.500h7']] : [])].map(([k, d, path]) => {
     const b = h('button', { type: 'button', title: T[k + 'Title'], onclick: () => { depthBox.classList.add('ready'); const before = b.getBoundingClientRect().top; folds.forEach((x) => { x.open = d >= deep; }); setDepth(d); keep(); scrollBy(0, b.getBoundingClientRect().top - before); } }, svg('svg', { viewBox: '0 0 16 16', class: 'nw-i', 'aria-hidden': 'true' }, svg('path', { d: path })), h('span', null, T[k])); b._depth = d; return b; });
   const depthBox = h('div', { class: 'pl-depth', role: 'group', 'aria-label': T.depth }, steps);
@@ -3805,18 +3745,14 @@ define('doc-plan', (el) => {
   }
   new ResizeObserver(() => { sticky(); placeThumb(); }).observe(el);
   document.fonts?.ready.then(placeThumb);
-  // a call row opens the code claim that sits under the same claim (matched by at="path:line")
-  el.addEventListener('click', (e) => { const r = e.target.closest?.('.cl-row'); if (!r) return; const loc = r.querySelector('.cl-loc')?.textContent.trim(); const host = e.composedPath().find((n) => n.tagName === 'DOC-CLAIM');   /* the row may already be redrawn, so read the path, not the DOM */ const t = loc && host && claimKids(host).find((k) => k.getAttribute('at') === loc); if (!t) return; setOpen(t, true); paint(); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1000); t.scrollIntoView({ block: 'nearest', behavior: scrollPace() }); });
-  // a link (or the contents list) to something inside a closed claim opens the way to it first
+  el.addEventListener('click', (e) => { const r = e.target.closest?.('.cl-row'); if (!r) return; const loc = r.querySelector('.cl-loc')?.textContent.trim(); const host = e.composedPath().find((n) => n.tagName === 'DOC-CLAIM'); const t = loc && host && claimKids(host).find((k) => k.getAttribute('at') === loc); if (!t) return; setOpen(t, true); paint(); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1000); t.scrollIntoView({ block: 'nearest', behavior: scrollPace() }); });
   el._reveal = (t) => { const c = t.closest('doc-claim'); if (!c || !el.contains(c)) return; st.depth = null; st.needs = false; openPath(t === c ? c.parentElement.closest('doc-claim') || c : c); if (t === c) setOpen(c, true); paint(); keep(); };
-  /* ubc: each link to a claim shows on that claim as a link back, so every relation can be followed in both directions */
   const back = all.map((c) => [c, [...new Set($$(`a[href="#${CSS.escape(c.id)}"]`, el).map((a) => a.closest('doc-claim')).filter((s) => s && s !== c && !c.contains(s) && !s.contains(c)))]]);
   back.forEach(([c, from]) => { if (from.length) c.querySelector(':scope > .pl-body').append(h('p', { class: 'pl-back' }, T.linkedFrom + ': ', from.map((s, i) => [i ? ', ' : '', h('a', { href: '#' + s.id }, s.querySelector(':scope > .pl-row b')?.textContent || words(s.dataset.claim, 5))]))); });
   el.prepend(h('div', { class: 'pl-tools' }, depthBox));
   const d0 = el.getAttribute('open'); if (S.open[pk]) { all.forEach((c) => setOpen(c, S.open[pk].includes(c.id))); paint(); } else if (d0 === 'needs') needsYou(); else setDepth(d0 == null ? 0 : Math.max(0, Math.min(maxL, +d0 || 0)));
 });
 
-/* ── doc-quote (provenance) ───────────────────────── */
 define('doc-quote', (el) => {
   const via = el.getAttribute('via') || 'source'; const from = el.getAttribute('from'); const at = el.getAttribute('at'); const href = el.getAttribute('href'); const role = el.getAttribute('role');
   const body = h('div', { class: 'q-body' }); while (el.firstChild) body.append(el.firstChild);
@@ -3825,7 +3761,6 @@ define('doc-quote', (el) => {
   if (via === 'tools') { body.style.cssText = 'font:var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono);color:var(--ink-2);padding:7px 14px'; }
 });
 
-/* ── doc-ask ──────────────────────────────────────── */
 function nameFields(ask) {
   const question = ask.querySelector(':scope > p, :scope > h3, :scope > h4');
   if (!question) return;
@@ -3837,18 +3772,17 @@ function nameFields(ask) {
   });
 }
 define('doc-ask', (el) => {
-  el._sig = sigOf(el.innerHTML);   // ubc: before the page changes the markup
+  const questionAsWritten = el.innerHTML;
+  el._sig = sigOf(questionAsWritten);
   if (el.getAttribute('q') && !el.querySelector(':scope > p')) el.prepend(h('p', null, el.getAttribute('q')));
   $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); });
   $$('input[type=range]', el).forEach((r) => { if (r.parentElement.classList.contains('range-row')) return; const row = h('div', { class: 'range-row' }); r.replaceWith(row); row.append(h('span', null, r.min || '0'), r, h('span', null, r.max || '100'), h('output', null, r.value)); });
   $$('ol.rank', el).forEach((ol) => { let drag = null; $$(':scope > li', ol).forEach((li) => { li.draggable = true; const item = li.textContent.trim().replace(/\s+/g, ' '); if (!li.dataset.value) li.dataset.value = li.textContent.trim(); li.append(h('button', { type: 'button', 'aria-label': T.moveUp.replace('{item}', item), onclick: (e) => { e.preventDefault(); if (ol.classList.contains('locked')) return; li.previousElementSibling && ol.insertBefore(li, li.previousElementSibling); ol.dataset.moved = '1'; onFormChange(); } }, '↑'), h('button', { type: 'button', 'aria-label': T.moveDown.replace('{item}', item), onclick: (e) => { e.preventDefault(); if (ol.classList.contains('locked')) return; li.nextElementSibling && ol.insertBefore(li.nextElementSibling, li); ol.dataset.moved = '1'; onFormChange(); } }, '↓'), h('span', { class: 'grip', 'aria-hidden': 'true' }, '⋮⋮'));
     li.addEventListener('dragstart', (e) => { if (ol.classList.contains('locked')) { e.preventDefault(); return; } drag = li; li.classList.add('dragging'); }); li.addEventListener('dragend', () => { li.classList.remove('dragging'); drag = null; ol.dataset.moved = '1'; onFormChange(); }); li.addEventListener('dragover', (e) => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); ol.insertBefore(drag, (e.clientY - r.top) > r.height / 2 ? li.nextSibling : li); }); }); });
-  /* ubc: an option with a text field: <textarea name="next.own"> belongs to the option "own" of "next". The text chooses the option, and it counts only while the option is chosen. */
   $$('textarea[name]', el).forEach((ta) => { const r = ownOf(ta), lab = r?.closest('label'); if (!r) return; const box = h('div', { class: 'nw-own' }); lab.before(box); box.append(lab, ta); ta.addEventListener('focus', () => { if (r.checked) return; r.checked = true; onFormChange(); }); lab.addEventListener('click', (e) => { if (e.detail) setTimeout(() => ta.focus()); }); });
   el.addEventListener('input', onFormChange); el.addEventListener('change', onFormChange);
-  target(el, 'ask:' + el.id, () => `${T.question} “${words(askQ(el, 0), 8)}”`, { name: T.question });   // ubc: a question and a choice take a comment like any other block
+  target(el, 'ask:' + el.id, () => `${T.question} “${words(askQ(el, 0), 8)}”`, { name: T.question });
   if (!isTest(el)) { nameFields(el); return; }
-  /* ubc: a question. <ul class="match" data-options="a|b|c"><li data-ok="b">text</li> becomes one select for each line; the Check row comes before the explanation. */
   $$('ul.match', el).forEach((ul) => {
     const opts = (ul.dataset.options || '').split('|').map((x) => x.trim()).filter(Boolean);
     $$(':scope > li', ul).forEach((li, i) => {
@@ -3864,10 +3798,9 @@ define('doc-ask', (el) => {
   const after = el.querySelector(':scope > .why, :scope > .reveal'); if (after) el.insertBefore(rowEl, after); else el.append(rowEl);
 });
 
-/* ── generic: [data-ref] outside mocks, tables ── */
 function upgradeWithin(root) { $$('doc-code, doc-flow, doc-seq, doc-schema, doc-tree, doc-calls, doc-mock, doc-shot, doc-quote, doc-note, doc-aside, doc-contrast, doc-example', root).forEach((el) => { const d = defs.find(([t]) => t === el.tagName.toLowerCase()); if (d && !el._nw) { el._nw = true; d[1](el); } }); }
 
-/* ubc: a place in the page: the target of a link, of the address, of Back and of Forward. What folds it opens, and the focus goes to it, so Tab continues from there. */
+/* a place in the page: the target of a link, of the address, of Back and of Forward. What folds it opens, and the focus goes to it, so Tab continues from there. */
 const byHash = (hash) => { try { return document.getElementById(decodeURIComponent(hash.slice(1))); } catch { return null; } };
 function reveal(t) {
   if (!t?.closest('doc-claim:not(.open), details:not([open])')) return false;
@@ -3898,7 +3831,7 @@ function placesOn() {
   if (t && (reveal(t) || visit)) setTimeout(() => { t.scrollIntoView(); if (t.closest('svg')) land(t); }, 60);
 }
 
-/* ubc: the boxes that stand inside a line of text: a link to another site and a piece of code. A box goes to the next line whole. The first link to a site in a paragraph, an item or a cell writes the name of the site. A comma, a full stop or a bracket stays on the line of its box. */
+/* the boxes that stand inside a line of text: a link to another site and a piece of code. A box goes to the next line whole. The first link to a site in a paragraph, an item or a cell writes the name of the site. A comma, a full stop or a bracket stays on the line of its box. */
 const BOX = 'a.nw-ext, :not(pre) > code', LOOSE = 'a, b, strong, em, i, mark';
 const CLOSES = /^[.,;:!?…)\]}»”’"%]+/, OPENS = /[([{«“„‘"]+$/;
 function outsideLinks() {
@@ -3929,7 +3862,7 @@ function holdPunctuation() {
     if (closes) { after.data = after.data.slice(closes.length); held.append(closes); }
   });
 }
-/* ubc: the map page. The first drawing is the whole map. When the topic does not fit in it, each other drawing is the map of one part, and a box of the whole map opens it. A concept has one home: the box that links to its row or its lesson, which gives the box its id. The same concept on another map is a box that links to that home on this page: it stands with no fill. The band of the map of a part holds a small drawing of the whole map with that part lit, which goes back to it. */
+/* the map page. The first drawing is the whole map. When the topic does not fit in it, each other drawing is the map of one part, and a box of the whole map opens it. A concept has one home: the box that links to its row or its lesson, which gives the box its id. The same concept on another map is a box that links to that home on this page: it stands with no fill. The band of the map of a part holds a small drawing of the whole map with that part lit, which goes back to it. */
 const MAP_PAGE = /\/concepts(?:\.packed)?\.html$/;
 const MAP_BOX = 'svg a[href], svg [data-go]';
 const BOX_SHAPE = ':scope > :is(rect, path, ellipse, circle, polygon)';
@@ -4005,7 +3938,7 @@ function linkMaps() {
 function boxesOfParts() {
   return $$('.nw-opens').flatMap((opener) => $$('svg [id]', placeOfBox(opener)).filter((box) => box.matches('a[href], [data-go]') && !box.matches('.nw-away')).map((box) => [box, opener]));
 }
-/* ubc: a concept has two places, the map says where it stands and the glossary says what it is. A link to a box of the map or to a row of the glossary shows that place over the page, so the reader does not leave it; a click with a key, or the button, goes there. The page inside the window is the same page with ?peek: only that box or that row. */
+/* a concept has two places, the map says where it stands and the glossary says what it is. A link to a box of the map or to a row of the glossary shows that place over the page, so the reader does not leave it; a click with a key, or the button, goes there. The page inside the window is the same page with ?peek: only that box or that row. */
 const PACKED = document.documentElement.hasAttribute('data-htmlplan-packed');
 const MAP = /\/reference\/concepts\.html$/, TERMS = /\/reference\/glossary\.html$/, PEEK = window.parent !== window && /^\?peek/.test(location.search);
 const nameOnOneLine = (text) => text.trim().replace(/\s+/g, ' ').replace(/(?<=\p{L})-\s(?=\p{L})/gu, '-');
@@ -4086,7 +4019,7 @@ function bootPeek() {
   new ResizeObserver(fit).observe($('main')); document.fonts.ready.then(fit);
 }
 
-/* ubc: the glossary page. The heading of a group says that its colour is the colour on the map. Each cell gets the title of its column, and each cell of a column that only this group has gets the mark of that column. When the columns do not fit, each row is a card, and the window over the page shows the same card. */
+/* the glossary page. The heading of a group says that its colour is the colour on the map. Each cell gets the title of its column, and each cell of a column that only this group has gets the mark of that column. When the columns do not fit, each row is a card, and the window over the page shows the same card. */
 const GLOSSARY = /\/glossary(?:\.packed)?\.html$/, COLUMN_NEEDS_PX = 180;
 function titleCells(table) {
   const heads = $$('thead th', table);
@@ -4119,7 +4052,7 @@ function glossaryOn() {
   lay();
   if (!PEEK) new ResizeObserver(lay).observe(main);
 }
-/* ubc: the small map of the course at the bottom of the menu. It is the map page in a frame with ?peek=mini: only the drawing of the whole map. A concept that stands on the map of a part lights the box that opens that map. The page tells the frame which boxes to light: the row or the link under the pointer or the focus, or else the place of the page. The frame tells the page which box the reader points at and which one the reader clicks. The map always has its least height. Over that, it takes only the room that the two lists of the menu do not need; the lists share the rest and scroll by themselves. */
+/* the small map of the course at the bottom of the menu. It is the map page in a frame with ?peek=mini: only the drawing of the whole map. A concept that stands on the map of a part lights the box that opens that map. The page tells the frame which boxes to light: the row or the link under the pointer or the focus, or else the place of the page. The frame tells the page which box the reader points at and which one the reader clicks. The map always has its least height. Over that, it takes only the room that the two lists of the menu do not need; the lists share the rest and scroll by themselves. */
 const MINI = PEEK && location.search === '?peek=mini';
 const MINI_FITS = '(min-width: 1180px) and (min-height: 700px)';
 const MINI_FOLDED = 'nw:map-folded';
@@ -4415,14 +4348,13 @@ function boot() {
   $$('doc-ask').forEach((a, i) => { if (!a.id) a.id = 'ask-n' + (i + 1); });
   $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? `${sec.dataset.sec ? `§${sec.dataset.sec}` : sec.dataset.title}${t === sec && sec.dataset.sec ? ' ' + sec.dataset.title : ''}` : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
   upgradeAll();
-  // snapshot defaults BEFORE restoring saved answers
-  Object.values(machines).forEach((mc) => mc.reset(true));   // after every block exists, so bindings resolve
-  $$('doc-ask input[data-play]:checked').forEach((inp) => { lastPlay[inp.name || inp.dataset.play] = inp.dataset.play; });   // a pre-checked option must not autoplay on load
+  Object.values(machines).forEach((mc) => mc.reset(true));
+  $$('doc-ask input[data-play]:checked').forEach((inp) => { lastPlay[inp.name || inp.dataset.play] = inp.dataset.play; });
   S.defaults = readAnswers();
-  $$('doc-ask[test]').forEach((a) => { const st = S.checked[a.id]; if (st && st.sig !== a._sig) { delete S.checked[a.id]; if (S.loaded?.answers) $$('[name], ol.rank[data-name]', a).forEach((c) => { delete S.loaded.answers[c.name || c.dataset.name]; }); } });   // ubc
+  $$('doc-ask[test]').forEach((a) => { const st = S.checked[a.id]; if (st && st.sig !== a._sig) { delete S.checked[a.id]; if (S.loaded?.answers) $$('[name], ol.rank[data-name]', a).forEach((c) => { delete S.loaded.answers[c.name || c.dataset.name]; }); } });
   if (S.loaded?.answers) writeAnswers(S.loaded.answers);
   $$('doc-ask[test] ol.rank').forEach((ol) => { if (S.loaded?.answers?.[ol.dataset.name]) ol.dataset.moved = '1'; });
-  $$('main figure > svg').forEach((sv) => { headLinks(sv); const fr = h('div', { class: 'fig-frame' }); sv.replaceWith(fr); fr.append(sv); fitFigure(fr, sv, sv.viewBox?.baseVal?.width || sv.getBoundingClientRect().width || 720); drawKey(fr.parentElement, sv, signsOfFigure(sv)); });   // ubc: a hand-made figure gets the frame and the full-size view of a diagram
+  $$('main figure > svg').forEach((sv) => { headLinks(sv); const fr = h('div', { class: 'fig-frame' }); sv.replaceWith(fr); fr.append(sv); fitFigure(fr, sv, sv.viewBox?.baseVal?.width || sv.getBoundingClientRect().width || 720); drawKey(fr.parentElement, sv, signsOfFigure(sv)); });
   document.fonts.ready.then(() => $$('main svg').filter((sv) => $('.eg', sv)).forEach(markValues));
   window.addEventListener('beforeprint', () => { closeView(); $$('details').forEach((d) => { d.open = true; }); });
   outsideLinks(); holdPunctuation();
@@ -4433,7 +4365,7 @@ function boot() {
     bar = h('div', { class: 'nw-bar' }, menuButton(tocMk), h('button', { class: 'nw-next', hidden: '', onclick: nextAsk }), h('button', { class: 'nw-respond', onclick: openResponse }, T.respond));
     document.body.append(bar);
   } else { bar = null; const menu = menuButton(tocMk); if (tocMk) menu.style.display = 'block'; document.body.append(h('div', { class: 'nw-bar' }, menu)); }
-  if (!feedbackOff && 'IntersectionObserver' in window) {   // a decision counts as opened once most of it has been on screen for a moment, or the reader touches it
+  if (!feedbackOff && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { const a = en.target; clearTimeout(a._seenT); if (en.isIntersecting) a._seenT = setTimeout(() => markSeen(a), 900); }), { threshold: 0.4 });
     $$('doc-ask').forEach((a) => { io.observe(a); a.addEventListener('pointerdown', () => markSeen(a)); });
   }

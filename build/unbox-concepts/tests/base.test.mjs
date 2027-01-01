@@ -1,13 +1,14 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { open } from './browser.mjs';
 import { partNames, partsFolder } from '../page/build.mjs';
 import { WIDE_FONT, clickOn, forgetWhatThePageSaved, setFont, still, until as untilIn, visit } from './browser.mjs';
 import { skip } from './chrome-starts.mjs';
-import { discard, pageOf, workspace } from './workspace.mjs';
+import { discard, pageOf, skill, workspace } from './workspace.mjs';
 
 const part = (kind, name) => readFileSync(join(partsFolder(kind), name), 'utf8');
 const withoutCommentsAndStrings = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
@@ -94,6 +95,25 @@ test('what the reader leaves on a block has one name in each language, and the c
   assert.deepEqual(en.filter(({ value }) => OTHER_NAMES_OF_A_REMARK.en.test(value)).map(({ key, value }) => `${key}: ${value}`), []);
   assert.deepEqual(ru.filter(({ key }) => ['feedback', 'clearAsk', 'noMarks'].includes(key)).map(({ value }) => value), ['Замечание', 'без замечаний', 'Снять замечание?']);
   assert.deepEqual(en.filter(({ key }) => ['feedback', 'clearAsk', 'noMarks'].includes(key)).map(({ value }) => value), ['Remark', 'no remarks', 'Clear this remark?']);
+});
+
+const parsers = createRequire(import.meta.url)(join(skill, 'assets/page.js'));
+
+test('a relation there and a relation back are two straight lines with room between them, and the words of each stand beside its line and inside the drawing', () => {
+  const { routes } = parsers.layoutFlow(parsers.parseFlow('a = Image\nb = Container\n| a |\n| b |\na -> b : is saved together with its files as a new image\nb -> a : starts'));
+  assert.deepEqual(routes.map(({ pts }) => pts.length), [2, 2]);
+  const [there, back] = routes.map(({ pts }) => pts[0][0]);
+  assert.ok(Math.abs(there - back) >= 28, `${there} and ${back}`);
+  for (const { e, lx, pts } of routes) {
+    assert.ok(Math.abs(lx - pts[0][0]) >= e.tw / 2, `"${e.label}" stands on its line`);
+    assert.ok(lx - e.tw / 2 >= 0, `"${e.label}" starts outside the drawing`);
+  }
+});
+
+test('the first column of a call tree holds only the mark, so a line with a mark and a line without one have the same depth', () => {
+  const { nodes, errors } = parsers.parseCalls('main()\n~ serve()\n+   listen()\n    accept()\n-     close()');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(nodes.map(({ mark, name, depth }) => [mark, name, depth]), [[' ', 'main()', 0], ['~', 'serve()', 0], ['+', 'listen()', 1], [' ', 'accept()', 1], ['-', 'close()', 2]]);
 });
 
 const WIDE = [1440, 900], PHONE = [390, 800], NARROWEST = [320, 700];
@@ -337,6 +357,17 @@ describe('the base of a page', { skip }, () => {
     await openAll();
     assert.equal(await run("document.querySelector('#told .mc-now i')"), null);
     assert.equal(await run("document.querySelector('#untold .mc-now i').textContent"), 'Нажми на состояние');
+  });
+
+  test('a state machine starts at its first state after a reload, also when the page saved another one', async () => {
+    const now = () => run("document.querySelector('#graph [data-state].cur').dataset.state");
+    await load(TEXTS);
+    await openAll();
+    await run("document.querySelector('#graph .mc-ev:not([disabled])').click(); true");
+    assert.equal(await now(), 'running');
+    assert.ok(await until("Object.values(localStorage).some((value) => value.includes('\"graph\":\"running\"'))"));
+    await visit(page, urlOf(TEXTS), WIDE);
+    assert.equal(await now(), 'created');
   });
 
   test('a state machine, an editable schema and a pin speak the language of the page', async () => {

@@ -81,6 +81,16 @@ exited  -rm->    removed : rm
 
 Each event name is one word and is different for each arrow out of a state. Use 8 states at most. Place the states round a square, as above: when a way back runs beside the way there, one label covers the other, and the check does not see it.
 
+When one step shows in several views, such as a state, the command that causes it and the part that it changes, link them: a tap on a state then lights its place in each block. Write the links of a state before its `#`:
+
+```text
+state running seq 2 code run.sh:2 node proc  # The process runs.
+```
+
+- `seq 2` is the second message of the `doc-seq`, `code run.sh:2` is line 2 of the `doc-code` with `title="run.sh"`, and `node proc` is the box `proc` of a `doc-flow`. Use only the links that explain the step.
+- Link one machine and one `doc-seq` on a page. Put the linked blocks directly under the machine, and say in its `caption` what lights up.
+- Each link is a claim: the source says that this line, call or part belongs to this state.
+
 ```html
 <doc-seq label="docker pull: the calls in order" caption="Only the missing layers come down.">
 <script type="text/plain">

@@ -7,7 +7,6 @@ doc-note[tone="ok"]   { background: var(--green-soft); } doc-note[tone="ok"]::be
 doc-note[tone="idea"] { background: var(--purple-soft); } doc-note[tone="idea"]::before { content: "✦"; background: var(--purple); }
 doc-note > :last-child { margin-bottom: 0; }
 doc-note > strong:first-child { font-family: var(--sans); font-weight: var(--fw-title); margin-right: 6px; }
-/* ubc: a rule or invariant note — Folio concentric pocket with an inner crisp sheet and an ink section sign. */
 doc-note[tone="rule"] {
   padding: 5px;
   border: 1px solid var(--line);
@@ -47,7 +46,6 @@ doc-note[tone="rule"] .note-rule-mark {
   font: var(--fw-title) var(--fs-micro)/var(--lh-solid) var(--mono);
 }
 
-/* ubc: doc-aside — Folio editorial footnote / marginalia without breaking the main flow. */
 doc-aside {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
@@ -84,7 +82,6 @@ doc-aside > .as-body > strong:first-child {
   font-weight: var(--fw-title);
 }
 
-/* ubc: doc-contrast — two-column misconception vs reality block; stacks cleanly in narrow spaces. */
 doc-contrast {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
@@ -134,7 +131,6 @@ doc-contrast .ct-label {
   doc-contrast { border-color: CanvasText; }
 }
 
-/* ── doc-quote (provenance) ───────────────────────── */
 doc-quote { display: block; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; }
 doc-quote .q-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); }
 doc-quote .q-via { font-weight: var(--fw-title); font-size: var(--fs-micro); padding: 2px 6px; border-radius: var(--r-mark); background: var(--ink); color: var(--paper); }
@@ -146,7 +142,6 @@ doc-quote .q-head a { color: inherit; }
 doc-quote .q-body { padding: 10px 14px; font-size: var(--fs-small); } doc-quote .q-body > :last-child { margin-bottom: 0; }
 doc-quote[via="prompt"] .q-body, doc-quote[via="transcript"] .q-body { font-family: var(--mono); font-size: var(--fs-code); white-space: pre-wrap; } doc-quote .q-body { overflow-wrap: anywhere; }
 
-/* ── doc-code ─────────────────────────────────────── */
 doc-code { display: block; margin: 0 0 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--code-bg); overflow: hidden; container-type: inline-size; }
 doc-code > script { display: none; }
 .c-head { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font: var(--fw-text) var(--fs-code)/var(--lh-title) var(--mono); color: var(--ink-2); background: var(--sunk); border-bottom: 1px solid var(--line-2); min-height: 32px; }
@@ -177,7 +172,6 @@ doc-code[collapsed] .c-body { display: none; } doc-code[collapsed] .c-head { cur
 doc-code[collapsed] .c-head::after { content: var(--l-show, "show ▾"); margin-left: 10px; color: var(--accent); }
 doc-code .c-edit { width: 100%; min-height: 180px; border: 0; outline: 0; resize: vertical; background: var(--code-bg); color: var(--code-ink); font: var(--fw-text) var(--fs-code)/var(--lh-text) var(--mono); padding: 8px 14px; display: block; }
 doc-code .c-edited { color: var(--accent); margin-left: 8px; }
-/* tokens */
 .tk-c { color: var(--syn-comment); font-style: italic; } .tk-s { color: var(--syn-string); } .tk-n { color: var(--syn-number); }
 .tk-k { color: var(--syn-keyword); font-weight: var(--fw-medium); } .tk-f { color: var(--syn-function); } .tk-t { color: var(--syn-type); } .tk-p { color: var(--syn-punct); }
 

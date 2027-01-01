@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pageOf, skill, temporary } from './workspace.mjs';
 
-const { claimsOf, meaningsIn, nestingsIn, unexplainedIn } = await import(pathToFileURL(join(skill, 'scripts/claims.mjs')).href);
+const { claimsOf, meaningsIn, namelessArrowsIn, nestingsIn, unexplainedIn } = await import(pathToFileURL(join(skill, 'scripts/claims.mjs')).href);
 
 const MAP = 'reference/concepts.html', GLOSSARY = 'reference/glossary.html', COURSE = 'assets/course.js';
 const FIRST = 'lessons/0001-pod.html', SECOND = 'lessons/0002-service.html';
@@ -184,6 +184,17 @@ describe('the check of a whole course', () => {
     assert.deepEqual(claimsOf(drawn('doc-seq', 'participants: cli "docker" @run, reg "Registry" @ship\ncli -> reg : asks for layers')), ['docker → Registry: asks for layers']);
     assert.deepEqual(claimsOf(drawn('doc-machine', 'machine m initial wait\nstate wait\nstate run\nwait -start-> run : policy: yes\nrun -stop-> wait')), ['wait → run: policy: yes', 'run → wait: stop']);
     assert.deepEqual(claimsOf(arrow('', ' data-comment="Role gives rights"') + arrow('<g data-on="1" data-comment="App calls API">') + arrow('')), ['Role gives rights', 'App calls API']);
+  });
+
+  test('takes a line with a marker at its end for an arrow, also with no class of the page', () => {
+    const drawn = (line) => `<svg viewBox="0 0 9 9"><defs><marker id="head"><path d="M0 0 8 4 0 8z"/></marker></defs><path class="grid" d="M0 5H9"/>${line}</svg>`;
+    for (const head of ['marker-end="url(#head)"', 'marker-start="url(#head)"', 'style="stroke: red; marker-end: url(#head)"', "class='own link'"]) {
+      assert.deepEqual(claimsOf(drawn(`<path class="ln" d="M0 0H9" ${head} data-comment="Service routes traffic to Pod"/>`)), ['Service routes traffic to Pod'], head);
+      assert.equal(namelessArrowsIn(drawn(`<line x2="9" ${head}/>`)), 1, head);
+    }
+    assert.deepEqual(claimsOf(drawn('<g marker-end="url(#head)"><path d="M0 0H9" data-comment="App asks Model"/><g><path d="M9 3H0" data-comment="Model answers App"/></g></g>')), ['App asks Model', 'Model answers App']);
+    assert.equal(namelessArrowsIn(drawn('<g marker-end="url(#head)"><path d="M0 0H9"/><path d="M9 3H0"/></g><path d="M0 7H9"/>')), 2);
+    assert.equal(namelessArrowsIn(drawn('')), 0);
   });
 
   test('lists the relations of the state machine that CONCEPT-FORMAT.md shows, whatever spaces stand in a line', () => {

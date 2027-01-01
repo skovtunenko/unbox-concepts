@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1231.13" skillflow-version="2026.1230.1"
+skillflow 1.0 skill-version="2027.101.6" skillflow-version="2026.1230.1"
 
 context "Teach one topic over many sessions, from the map of the whole topic down to one concept at a time. The teaching workspace keeps the state." {
 	input request "use unbox concepts, with the topic and, optionally, the material, learning goal and workspace."

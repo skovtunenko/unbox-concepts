@@ -25,7 +25,7 @@ function buildResponse() {
   const ans = readAnswers(); const title = onOneLine($('h1')?.textContent || document.title);
   const L = [`# Re: ${title}`, `Page: ${inCode(pageAddress())}`, '', RULES, ''];
   const tests = $$('doc-ask[test]'); const asks = $$('doc-ask:not([test])'); let nChanged = 0;
-  if (tests.length) {   // ubc: the self-check, with the result of each question
+  if (tests.length) {
     const n = (k) => tests.filter((a) => testState(a) === k).length; const auto = tests.filter(testAuto).length;
     L.push('## Self-check', `Score: ${n('right')} of ${auto} right, checked by the page.` + (n('agent') ? ` ${n('agent')} for the agent to judge.` : '') + (n('todo') ? ` ${n('todo')} not checked.` : ''));
     tests.forEach((ask, i) => { const k = testState(ask); const open = k === 'todo' && testAnswered(ask); L.push(`${i + 1}. ${askQ(ask, i)} — ${open ? '_answered, not checked_' : k === 'todo' ? '_not answered_' : k === 'agent' ? '_for the agent to judge_' : '**' + k + '**'}`); if (k !== 'todo' || open) L.push(...testLines(ask)); });
@@ -51,7 +51,7 @@ function buildResponse() {
         else if (isText) s = String(v || '').trim() ? '\n' + verbatim(String(v)).join('\n') : null;
         else s = v ? inCode(String(v)) : null;
         if (s == null && own) s = ' _(empty: ask the reader what to take)_';
-        if (s == null) return;                                   // empty free-text adds nothing
+        if (s == null) return;
         const tag = isText ? `${nm.includes('.') ? nm.split('.').pop() : (names.length > 1 ? nm : 'note')}:` : names.length > 1 ? `${nm}: ` : '';
         let line = tag + s;
         if (ch && c.type === 'radio' && d != null) line += `  ✎ (was: ${optionLabel(nm, d)})`;

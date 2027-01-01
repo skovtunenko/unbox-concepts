@@ -128,4 +128,4 @@ It is built on two works of other people, and their licenses are in
   by Matt Pocock (MIT): the teaching method and the course files.
 - [html-plan](https://github.com/anthropics/claude-plugins-community/tree/main/html-plan)
   by Thariq Shihipar, from the plugin repository of
-  Anthropic (Apache-2.0): the script and the styles of the pages, changed here.
+  Anthropic (MIT): the script and the styles of the pages, changed here.

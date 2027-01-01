@@ -1,4 +1,4 @@
-/* ubc: the map page. The first drawing is the whole map. When the topic does not fit in it, each other drawing is the map of one part, and a box of the whole map opens it. A concept has one home: the box that links to its row or its lesson, which gives the box its id. The same concept on another map is a box that links to that home on this page: it stands with no fill. The band of the map of a part holds a small drawing of the whole map with that part lit, which goes back to it. */
+/* the map page. The first drawing is the whole map. When the topic does not fit in it, each other drawing is the map of one part, and a box of the whole map opens it. A concept has one home: the box that links to its row or its lesson, which gives the box its id. The same concept on another map is a box that links to that home on this page: it stands with no fill. The band of the map of a part holds a small drawing of the whole map with that part lit, which goes back to it. */
 const MAP_PAGE = /\/concepts(?:\.packed)?\.html$/;
 const MAP_BOX = 'svg a[href], svg [data-go]';
 const BOX_SHAPE = ':scope > :is(rect, path, ellipse, circle, polygon)';

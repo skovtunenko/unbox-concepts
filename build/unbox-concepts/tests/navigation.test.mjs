@@ -15,6 +15,57 @@ const WIDE = [1440, 900], NARROW = [360, 740], SMALLEST = [320, 640];
 const LESSON = 'lessons/0001-image.html', MAP = 'reference/concepts.html', GLOSSARY = 'reference/glossary.html', CHECK = 'lessons/0001-image-check.html';
 const COURSE = ['Concept map', 'Glossary', '01 Image', 'Self-check 01'];
 const js = (value) => JSON.stringify(value);
+const LINKED_BLOCKS = `<p>${'Text before the machine. '.repeat(60)}</p>
+<doc-machine id="life" name="ctr" label="One container" caption="Tap a state: its command and its part light up."><script type="text/plain">
+machine ctr initial created
+state created seq 1 code run.sh:1 node disk  # No process yet.
+state running seq 2 code run.sh:2 node proc final  # The process runs.
+created -start-> running : start
+</script></doc-machine>
+<doc-seq label="The commands" caption="One command changes one state."><script type="text/plain">
+participants: cli "docker", eng "Engine"
+cli -> eng : create
+cli -> eng : start
+</script></doc-seq>
+<p>${'Text between the blocks. '.repeat(200)}</p>
+<doc-code title="run.sh" lang="sh"><script type="text/plain">
+docker create --name api api:1.4.0
+docker start api
+</script></doc-code>
+<doc-flow label="The host" caption="What exists."><script type="text/plain">
+disk = Files
+proc = Process
+proc -> disk : writes
+</script></doc-flow>`;
+const LIVE_BLOCKS = `<doc-machine name="job"><script type="text/plain">
+machine job initial waiting
+state waiting code steps.go:2
+state working final
+waiting -start-> working
+trace all: start
+</script></doc-machine>
+<doc-code file="steps.go"><script type="text/plain">
+/* The first line of a comment
+   and the return on its second line. */
+return run()
+</script></doc-code>
+<doc-code id="request" lang="http"><script type="text/plain">
+GET / HTTP/1.1
+Host: example.com
+Accept: */*
+</script></doc-code>
+<doc-ask id="replay"><p>Which way?</p><label><input type="radio" name="replay" value="all" data-play="job.all" checked> All steps</label><label><input type="radio" name="replay" value="none"> No step</label></doc-ask>
+<doc-plan><doc-claim id="calls-of-run"><p><b>Calls</b> of the program.</p><doc-calls><script type="text/plain">
+run()  steps.go:3
+</script><script type="text/plain" data-excerpt="steps.go:3" data-start="3">run()</script></doc-calls><doc-claim id="code-of-run" at="steps.go:3"><p><b>Code</b> of the call.</p></doc-claim></doc-claim></doc-plan>
+<doc-calls id="touching" files><script type="text/plain">
+~ serve()  @ serve.go:1
++   **fresh()**  @ fresh.go:1
++   log()  @ log.go:3
+</script><script type="text/plain" data-excerpt="log.go:3" data-start="1">
+ * and the return of the caller
+ */
+return log()</script></doc-calls>`;
 
 const MENU_AT_THE_LEFT = /\.nw-toc\.rail|\.nw-theme\.rail|\.nw-toc-btn|\.has-toc|\.nw-mini\b/;
 const mediaRules = (css) => [...css.matchAll(/@media([^{]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(([, query, rules]) => ({ query, rules }));
@@ -71,6 +122,8 @@ describe('navigation of a course', { skip }, () => {
     writeFileSync(join(folder, 'lessons/0015-x.html'), lesson.replace('assets/course.js', 'big/course.js')); writeFileSync(join(folder, 'lessons/headings.html'), lesson.replace('assets/course.js', 'big/course.js').replace('</main>', Array.from({ length: 40 }, (_, i) => `<h2 id="part-${i}">Part ${i}</h2><p style="height:300px">Text.</p><p id="end-${i}">The end of part ${i}.</p>`).join('') + '</main>'));
     for (const n of [16, 17]) writeFileSync(join(folder, `lessons/00${n}-x.html`), lesson.replace('assets/course.js', 'big/course.js').replace('</main>', '<h2>One</h2><p>Text.</p><h2>Two</h2><p>Text.</p></main>'));
     writeFileSync(join(folder, 'lessons/folds.html'), lesson.replace(/<doc-plan>[\s\S]*<\/doc-plan>/, '<doc-plan><doc-claim id="one"><p><b>One</b> is first.</p><details id="fold"><summary>More</summary><p>Detail.</p></details></doc-claim></doc-plan>'));
+    writeFileSync(join(folder, 'lessons/linked.html'), lesson.replace(/<doc-plan>[\s\S]*<\/doc-plan>/, () => LINKED_BLOCKS));
+    writeFileSync(join(folder, 'lessons/live.html'), lesson.replace(/<doc-plan>[\s\S]*<\/doc-plan>/, () => LIVE_BLOCKS));
     writeFileSync(join(folder, 'lessons/cyrillic.html'), lesson.replaceAll('"image-layers"', '"слои"'));
     page = await open(urlOf(LESSON), folder, 'document.documentElement.dataset.nwReady', WIDE.join());
   });
@@ -110,6 +163,10 @@ describe('navigation of a course', { skip }, () => {
         assert.deepEqual(numbers, Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0'))); assert.ok(starts <= 1 && ends <= 1, js({ starts, ends })); assert.equal(gaps, 0); assert.equal(parts, 39);
       }
       await load(LESSON); assert.equal((await line('.nw-toc.rail')).parts, 0, 'one lesson has no line');
+    });
+
+    test('the contents under them name each concept of a lesson with its number', async () => {
+      await load(LESSON); assert.deepEqual(await links('.nw-toc.rail .nw-contents a.concept'), ['1 Dockerfile', '2 Image', '3 Container', '4 Registry']);
     });
 
     test('they stand at the same place on each page', async () => {
@@ -162,6 +219,12 @@ describe('navigation of a course', { skip }, () => {
       assert.equal(await atTheEnd(), true); assert.equal(await marked(), 'Part 39');
       await step(() => run("location.hash = '#end-38'")); assert.equal(await atTheEnd(), true); assert.equal(await marked(), 'Part 38');
       await step(() => run('scrollBy(0, -1500)')); assert.equal(await atTheEnd(), false); assert.equal(await marked(), await lastHeadingOverTheReadingLine());
+    });
+
+    test('before the first section reaches the reading line the contents mark it while it is on the screen, and nothing before that', async () => {
+      await load('lessons/headings.html'); const top = () => run("document.querySelector('#dockerfile').getBoundingClientRect().top / innerHeight");
+      assert.ok(await top() > 0.3 && await top() < 1, String(await top())); assert.equal(await marked(), 'Dockerfile');
+      await run("document.querySelector('main').style.paddingTop = '2000px'"); await page.passes(SETTLED_MS); assert.ok(await top() > 1); assert.equal(await marked(), null);
     });
 
     test('each section has an address that no other section of the course has: the lesson or the letter of the page, then the section', async () => {
@@ -227,6 +290,27 @@ describe('navigation of a course', { skip }, () => {
       await click('#image > .pl-row .pl-num'); assert.equal((await state()).pressed, '', 'one concept is folded, so no step is the present state'); await choose(1); assert.equal((await state()).pressed, 'Names');
     });
 
+    test('a click on a concept opens one level, and with Alt or Shift every concept under it too', async () => {
+      const clickWith = async (modifiers) => {
+        await load(LESSON); const [x, y] = await run("(() => { const e = document.querySelector('#image > .pl-row .pl-num'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()");
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x, y, modifiers, ...(type !== 'mouseMoved' && { button: 'left', clickCount: 1 }) });
+        return (await state()).open;
+      };
+      const NONE = 0, ALT = 1, SHIFT = 8;
+      assert.deepEqual([await clickWith(NONE), await clickWith(ALT), await clickWith(SHIFT)], ['image', 'image,image-layers,image-config', 'image,image-layers,image-config']);
+    });
+
+    test('the open concepts are open again after a reload', async () => {
+      await load(LESSON); await click('#image > .pl-row .pl-num'); await page.passes(LANDED_MS); await leave(() => page.send('Page.reload'));
+      assert.deepEqual(await state(), { pressed: '', open: 'image' });
+    });
+
+    test('a click on a call opens the concept with its code, also when the click draws the row again, and the row keeps its buttons with no pointer over it', async () => {
+      await load('lessons/live.html'); await click('#calls-of-run > .pl-row .pl-num'); await run("window.drawnFirst = document.querySelector('.cl-row')"); await click('.cl-row');
+      assert.equal(await run('window.drawnFirst.isConnected'), false); assert.equal((await state()).open, 'calls-of-run,code-of-run');
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 }); assert.equal(await run("getComputedStyle(document.querySelector('.cl-row .cl-acts')).display"), 'flex');
+    });
+
     test('a click on the line at the left of an open concept folds it, from any height, and its name stays on the screen', async () => {
       await load(LESSON, [1440, 400]); await click('#image > .pl-row .pl-num'); assert.equal(await isOpen('image'), true);
       await run("document.querySelector('#image > .pl-body > .pl-rail').scrollIntoView({ block: 'end' })"); await page.passes(LANDED_MS);
@@ -238,6 +322,47 @@ describe('navigation of a course', { skip }, () => {
     test('all details open the folded blocks of a concept too', async () => {
       await load('lessons/folds.html');
       await choose(2); assert.equal(await run("document.querySelector('#fold').open"), false); await choose(3); assert.equal(await run("document.querySelector('#fold').open"), true); assert.equal((await state()).pressed, 'All details'); await choose(2); assert.equal(await run("document.querySelector('#fold').open"), false);
+    });
+  });
+
+  describe('the state of a page that opens', () => {
+    const response = async () => { await click('.nw-respond'); const text = await run("document.querySelector('.nw-sheet pre').textContent"); await page.keys('<Esc>'); return text; };
+
+    test('a machine marks its line of a code block that stands after it, and an option that is chosen in the file plays nothing', async () => {
+      await load('lessons/live.html'); await page.passes(1000);
+      assert.equal(await run("document.querySelector('doc-machine').dataset.state"), 'waiting'); assert.deepEqual(await run("[...document.querySelectorAll('tr.mc-cur .ln')].map((line) => line.textContent)"), ['2']);
+    });
+
+    test('a state lights its message, its line and its box, and the page stays where the reader is, when it opens and after a tap', async () => {
+      const lit = () => run("[['.msg.mc-cur text', 'tr.mc-cur .src', '.node.mc-lit text'].map((place) => [...document.querySelectorAll(place)].map((one) => one.textContent).join()), scrollY]");
+      await load('lessons/linked.html', NARROW); await page.passes(1000); assert.deepEqual(await lit(), [['create', 'docker create --name api api:1.4.0', 'Files'], 0]);
+      await run("document.querySelector('#life').scrollIntoView({ block: 'center' })"); const before = await run('scrollY');
+      await click('#life .st[data-state=running] rect'); assert.deepEqual(await lit(), [['start', 'docker start api', 'Process'], before]);
+    });
+
+    test('a keyword on the second line of a comment has no colour of a keyword', async () => {
+      await load('lessons/live.html'); assert.deepEqual(await run("[...document.querySelectorAll('doc-code[file] .src')].map((line) => line.querySelector('.tk-k')?.textContent ?? null)"), [null, null, 'return']);
+    });
+
+    test('each line of a comment has the colour of a comment, and an address with stars gives none', async () => {
+      await load('lessons/live.html'); const comments = (block) => run(`[...document.querySelectorAll('${block} .src')].map((line) => line.querySelector('.tk-c')?.textContent === line.textContent)`);
+      assert.deepEqual(await comments('doc-code[file]'), [true, true, false]); assert.deepEqual(await comments('#request'), [false, false, false]);
+    });
+
+    test('a new call to a symbol that exists does not touch its file, and code that starts inside a comment has no colour of a keyword there', async () => {
+      await load('lessons/live.html'); assert.deepEqual(await run("[...document.querySelectorAll('#touching .cl-file .nm')].map((file) => file.textContent)"), ['fresh.go', 'serve.go']);
+      await click('#touching .cl-row.has-detail'); assert.deepEqual(await run("[...document.querySelectorAll('#touching .cl-ex .src')].map((line) => line.querySelector('.tk-k')?.textContent ?? null)"), [null, null, 'return']);
+    });
+
+    test('a click into the field of an option chooses it, and its text counts only while the option is chosen', async () => {
+      await load(LESSON); await click('#next textarea'); assert.equal(await run("document.querySelector('#next input[value=own]').checked"), true);
+      await page.send('Input.insertText', { text: 'the logs' }); assert.match(await response(), /the logs/);
+      await click('#next input[value=networks]'); assert.doesNotMatch(await response(), /the logs/);
+    });
+
+    test('an answer that the reader changed comes back after a reload and still counts as a change', async () => {
+      await load(LESSON); await click('#next input[value=networks]'); await page.passes(LANDED_MS); await leave(() => page.send('Page.reload'));
+      assert.deepEqual(await run("[document.querySelector('#next input:checked').value, document.querySelector('#next').classList.contains('changed')]"), ['networks', true]);
     });
   });
 

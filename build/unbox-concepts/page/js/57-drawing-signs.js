@@ -1,4 +1,4 @@
-/* ubc: what a drawing of the author gets with no work. A line with class="link" gets its arrow head. The pattern inside a shape is a second shape over the first one, because a pattern of SVG takes its colour from the place where it is defined: each colour has a pattern of its own. A sign of the author has its meaning in data-sign, and the key shows a small copy of the element with that meaning, so that the copy follows the theme and the styles of the course. */
+/* what a drawing of the author gets with no work. A line with class="link" gets its arrow head. The pattern inside a shape is a second shape over the first one, because a pattern of SVG takes its colour from the place where it is defined: each colour has a pattern of its own. A sign of the author has its meaning in data-sign, and the key shows a small copy of the element with that meaning, so that the copy follows the theme and the styles of the course. */
 const SHAPE = 'rect, path, ellipse, circle, polygon';
 const PATTERNS = {
   dots: { size: 6, mark: () => svg('circle', { cx: 3, cy: 3, r: 1.1 }) },

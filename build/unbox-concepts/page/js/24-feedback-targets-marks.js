@@ -1,4 +1,4 @@
-/* ubc: from here to openNote, the feedback on any element of the page. S.reqs, S.gone and S.comments keep it by the key of the element; REQS gives each action and its heading in the response, REASONS the reasons that the reader can add. */
+/* From here to openNote, the feedback on any element of the page. S.reqs, S.gone and S.comments keep it by the key of the element; REQS gives each action and its heading in the response, REASONS the reasons that the reader can add. */
 const REQS = [['unclear', 'Explain again'], ['deeper', 'Go deeper'], ['why', 'Explain why'], ['example', 'Give an example'], ['wider', 'Go wider'], ['similar', 'Show similar'], ['opposite', 'Show the opposite']];
 const REASONS = { unclear: [['simpler', 'use simpler words'], ['redraw', 'show it as a picture'], ['basics', 'the basics are missing'], ['tooGeneric', 'too generic'], ['tooSpecific', 'too specific'], ['verify', 'check it against the source']], gone: [['known', 'I know this'], ['offTopic', 'off topic']] };
 const HEAD_OF = Object.fromEntries([...REQS, ['gone', 'Remove']]);
@@ -47,10 +47,9 @@ const kindOf = (t) => KINDS.find(([s]) => t.matches(s));
 const keyOf = (t) => info.get(t).key, faceOf = (t) => info.get(t).face, refOf = (t) => val(info.get(t).label);
 const nameOf = (t) => val(info.get(t).name) || T[kindOf(t)[1]];
 const targetOf = (node) => { const from = node?.nodeType === 1 ? node : node?.parentElement; if (from?.closest('.nw-view')) return null; for (let n = from; n; n = n.parentElement || n.getRootNode().host) if (info.has(n)) return n; return null; };
-const inText = (t) => t.matches('a, .nw-phrase') && !t.closest('svg');   // ubc: a link in a drawing is a part of the drawing, not a word of a text
+const inText = (t) => t.matches('a, .nw-phrase') && !t.closest('svg');
 const pointOf = (node) => { const t = targetOf(node); return t && inText(t) ? targetOf(t.parentElement) : t; };
 const parentOf = (t) => { if (t === root) return null; if (isGroup(t)) return hostOf(membersOf(t)); const up = targetOf(t.parentElement || t.getRootNode().host); if (up && up !== root) return up; const s = sectionOf(t); return s && s !== t && info.has(s) ? s : root; };
-/* ubc: what a target covers. A heading covers its section: everything up to the next heading of its level or higher. A summary covers its folded block. Each other target covers what it holds. */
 const levelOf = (n) => +(n.matches('h2, h3, h4') && n.tagName[1]);
 function scopeOf(t) {
   if (isGroup(t)) return membersOf(t); if (t.matches('summary')) return [t.parentElement]; const level = levelOf(t); if (!level) return [t];
@@ -84,12 +83,12 @@ function linesOf(t) {
     const row = rows.find((w) => q.top < w.bottom - 4 && q.bottom > w.top + 4); if (row) { row.left = Math.min(row.left, left); row.right = Math.max(row.right, right); row.top = Math.min(row.top, q.top); row.bottom = Math.max(row.bottom, q.bottom); } else rows.push({ left, right, top: q.top, bottom: q.bottom }); });
   return rows.length ? rows : [own.getBoundingClientRect()];
 }
-const unframed = (n) => { const s = getComputedStyle(n); return !parseFloat(s.borderTopWidth) && s.backgroundColor === 'rgba(0, 0, 0, 0)'; };   // ubc: a block with no border and no ground: its text stands at the very edge of its box
+const unframed = (n) => { const s = getComputedStyle(n); return !parseFloat(s.borderTopWidth) && s.backgroundColor === 'rgba(0, 0, 0, 0)'; };
 const boxOf = (part) => { const q = part.map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height); return { left: Math.min(...q.map((r) => r.left)), right: Math.max(...q.map((r) => r.right)), top: Math.min(...q.map((r) => r.top)), bottom: Math.max(...q.map((r) => r.bottom)) }; };
 function tint(t) {
   if (isGroup(t)) return frames(membersOf(t).filter(shown)).map((n) => { n._of = t; n.classList.toggle('gone', !!S.gone[keyOf(t)]); return n; });
   const wide = t !== root && (levelOf(t) || t.matches('summary')) && scopeOf(t), whole = !!wide || !isText(t) && !faceOf(t).closest('svg');
-  const x = t === root ? 20 : wide ? 10 : whole ? (unframed(faceOf(t)) ? 10 : 0) : 3, y = whole ? Math.min(x, t === root ? 20 : wide ? 10 : 6) : 1, row = faceOf(t).closest('.pl-row'), z = row ? +getComputedStyle(row).zIndex + 1 : '';   // ubc: the row of a concept has a ground of its own, so its tint stands above it
+  const x = t === root ? 20 : wide ? 10 : whole ? (unframed(faceOf(t)) ? 10 : 0) : 3, y = whole ? Math.min(x, t === root ? 20 : wide ? 10 : 6) : 1, row = faceOf(t).closest('.pl-row'), z = row ? +getComputedStyle(row).zIndex + 1 : '';
   return (wide ? [boxOf(wide)] : linesOf(t)).map((q) => { const n = h('div', { class: 'nw-tint' + (whole ? ' whole' : '') + (t !== root && S.gone[keyOf(t)] ? ' gone' : '') }); n._of = t; Object.assign(n.style, { left: q.left + scrollX - x + 'px', top: q.top + scrollY - y + 'px', width: q.right - q.left + 2 * x + 'px', height: q.bottom - q.top + 2 * y + 'px', zIndex: z }); return n; });
 }
 
@@ -143,7 +142,6 @@ function toggle(t, kind) {
   said.textContent = nameOf(t) + ': ' + (picks(key).map((k) => T[k]).join(', ') || T.noMarks); learnt(); save(); return !was;
 }
 
-/** ubc: the small cross on a mark. It takes the comment and all actions of the element away, after a dialog where Enter clears and Esc keeps. */
 function askClear(t) {
   closePop(); t = live(t); if (!t) return; const key = keyOf(t);
   const box = h('dialog', { class: 'nw-ask', 'aria-labelledby': 'nw-ask-title', onclick: (e) => { if (e.target === box) box.close(); }, onclose: () => box.remove() },

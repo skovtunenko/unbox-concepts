@@ -1,4 +1,4 @@
-/* ubc: a link to another site is a box that never breaks at the end of a line, with the host inside when it is the first link to that host in its text; a link inside the course is underlined text */
+/* A link to another site is a box that never breaks at the end of a line, with the host inside when it is the first link to that host in its text; a link inside the course is underlined text */
 .nw-held { white-space: nowrap; } .nw-held > * { white-space: normal; } .nw-held:not(td *) :is(a.nw-ext, code) { max-width: calc(100% - .6em); }
 a.nw-ext { display: inline-block; max-width: 100%; line-height: var(--lh-head); padding: 0 6px; border: 1px solid var(--rim); border-radius: var(--r-chip); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) var(--edge), transparent); }
 @media (hover: hover) { a.nw-ext:hover { border-color: var(--rim-hover); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) var(--edge-hover), transparent); } }

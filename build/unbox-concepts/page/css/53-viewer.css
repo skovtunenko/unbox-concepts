@@ -1,4 +1,4 @@
-/* ubc: the view of a drawing or a mock on the full screen: the Expand button of a card, the dialog, its bar, the stage, the line of the state of a machine over the stage, and the caption.
+/* The view of a drawing or a mock on the full screen: the Expand button of a card, the dialog, its bar, the stage, the line of the state of a machine over the stage, and the caption.
    The icons are masks and not svg elements: the dialog stands inside the card, and a rule of a course for the svg of a drawing must not reach an icon. */
 .nw-view-i {
   flex: none;

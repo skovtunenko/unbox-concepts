@@ -50,6 +50,10 @@ describe('the messages of the check', () => {
   });
 });
 
+test('the page opens no dialog of the browser, because the viewer of artifacts blocks each one', () => {
+  assert.deepEqual(readFileSync(join(skill, 'assets/page.js'), 'utf8').match(/\b(?:alert|confirm|prompt)\(/g), null);
+});
+
 const hasBun = spawnSync('bun', ['-v']).status === 0;
 
 describe('the two runtimes', { skip: !hasBun && 'Bun is not installed' }, () => {

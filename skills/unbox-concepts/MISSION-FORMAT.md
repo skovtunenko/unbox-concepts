@@ -6,7 +6,7 @@
   - If the user wants a self-check page with each lesson: questions that the page checks, with the answers sent back to you.
 - **Ask about self-check one time.** Record `yes` or `no`, and change it only when the user says so.
 - **One mission per workspace.** Two unrelated topics are two workspaces.
-- **The questions are the user's.** Keep their words and add none of your own. The facts of the topic answer a question: "What restarts a failed Pod?" beats "learn Kubernetes".
+- **The questions are the user's.** Keep their words and add none of your own. The facts of the topic answer each one, such as "What restarts a failed Pod?"
 - **One screen at most.**
 
 ```md

@@ -1,4 +1,4 @@
-/* ubc: the theme of the page. The reader chooses "as the system", light or dark: at the foot of the menu at the left, or in the ☰ menu. The choice is kept for every page of the course, and a page in a frame shows the theme of the page around it. The colours of both themes are in css/00-tokens-themes.css. */
+/* the theme of the page. The reader chooses "as the system", light or dark: at the foot of the menu at the left, or in the ☰ menu. The choice is kept for every page of the course, and a page in a frame shows the theme of the page around it. The colours of both themes are in css/00-tokens-themes.css. */
 const THEME_KEY = 'nw:theme';
 const THEMES = ['system', 'light', 'dark'];
 const THEME_LABEL = { system: 'themeSystem', light: 'themeLight', dark: 'themeDark' };

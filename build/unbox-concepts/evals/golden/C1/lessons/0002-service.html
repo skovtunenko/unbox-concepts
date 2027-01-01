@@ -27,17 +27,17 @@
 <a class="bx" data-group="app" href="0001-pod.html" data-comment="Client Pod"><rect x="24" y="358" width="110" height="48" rx="7"/><text class="h" x="79" y="387" text-anchor="middle">Client Pod</text></a>
 <a class="bx" data-group="net" href="#cluster-ip" data-comment="Network rules"><rect x="270" y="358" width="140" height="48" rx="7"/><text class="h" x="340" y="379" text-anchor="middle">Network rules</text><text class="s" x="340" y="395" text-anchor="middle">in Linux</text></a>
 <a class="bx" data-group="app" href="0001-pod.html" data-comment="Backend Pod"><rect x="600" y="358" width="150" height="48" rx="7"/><text class="h" x="675" y="379" text-anchor="middle">Backend Pod</text><text class="s" x="675" y="395" text-anchor="middle">on any Node</text></a>
-<path class="ln" d="M226 137 H408" marker-end="url(#s1)"/>
+<path class="ln" d="M226 137 H408" data-comment="Service selects Pods for the list in EndpointSlice" marker-end="url(#s1)"/>
 <text class="v" x="317" y="131" text-anchor="middle">selects Pods</text><text class="v" x="317" y="154" text-anchor="middle">for the list</text>
-<path class="ln" d="M340 276 V182" marker-end="url(#s1)"/>
+<path class="ln" d="M340 276 V182" data-comment="kube-proxy watches the records of Service and EndpointSlice" marker-end="url(#s1)"/>
 <text class="v" x="348" y="217" text-anchor="start">watches records</text>
-<path class="ln" d="M340 322 V356" marker-end="url(#s1)"/>
+<path class="ln" d="M340 322 V356" data-comment="kube-proxy builds Network rules" marker-end="url(#s1)"/>
 <text class="v" x="348" y="343" text-anchor="start">builds</text>
-<path class="ln" d="M136 382 H268" marker-end="url(#s1)"/>
+<path class="ln" d="M136 382 H268" data-comment="Client Pod connects to clusterIP, which Network rules handle" marker-end="url(#s1)"/>
 <text class="v" x="202" y="376" text-anchor="middle">connects to</text><text class="v" x="202" y="398" text-anchor="middle">clusterIP</text>
-<path class="ln" d="M412 382 H598" marker-end="url(#s1)"/>
+<path class="ln" d="M412 382 H598" data-comment="Network rules forward to the IP and port of Backend Pod" marker-end="url(#s1)"/>
 <text class="v" x="505" y="376" text-anchor="middle">forward to</text><text class="v" x="505" y="398" text-anchor="middle">the Pod IP and port</text>
-<path class="ln" d="M548 137 H675 V356" marker-end="url(#s1)"/>
+<path class="ln" d="M548 137 H675 V356" data-comment="EndpointSlice stores the address of Backend Pod" marker-end="url(#s1)"/>
 <text class="v" x="667" y="260" text-anchor="end">stores address</text>
 <g data-comment="Counts at line ends"><text class="v n" x="242" y="154" text-anchor="start">1</text><text class="v n" x="404" y="154" text-anchor="end">N</text><text class="v n" x="334" y="273" text-anchor="end">1</text><text class="v n" x="334" y="197" text-anchor="end">N</text><text class="v n" x="140" y="398" text-anchor="start">N</text><text class="v n" x="264" y="398" text-anchor="end">1</text><text class="v n" x="418" y="398" text-anchor="start">1</text><text class="v n" x="594" y="398" text-anchor="end">N</text><text class="v n" x="554" y="152" text-anchor="start">1</text><text class="v n" x="681" y="351" text-anchor="start">N</text></g>
 </svg>
@@ -81,9 +81,9 @@ pod -> cli : reply
 <g class="bx" data-group="app" data-comment="Pod with the matching label"><rect x="350" y="10" width="280" height="50" rx="7"/><text class="h" x="490" y="31" text-anchor="middle">Pod with the matching label</text><text class="m eg" x="490" y="49" text-anchor="middle">app: orders</text></g>
 <g class="bx" data-group="app" data-comment="Pod with an extra label"><rect x="350" y="80" width="280" height="50" rx="7"/><text class="h" x="490" y="101" text-anchor="middle">Pod with a match and an extra label</text><text class="m eg" x="490" y="119" text-anchor="middle">app: orders, version: v2</text></g>
 <g class="bx" data-group="app" data-comment="Pod with a different value"><rect x="350" y="150" width="280" height="50" rx="7"/><text class="h" x="490" y="171" text-anchor="middle">Pod with a different value</text><text class="m eg" x="490" y="189" text-anchor="middle">app: payments</text></g>
-<path class="ln" d="M162 98 H250 V35 H348" marker-end="url(#s2)"/>
+<path class="ln" d="M162 98 H250 V35 H348" data-comment="selector matches Pod with the matching label" marker-end="url(#s2)"/>
 <text class="v" x="299" y="29" text-anchor="middle">matches</text>
-<path class="ln" d="M162 105 H348" marker-end="url(#s2)"/>
+<path class="ln" d="M162 105 H348" data-comment="selector matches Pod with an extra label" marker-end="url(#s2)"/>
 <text class="v" x="299" y="99" text-anchor="middle">matches</text>
 </svg>
       <figcaption>A Pod must have every label in the selector. Extra labels are fine. The third Pod gets no traffic from this Service.</figcaption></figure>
@@ -139,8 +139,8 @@ hostnames-ytpni   IPv4          9376    <b>10.244.0.5,10.244.0.6,10.244.0.7</b><
 <g class="bx" data-group="app" data-comment="Client Pod"><rect x="10" y="20" width="120" height="50" rx="7"/><text class="h" x="70" y="49" text-anchor="middle">Client Pod</text></g>
 <g class="bx" data-group="net" data-comment="Service"><rect x="260" y="20" width="120" height="50" rx="7"/><text class="h" x="320" y="49" text-anchor="middle">Service</text></g>
 <g class="bx" data-group="app" data-comment="Process in Pod"><rect x="510" y="20" width="120" height="50" rx="7"/><text class="h" x="570" y="49" text-anchor="middle">Process in Pod</text></g>
-<path class="ln" d="M132 45 H258" marker-end="url(#s3)"/><text class="v" x="195" y="39" text-anchor="middle">to port</text><text class="m eg" x="195" y="62" text-anchor="middle">80</text>
-<path class="ln" d="M382 45 H508" marker-end="url(#s3)"/><text class="v" x="445" y="39" text-anchor="middle">to targetPort</text><text class="m eg" x="445" y="62" text-anchor="middle">8080</text>
+<path class="ln" d="M132 45 H258" data-comment="Client Pod connects to the port of Service" marker-end="url(#s3)"/><text class="v" x="195" y="39" text-anchor="middle">to port</text><text class="m eg" x="195" y="62" text-anchor="middle">80</text>
+<path class="ln" d="M382 45 H508" data-comment="Service sends traffic to the targetPort of Process in Pod" marker-end="url(#s3)"/><text class="v" x="445" y="39" text-anchor="middle">to targetPort</text><text class="m eg" x="445" y="62" text-anchor="middle">8080</text>
 </svg>
       <figcaption>This resembles <code>docker run -p 80:8080</code>, but port 80 belongs to the Service address rather than to the host.</figcaption></figure>
       <ul>

@@ -1,5 +1,4 @@
 @media (min-width: 641px) and (max-width: 860px) and (hover: hover) { body { padding-left: 44px; } }
-/* ubc: on a phone or a touch screen the circles have a column of their own at the right, and the window is a sheet */
 @media (max-width: 640px), (hover: none) {
   body { padding-right: 36px; padding-bottom: 60vh; } .nw-tag { width: 30px; height: 30px; font-size: var(--fs-small); } .nw-tag .nw-i { width: 18px; height: 18px; } .nw-tag::after { inset: -7px -2px; }
   .nw-hint { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } .nw-hint .nw-btn { min-height: 44px; }

@@ -71,7 +71,7 @@ describe('the response that the reader gives to the agent', { skip }, () => {
   const write = (text) => run(`(() => { const t = document.querySelector('.nw-pop textarea'); t.value = ${js(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   const act = (...numbers) => run(`${js(numbers)}.forEach((n) => document.querySelector('.nw-sign:nth-child(' + n + ')').click()); true`);
   const close = () => run("document.querySelector('.nw-pop .primary').click(); true");
-  const commentOnLink = async (selector, text) => {
+  const commentWithTheMouse = async (selector, text) => {
     const [x, y] = await run(`(() => { const link = document.querySelector(${js(selector)}); link.scrollIntoView({ block: 'center', behavior: 'instant' }); const box = link.getBoundingClientRect(); return [box.left + 8, box.top + 8]; })()`);
     await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     assert.ok(await until(page, "!!document.querySelector('.nw-plus.show')"), `no "+" at ${selector}`);
@@ -131,9 +131,20 @@ describe('the response that the reader gives to the agent', { skip }, () => {
     assert.equal(text.match(/Twice/g).length, 1);
   });
 
+  test('the response of a Russian page has the English words that the agent reads', async () => {
+    writeFileSync(file, PAGE.replace('lang="en"', 'lang="ru"'));
+    await visit(page, pathToFileURL(file).href, [1200, 900]);
+    assert.equal(await run("document.querySelector('.nw-respond').textContent.match(/[а-яё]/i) !== null"), true);
+    await openOn(on('#intro'));
+    await act(1);
+    await write('Why');
+    await close();
+    assert.match(await response(), /\n## Remark 1 of 1\nPlace: [^\n]+\nSource: [^\n]+\nAction: Explain again\nComment:\n```text\nWhy\n/);
+  });
+
   test('each source stands in the file as it is written, and leads to one element also when names repeat', async () => {
     for (const n of [0, 1, 2, 3]) await comment(on('g[data-comment]', n), `arrow ${n}`);
-    await commentOnLink('#first-registry', 'box');
+    await commentWithTheMouse('#first-registry', 'box');
     const sources = readRemarks(await response()).map((one) => one.lines.find((line) => line.startsWith('Source: ')));
     assert.equal(sources.length, 5);
     assert.deepEqual(sources.filter((line) => line.includes('number')).map((line) => line.match(/number (\d) of (\d)$/).slice(1).join()), ['1,4', '2,4', '3,4', '4,4']);
@@ -149,7 +160,7 @@ describe('the response that the reader gives to the agent', { skip }, () => {
   });
 
   test('a name has a space between the lines of a box, the title of its drawing, and no word of a button', async () => {
-    await commentOnLink('#second-registry', 'box');
+    await commentWithTheMouse('#second-registry', 'box');
     await comment(on('figure', 0), 'drawing');
     await comment(on('table tr', 0), 'row');
     const places = readRemarks(await response()).map((one) => one.lines[0]);
@@ -198,6 +209,7 @@ describe('the response that the reader gives to the agent', { skip }, () => {
     beforeEach(() => load(BLOCKS));
 
     test('a changed number and a changed choice stand on one line with the sign of a change, and only free text has fences', async () => {
+      assert.doesNotMatch(await response(), /name:/);
       await run(`(() => { for (const [name, value] of [['count', '9'], ['mode', 'fast'], ['name', 'Ann']]) { const c = document.querySelector('[name="how.' + name + '"]'); c.value = value; c.dispatchEvent(new Event('input', { bubbles: true })); } return true; })()`);
       const text = await response();
       assert.ok(text.includes('1. How many?\n   → how.count: `9`  ✎\n   → how.mode: `fast`  ✎\n   → name:\n```text\nAnn\n```\n'), text);
@@ -228,6 +240,14 @@ describe('the response that the reader gives to the agent', { skip }, () => {
       assert.deepEqual(await statuses(), { fact: true, item: false, section: false, kept: false });
       await reload(BLOCKS.replace('<h2>Facts', '<p>One more.</p><h2>Facts'), 'kept');
       assert.deepEqual(await statuses(), { fact: false, item: false, section: true, kept: false });
+    });
+
+    test('a comment on the heading of a fold covers what the fold holds', async () => {
+      const withFold = (inside) => BLOCKS.replace('<h2>Facts', `<details><summary id="fold">Why?</summary><p>${inside}</p></details><h2>Facts`);
+      await load(withFold('Because of a rule.'));
+      await commentWithTheMouse('#fold', 'the fold');
+      await reload(withFold('Because of a law.'), 'the fold');
+      assert.deepEqual(await statuses(), { 'the fold': true });
     });
 
     test('a comment that an older page saved keeps its place and gets no false status', async () => {

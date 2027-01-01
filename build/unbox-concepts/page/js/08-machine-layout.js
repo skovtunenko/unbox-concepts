@@ -41,7 +41,6 @@ NW.parseMachine = function parseMachine(text) {
   return m;
 };
 
-/** Layer states left→right by BFS distance from initial; branches stack vertically. Returns { W, H, pos:{id:[x,y]}, NW: width, NH } */
 NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
   const ids = m.order; if (!ids.length) return { W: 0, H: 0, pos: {} };
   const longest = Math.max(...ids.map((id) => columnsOf(m.states[id].label)));
@@ -51,11 +50,9 @@ NW.layoutMachine = function layoutMachine(m, dir = 'LR') {
   if (m.grid?.length) { const pos = {}; let W = 0, H = 0; m.grid.forEach((row, r) => row.forEach((id, c) => { if (!id) return; const x = PAD + c * (NWID + GX), y = PAD + r * (NH + GY); pos[id] = [x, y]; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); })); return { W, H: H + 8, pos, NW: NWID, NH, GX, GY, dir: 'LR', grid: true }; }
   const depth = { [m.initial]: 0 }; const q = [m.initial]; while (q.length) { const u = q.shift(); m.events.forEach((e) => { if (e.from === u && depth[e.to] == null) { depth[e.to] = depth[u] + 1; q.push(e.to); } }); }
   ids.forEach((id) => { if (depth[id] == null) depth[id] = 0; });
-  // detours: a state that only bounces back to the state it came from (sending ⇄ failed) sits under its source, not in the next column
   const under = {}; ids.forEach((id) => { const outs = m.events.filter((e) => e.from === id && e.to !== id), ins = m.events.filter((e) => e.to === id && e.from !== id); const srcs = [...new Set(ins.map((e) => e.from))]; if (srcs.length === 1 && outs.length && outs.every((e) => e.to === srcs[0]) && id !== m.initial) { under[id] = srcs[0]; depth[id] = depth[srcs[0]]; } });
   const layers = []; ids.forEach((id) => { if (!under[id]) (layers[depth[id]] ||= []).push(id); });
   Object.entries(under).forEach(([id, src]) => { const l = layers[depth[src]]; const k = l.indexOf(src); l.splice(k + 1, 0, id); });
-  // order within a layer: keep the "trunk" (first event's target) on top; finals sink to the bottom-most row after their sources
   for (let li = 1; li < layers.length; li++) { const prevPos = {}; layers[li - 1].forEach((id, k) => (prevPos[id] = k)); layers[li].sort((a, b) => { const pa = m.events.filter((e) => e.to === a && prevPos[e.from] != null).map((e) => prevPos[e.from]); const pb = m.events.filter((e) => e.to === b && prevPos[e.from] != null).map((e) => prevPos[e.from]); const ba = pa.length ? Math.min(...pa) : 99, bb = pb.length ? Math.min(...pb) : 99; const ia = m.events.findIndex((e) => e.to === a && prevPos[e.from] != null), ib = m.events.findIndex((e) => e.to === b && prevPos[e.from] != null); return ba - bb || ia - ib; }); Object.entries(under).forEach(([id, src]) => { const l = layers[li]; if (l.includes(id)) { l.splice(l.indexOf(id), 1); l.splice(l.indexOf(src) + 1, 0, id); } }); }
   const pos = {}; let W = 0, H = 0;
   if (dir === 'TB') { const GXt = clamp(Math.ceil(evLen * 3.4 + 24), 40, 120), GYt = clamp(Math.ceil(evLen * 0 + 56), 56, 80); layers.forEach((l, li) => l.forEach((id, k) => { const x = PAD + k * (NWID + GXt), y = PAD + li * (NH + GYt); pos[id] = [x, y]; W = Math.max(W, x + NWID + PAD); H = Math.max(H, y + NH + PAD); })); return { W, H, pos, NW: NWID, NH, GX: GXt, GY: GYt, dir }; }
