@@ -3,7 +3,7 @@ const BOX = 'a.nw-ext, :not(pre) > code', LOOSE = 'a, b, strong, em, i, mark';
 const CLOSES = /^[.,;:!?…)\]}»”’"%]+/, OPENS = /[([{«“„‘"]+$/;
 function outsideLinks() {
   const named = new Map();
-  $$('a[href]').filter((a) => !a.closest('svg, .nw-toc, .eg-head') && otherSite(a)).forEach((a) => {
+  $$('a[href]').filter((a) => !a.closest('svg, .nw-toc, .nw-made, .eg-head') && otherSite(a)).forEach((a) => {
     const host = a.hostname.replace(/^www\./, ''), text = a.closest('p, li, td, dd') || a.parentElement;
     const hosts = named.get(text) || named.set(text, new Set()).get(text);
     a.classList.add('nw-ext');

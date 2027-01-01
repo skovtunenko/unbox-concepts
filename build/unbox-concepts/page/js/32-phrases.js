@@ -8,11 +8,12 @@ function wrapPhrase(range, host, key, text) {
   return target(span, key, () => `${refOf(host)} › phrase “${onOneLine(text)}”${whichOf(host, JSON.parse(key.slice(3))[1], text)}`, { name: `«${text.length > 28 ? text.slice(0, 27) + '…' : text}»` });
 }
 function dropPhrases() { dropGroups(); $$('.nw-phrase').forEach((p) => { if (p === opened || !info.has(p) || signs(keyOf(p)).length) return; const up = p.parentNode; p.replaceWith(...p.childNodes); up.normalize(); }); }
+const stoodAmongEqualWords = (key) => partsOf(key)[0].places[0].name.endsWith(' there');
 function restorePhrases() {
   markKeys('ph:').forEach((key) => {
     if (all().some((t) => keyOf(t) === key)) return;
     const [hostKey, start, text] = JSON.parse(key.slice(3)); const host = all().find((t) => keyOf(t) === hostKey); if (!host) return;
-    const whole = faceOf(host).textContent, from = whole.startsWith(text, start) ? start : timesIn(whole, text) === 1 ? whole.indexOf(text) : -1; if (from < 0) return;
+    const whole = faceOf(host).textContent, from = whole.startsWith(text, start) ? start : timesIn(whole, text) === 1 && !stoodAmongEqualWords(key) ? whole.indexOf(text) : -1; if (from < 0) return;
     const walk = document.createTreeWalker(faceOf(host), NodeFilter.SHOW_TEXT), range = document.createRange(); let at = 0, n;
     while ((n = walk.nextNode())) { const end = at + n.length; if (from >= at && from < end) range.setStart(n, from - at); if (from + text.length <= end) { range.setEnd(n, from + text.length - at); break; } at = end; }
     wrapPhrase(range, host, key, text);

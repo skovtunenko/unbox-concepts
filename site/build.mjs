@@ -26,6 +26,7 @@ const version = readFileSync(join(skill, "SKILL.md"), "utf8").match(/^  version:
 const runtime = readFileSync(join(skill, "assets/page.js"), "utf8");
 const taken = (what, pattern) => new Function(`return ${runtime.match(pattern)?.[1] ?? stop(`page.js has no ${what} where the build looks for it`)}`)();
 const labels = taken("English labels", /^  en: (\{.*\}),$/m), asked = taken("list of actions", /^const REQS = (\[\[.*\]\]);$/m);
+const logo = taken("logo", /^const LOGO = ('.*');$/m), tabIcon = taken("icon of the tab", /^const TAB_ICON = ('.*');$/m);
 const actions = [...asked, ["gone", "Remove"]], answers = JSON.parse(source("answers.json"));
 const without = actions.filter(([key]) => !answers[key]).map(([key]) => key), old = Object.keys(answers).filter((key) => !actions.some(([one]) => one === key));
 if (without.length) stop(`answers.json has no answer for the action ${without.join(", ")} of the skill`);
@@ -88,8 +89,9 @@ const exampleParts = {progress, taught: taught.map(({name}) => name).join(" and 
 const exampleLine = `<p class="example-line" data-comment="This is an example"><b>Example</b><span>The first ${taught.length} lessons of a longer course, made with the Unbox Concepts skill</span></p>`;
 const goesOn = `<aside class="goes-on" data-comment="To be continued"><div><b>To be continued</b><p>The next lesson can open ${next.slice(0, 3).join(", ")} or one of ${next.length - 3} more topics.</p></div><div><a class="start" href="../reference/next.html#yours">Map your own topic</a><a href="../reference/next.html">See what comes next</a></div></aside>`;
 const asExample = (html) => html.replace(/<script src="\.\.\/assets\/course\.js">/, '<link rel="stylesheet" href="../assets/example.css">$&').replace("<header>", `<header>\n  ${exampleLine}`);
-const home = filled(source("home.html"), {map: wholeMap, wholeCourse, strip: worksNav("unbox-concepts")});
-out["index.html"] = page("", h1(home), home, `<link rel="stylesheet" href="assets/home.css"><style>${worksCss}\n${courseStyle}</style><meta name="generator" content="Unbox Concepts ${version}">`);
+const home = filled(source("home.html"), {logo: `<svg class="nw-logo" viewBox="0 0 32 32" aria-hidden="true">${logo}</svg>`, map: wholeMap, wholeCourse, strip: worksNav("unbox-concepts")});
+out["index.html"] = page("", h1(home), home, `<link rel="stylesheet" href="assets/home.css"><style>${worksCss}\n${courseStyle}</style>`);
+out["assets/logo.svg"] = tabIcon;
 for (const file of readdirSync(join(here, "assets"))) out[`assets/${file}`] = source(`assets/${file}`);
 out["assets/course.js"] = out["assets/course.js"].replace(/(window\.GROUPS = \[.*)\];/, `$1, ${courseGroups}];`);
 
@@ -106,7 +108,8 @@ out["examples/kubernetes/assets/example.css"] = filled(source("example/example.c
 for (const [path] of coursePages) out[`examples/kubernetes/${path}`] = asExample(inCourse(path)).replace("</main>", `${goesOn}\n</main>`);
 const nextPage = filled(source("example/next.html"), exampleParts);
 out["examples/kubernetes/reference/next.html"] = asExample(page("../", h1(nextPage), nextPage, '<link rel="stylesheet" href="../assets/course.css">').replace(/<link rel="stylesheet" href="[^"]*try\.css">|<script src="[^"]*try\.js"><\/script>/g, ""));
-for (const [name, text] of Object.entries(out)) {
+for (const [name, made] of Object.entries(out)) {
+  const text = made.includes('assets/page.js"') ? made.replace("</title>", `</title><meta name="generator" content="Unbox Concepts ${version}">`) : made;
   const secret = text.match(/\p{Script=Cyrillic}+|sergio|\/Users\/[^"\s]*/iu);
   if (secret) stop(`${name} holds "${secret[0]}": the website is in English and has no personal data`);
   mkdirSync(dirname(join(site, name)), {recursive: true});

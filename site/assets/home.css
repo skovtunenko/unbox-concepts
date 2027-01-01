@@ -24,6 +24,7 @@ body:has(> .works) .nw-toc.rail { padding-top: 56px; }
 .mast, .demo-head { justify-content: space-between; }
 .mast { margin-bottom: 12px; }
 .mast h1 { margin: 0; }
+.mast .nw-logo { width: 44px; height: 44px; }
 .kind { margin-right: auto; padding: 5px 10px; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font: var(--fw-title) var(--fs-small)/var(--lh-solid) var(--sans); }
 .mast .repo, .mast .repo[data-host] { display: inline-flex; gap: 7px; align-items: center; padding: 9px 12px; font-size: var(--fs-small); font-weight: var(--fw-title); }
 .mast .repo[data-host]::after { display: none; }
@@ -55,7 +56,7 @@ main h2 { margin-top: 24px; }
 .k8s .place rect:first-of-type { stroke: var(--accent); stroke-width: 4; }
 @media (max-width: 640px) {
   .mast { gap: 6px; }
-  .mast h1 { flex: 1 0 100%; }
+  .mast h1 { flex: 1 0 calc(100% - 50px); }
   .asks ul { grid-template-columns: 1fr; }
   .asks li + li { border-top: 1px solid var(--line); border-left: 0; }
   .mast .repo, .mast .repo[data-host] { padding: 8px; gap: 4px; }

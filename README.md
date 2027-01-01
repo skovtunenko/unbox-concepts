@@ -1,5 +1,13 @@
 # Unbox Concepts
 
+<a href="https://skovtunenko.github.io/unbox-concepts/"><img src="https://skovtunenko.github.io/unbox-concepts/assets/logo.svg" alt="" width="72" height="72" align="left"></a>
+
+**Website: [skovtunenko.github.io/unbox-concepts](https://skovtunenko.github.io/unbox-concepts/)**<br>
+A guide that the skill made about itself, and
+[the first lessons of a Kubernetes course](https://skovtunenko.github.io/unbox-concepts/examples/kubernetes/reference/concepts.html).
+
+<br clear="left">
+
 [![check](https://github.com/skovtunenko/unbox-concepts/actions/workflows/check.yml/badge.svg?event=pull_request)](https://github.com/skovtunenko/unbox-concepts/actions/workflows/check.yml?query=event%3Apull_request)
 [![release](https://img.shields.io/github/v/release/skovtunenko/unbox-concepts?sort=date)](https://github.com/skovtunenko/unbox-concepts/releases/latest)
 [![runtime](https://img.shields.io/badge/runtime-Bun%20or%20Node.js-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
@@ -9,10 +17,6 @@
 Unbox Concepts is an agent skill that teaches you an unfamiliar topic: a
 technology, a codebase, or a subject with no code. Your agent draws a map of
 the whole topic, then opens one part at a time in a short lesson with drawings.
-
-[The website](https://skovtunenko.github.io/unbox-concepts/) has a guide that
-the skill made about itself, and
-[the first lessons of a Kubernetes course](https://skovtunenko.github.io/unbox-concepts/examples/kubernetes/reference/concepts.html).
 
 ## How a course goes
 

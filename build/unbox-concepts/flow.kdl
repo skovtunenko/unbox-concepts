@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2027.101.9" skillflow-version="2026.1230.1"
+skillflow 1.0 skill-version="2027.101.11" skillflow-version="2026.1230.1"
 
 context "Teach one topic over many sessions, from the map of the whole topic down to one concept at a time. The teaching workspace keeps the state." {
 	input request "use unbox concepts, with the topic and, optionally, the material, learning goal and workspace."
@@ -70,7 +70,10 @@ phase topic-structure "For a new topic, map the whole topic before the first les
 		output glossary "The reference page of terms."
 	}
 
-	step check-reference-pages by=llm "Run scripts/page.mjs on the workspace. Compare each listed statement with its source, then record this with --compared. Correct each other error. Correct each warning, or accept it for a reason that you can give."
+	step check-reference-pages by=llm "Run scripts/page.mjs on the workspace. Compare each listed statement with its source, then record this with --compared. Correct each other error. Correct each warning, or accept it for a reason that you can give." {
+		output page-version "The version of the skill, in each page that the check finds without errors. A later check changes it only when the page changed."
+	}
+
 	step show-map by=llm "After the line with the sources, show the purpose and the whole map in the chat, ask which part to open first, and suggest one. Write no lesson yet."
 	gate confirm-map "Is this the topic that you want, and do we go on to lesson one?" "After the yes, write lesson one. When the user corrects the map, change it and show it again."
 }

@@ -51,6 +51,7 @@ const COLOUR_NAME = /(?<![-\w])(?:white|black|red|green|blue|yellow|orange|purpl
 const NOT_A_COLOUR_OF_THE_PAGE = [
   { why: 'a mask takes only the alpha of its colour', part: /\.css$/, declaration: /^(?:-webkit-)?mask(?:-image)?$/ },
   { why: 'the script reads this value from the browser to learn that a block has no ground', part: /^24-feedback-targets-marks\.js$/, text: "s.backgroundColor === 'rgba(0, 0, 0, 0)'" },
+  { why: 'the browser draws the icon of the tab outside the page, where no token holds', part: /^53-logo\.js$/, text: 'const TAB_ICON =' },
 ];
 
 const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');

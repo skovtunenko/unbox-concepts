@@ -29,15 +29,17 @@ function snippetOf(copy) {
   let end = shortest; while (end < longest && repeats(end)) end = Math.min(wordEnd(end + 1), longest);
   return code.slice(0, repeats(end) ? shortest : end).trimEnd();
 }
+function writtenAround(el) { let host = el; while (host && !written.copyOf.has(host)) host = host.parentElement || host.getRootNode().host; return host; }
+const idAround = (el) => written.copyOf.get(writtenAround(el))?.closest('[id]')?.id || '';
 function sourceOf(el) {
-  let host = el.matches('.table-wrap') ? el.querySelector('table') : el; while (host && !written.copyOf.has(host)) host = host.parentElement || host.getRootNode().host;
+  const host = writtenAround(el.matches('.table-wrap') ? el.querySelector('table') : el);
   if (!host) return null;
   if (!written.sourceOf.has(host)) written.sourceOf.set(host, findSource(host));
   return written.sourceOf.get(host);
 }
 function findSource(host) {
-  const copy = written.copyOf.get(host), code = snippetOf(copy), of = timesIn(written.code, code);
-  if (of < 2) return { code };
-  const twins = $$('*', written.body).filter((one) => codeOf(one).startsWith(code));
-  return twins.length < 2 ? { code } : { code, nth: twins.indexOf(copy) + 1, of: twins.length };
+  const copy = written.copyOf.get(host), block = !copy.id && idAround(host), start = { code: snippetOf(copy), ...(block && { block }) };
+  if (timesIn(written.code, start.code) < 2) return start;
+  const twins = $$('*', written.body).filter((one) => codeOf(one).startsWith(start.code));
+  return twins.length < 2 ? start : { ...start, nth: twins.indexOf(copy) + 1, of: twins.length };
 }

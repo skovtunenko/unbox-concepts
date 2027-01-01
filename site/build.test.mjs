@@ -42,9 +42,20 @@ test("the SkillFlow badge of the README shows the version of the flow file and o
   assert.equal(inflateRawSync(Buffer.from(packed, "base64url")).toString(), flow);
   assert.ok(flow.split("\n", 1)[0].includes(`skill-version="${JSON.parse(readFileSync(join(folder, "flow/badge.json"), "utf8")).message.slice(1)}"`));
   const readme = decodeURIComponent(readFileSync([join(HERE, "../public/README.md"), join(HERE, "../README.md")].find((file) => existsSync(file)), "utf8"));
-  const ownPages = [...readme.matchAll(/https:\/\/skovtunenko\.github\.io\/unbox-concepts\/([^\s)#]*)/g)].map(([, path]) => path.replace(/(^|\/)$/, "$1index.html"));
+  const ownPages = [...readme.matchAll(/https:\/\/skovtunenko\.github\.io\/unbox-concepts\/([^\s)#"]*)/g)].map(([, path]) => path.replace(/(^|\/)$/, "$1index.html"));
   assert.ok(ownPages.includes("flow/badge.json") && ownPages.includes("flow/index.html"), "the README has no SkillFlow badge");
   for (const path of ownPages) assert.ok(existsSync(join(folder, path)), `the README links to ${path}, which the build does not write`);
+}));
+
+test("the logo is one drawing: on the home page, in the icon of the tab, in the file of the README and in the strip of the websites, and each page names the version", () => inFolder((folder) => {
+  const {status, stdout, stderr} = spawnSync(process.execPath, [BUILD, "--out", folder], {encoding: "utf8"});
+  assert.equal(status, 0, stdout + stderr);
+  const read = (path) => readFileSync(join(folder, path), "utf8"), home = read("index.html"), shapes = (svg) => svg.match(/ d="[^"]+"/g).join();
+  const logo = /const LOGO = '(.*)';/.exec(read("assets/page.js"))[1], icon = read("assets/logo.svg");
+  assert.ok(read("assets/page.js").includes(icon));
+  assert.ok(shapes(home.match(/<div class="mast">.*/)[0]).startsWith(shapes(logo)));
+  assert.ok(shapes(home.match(/<nav class="works".*<\/nav>/)[0]).endsWith(shapes(icon)));
+  for (const path of ["index.html", "lessons/0001-start.html", "examples/kubernetes/lessons/0001-pod.html", "examples/kubernetes/reference/next.html"]) assert.equal(read(path).match(/<meta name="generator" content="Unbox Concepts [\d.]+"/g)?.length, 1, path);
 }));
 
 const EXAMPLE = inEitherLayout("build/unbox-concepts/evals/golden/C1");

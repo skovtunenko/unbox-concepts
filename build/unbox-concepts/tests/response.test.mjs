@@ -134,10 +134,11 @@ describe('the response that the reader gives to the agent', { skip }, () => {
     await commentWithTheMouse('#first-registry', 'box');
     const sources = readRemarks(await response()).map((one) => one.lines.find((line) => line.startsWith('Source: ')));
     assert.equal(sources.length, 5);
-    assert.deepEqual(sources.filter((line) => line.includes('number')).map((line) => line.match(/number (\d) of (\d)$/).slice(1).join()), ['1,4', '2,4', '3,4', '4,4']);
+    assert.deepEqual(sources.filter((line) => line.includes('number')).map((line) => line.match(/number (\d) of (\d)/).slice(1).join()), ['1,4', '2,4', '3,4', '4,4']);
     const written = readFileSync(file, 'utf8');
-    for (const line of sources) assert.equal(written.split(line.match(/`(.*)`/)[1]).length - 1, Number(line.match(/ of (\d+)$/)?.[1] ?? 1), line);
+    for (const line of sources) assert.equal(written.split(line.match(/`(.*?)`/)[1]).length - 1, Number(line.match(/number \d of (\d+)/)?.[1] ?? 1), line);
     assert.ok(sources.includes('Source: `id="first-registry"`'));
+    assert.deepEqual(sources.map((line) => line.match(/, in `(.*)`$/)?.[1]), [undefined, undefined, undefined, 'id="disk"', 'id="disk"']);
   });
 
   test('the remarks stand in the order of the page', async () => {
