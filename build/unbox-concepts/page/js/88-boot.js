@@ -7,7 +7,7 @@ function boot() {
   prepPlans();
   nameGroups();
   const tocMk = PEEK ? null : buildToc();
-  if (!PEEK) themeOn();
+  if (!PEEK) { themeOn(); tabIcon(); }
   $$('doc-ask').forEach((a, i) => { if (!a.id) a.id = 'ask-n' + (i + 1); });
   $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? `${sec.dataset.sec ? `§${sec.dataset.sec}` : sec.dataset.title}${t === sec && sec.dataset.sec ? ' ' + sec.dataset.title : ''}` : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
   upgradeAll();

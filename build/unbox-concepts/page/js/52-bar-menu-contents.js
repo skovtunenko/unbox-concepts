@@ -7,11 +7,11 @@ function closeSheet() {
   behindSheet = [];
   refocus(sheetBg, sheetOpener); sheetBg?.remove(); sheetBg = null;
 }
-function openSheet(title, bodyNodes, footerNodes) {
+function openSheet(title, bodyNodes, footerNodes, logo) {
   closeSheet(); sheetOpener = document.activeElement;
   sheetBg = h('div', { class: 'nw-sheet-bg', onclick: (e) => { if (e.target === sheetBg) closeSheet(); }, onkeydown: (e) => keepTab(e, sheetBg) },
     h('div', { class: 'nw-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'nw-sheet-title' },
-      h('header', null, h('h3', { id: 'nw-sheet-title' }, title), h('button', { type: 'button', class: 'nw-btn', onclick: closeSheet }, h('span', { class: 'nw-view-i close', 'aria-hidden': 'true' }), T.close)),
+      h('header', null, h('h3', { id: 'nw-sheet-title' }, title), logo, h('button', { type: 'button', class: 'nw-btn', onclick: closeSheet }, h('span', { class: 'nw-view-i close', 'aria-hidden': 'true' }), T.close)),
       h('div', { class: 'body' }, bodyNodes), footerNodes ? h('footer', null, footerNodes) : null));
   behindSheet = [...document.body.children].filter((part) => !part.inert);
   behindSheet.forEach((part) => { part.inert = true; });

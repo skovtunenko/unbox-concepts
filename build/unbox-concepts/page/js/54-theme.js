@@ -56,11 +56,12 @@ function themeSwitch() {
 function themeOn() {
   const foot = themeSwitch();
   foot.classList.add('rail');
+  $('.nw-theme-name', foot).replaceWith(logoWithCard());
   document.body.append(foot);
 }
 function menuButton(tocMk) {
   const title = tocMk ? tocMk.title : T.menu;
-  const open = () => (tocMk ? openSheet(title, tocMk(), themeSwitch()) : openSheet(title, themeSwitch()));
+  const open = () => (tocMk ? openSheet(title, tocMk(), themeSwitch(), logoOfTheSkill()) : openSheet(title, themeSwitch(), null, logoOfTheSkill()));
   return h('button', { class: 'nw-toc-btn', title, 'aria-label': title, onclick: open }, '☰');
 }
 addEventListener('storage', (e) => { if (e.key === THEME_KEY) showTheme(savedTheme()); });

@@ -2693,6 +2693,27 @@ html.nw-mini-page, .nw-mini-page body { height: 100%; margin: 0; overflow: hidde
 @media (hover: hover) { .nw-theme-set button:hover { color: var(--ink); } .nw-theme-set button:hover .nw-i { opacity: 1; } }
 @media (forced-colors: active) { .nw-theme-set button[aria-checked="true"] { border-color: Highlight; } }
 @media print { .nw-theme.rail { display: none; } }
+/* The logo of the skill, which leads to its repository: at the foot of the menu at the left with a card that shows the version, and in the header of the ☰ menu with the version beside it. */
+.nw-made { position: relative; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
+.nw-logo { flex: none; width: 28px; height: 28px; overflow: visible; }
+.nw-logo .left { fill: var(--ink); }
+.nw-logo .right { fill: color-mix(in srgb, var(--ink) 72%, var(--paper)); }
+.nw-logo .top { fill: color-mix(in srgb, var(--accent) 72%, var(--icon-light)); }
+.nw-logo .near { fill: var(--accent); }
+.nw-logo .far { fill: color-mix(in srgb, var(--accent) 78%, var(--icon-shade)); }
+.nw-made-with { display: grid; gap: 4px; color: var(--ink-2); font: var(--fw-text) var(--fs-micro)/var(--lh-solid) var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nw-made-with b { color: var(--ink); font-weight: var(--fw-title); }
+.nw-theme.rail .nw-made-with { position: absolute; left: -10px; bottom: calc(100% + 8px); padding: 10px 12px; border: 1px solid var(--rim); border-radius: var(--r-sm); background: var(--card); box-shadow: var(--lift-menu); opacity: 0; visibility: hidden; }
+.nw-theme.rail .nw-made-with::after { content: ''; position: absolute; inset: 100% 0 -10px; }
+.nw-theme.rail .nw-made.open .nw-made-with { opacity: 1; visibility: visible; }
+.nw-made.open .idea { transform: translateY(-3px); }
+.nw-sheet header .nw-made { min-height: 32px; margin-right: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .nw-logo .idea { transition: transform var(--t-move) var(--ease-move); }
+  .nw-theme.rail .nw-made-with { transition: opacity var(--t-tint) ease, visibility var(--t-tint); }
+}
+@media (hover: hover) { .nw-sheet .nw-made:hover .idea { transform: translateY(-3px); } }
+@media (forced-colors: active) { .nw-logo path { fill: LinkText; } .nw-logo .idea path { fill: Highlight; } }
 /* A link to another site is a box that never breaks at the end of a line, with the host inside when it is the first link to that host in its text; a link inside the course is underlined text */
 .nw-held { white-space: nowrap; } .nw-held > * { white-space: normal; } .nw-held:not(td *) :is(a.nw-ext, code) { max-width: calc(100% - .6em); }
 a.nw-ext { display: inline-block; max-width: 100%; line-height: var(--lh-head); padding: 0 6px; border: 1px solid var(--rim); border-radius: var(--r-chip); background: var(--card); color: var(--ink); text-decoration: none; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) var(--edge), transparent); }

@@ -3,7 +3,7 @@ name: unbox-concepts
 description: Unpacks a topic concept by concept, from the whole map down into each black box, with visuals, so that the user learns it over many sessions. Use when the user says "use unbox concepts" or pastes a response that such a page made.
 license: MIT
 metadata:
-  version: "2027.101.9"
+  version: "2027.101.11"
   kind: workflow
   state: stateful
   author: skovtunenko

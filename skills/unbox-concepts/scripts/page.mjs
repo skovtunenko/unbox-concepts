@@ -4,9 +4,11 @@
 //   bun page.mjs page.html [--pack] [-o out.html] [--root dir]... [--artifact] [--quiet]
 // Node runs it too, with the same output.
 // The check runs the same parsers that the browser uses (from assets/page.js) and the rules of unbox-concepts.
+// A page with no error gets one line in its <head>: the version of the skill, and a print of the page. The line changes only when the page does.
 // With --pack it also fills <doc-code src> from disk, inlines page.css, page.js and local images, and writes page.packed.html.
 // A changed version of pack.mjs of html-plan by Thariq Shihipar, under the MIT license.
-import { accessSync, constants, readFileSync, writeFileSync, existsSync, statSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { accessSync, constants, readFileSync, writeFileSync, existsSync, statSync, realpathSync, utimesSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, extname, basename, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,6 +38,7 @@ const USAGE = `usage: bun page.mjs workspace [--compared] [--root dir]... [--qui
   --artifact      with --pack, also write page.artifact.html, without its own <html> and <body>
   --quiet         print only the result
   -h, --help      this text
+A page with no error gets the version of the skill in its <head>, one time for each change of the page.
 exit: 0 ok · 1 the page has errors, or the output cannot be written · 2 the command line is wrong or the page cannot be read`;
 const stop = (code, message) => { console.error(`error: ${message}`); process.exit(code); };
 const options = { out: { type: 'string', short: 'o' }, root: { type: 'string', multiple: true }, pack: { type: 'boolean' }, artifact: { type: 'boolean' }, quiet: { type: 'boolean' }, compared: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } };
@@ -54,7 +57,14 @@ const write = (f, text) => { try { writeFileSync(f, text); } catch (e) { stop(1,
 
 const isCourse = statSync(inPath, { throwIfNoEntry: false })?.isDirectory();
 if (isCourse && (flags.pack || flags.out || artifact)) stop(2, `--pack, --out and --artifact take one page, not a folder\n${USAGE}`);
-const source = isCourse ? '' : read(inPath);
+const SKILL_VERSION = /^  version: "([^"]+)"/m.exec(readFileSync(resolve(here, '..', 'SKILL.md'), 'utf8'))[1];
+const VERSION_LINE = /<meta name="generator" content="Unbox Concepts ([\d.]+)"(?: data-print="(\w+)")?>/;
+function withVersion(page) {
+  const print = createHash('sha256').update(page.replace(VERSION_LINE, '')).digest('hex').slice(0, 12), line = `<meta name="generator" content="Unbox Concepts ${SKILL_VERSION}" data-print="${print}">`;
+  const written = VERSION_LINE.exec(page);
+  return written?.[2] === print ? page : written ? page.replace(VERSION_LINE, line) : page.replace(/<\/title>/i, `$&${line}`);
+}
+const asWritten = isCourse ? '' : read(inPath), source = withVersion(asWritten);
 if (flags.compared && !isCourse) stop(2, `--compared takes the folder of a course, not a page\n${USAGE}`);
 const errors = [], warns = [], info = [];
 const err = (m) => errors.push(m), warn = (m) => warns.push(m);
@@ -601,6 +611,18 @@ if (lintOnly) {
   if (absent.length) err(`the page needs ${absent.join(', ')}, and the course has no such file — save it in ./assets/ of the course, or correct the path`);
 }
 const packed = lintOnly ? null : packedPage();
+const madeWith = VERSION_LINE.exec(asWritten)?.[1];
+function keepVersion() {
+  try {
+    const { atime, mtime } = statSync(inPath);
+    writeFileSync(inPath, source);
+    utimesSync(inPath, atime, mtime);
+  } catch (e) {
+    warn(`cannot write the version of the skill into the page: ${e.message} — make the file writable and check again`);
+  }
+}
+if (errors.length && madeWith && madeWith !== SKILL_VERSION) warn(`version ${madeWith} of the skill made this page, and the skill is ${SKILL_VERSION} now — correct the old forms that the errors name`);
+if (!errors.length && source !== asWritten && !asWritten.includes('\uFFFD')) keepVersion();
 
 const rel = (p) => relative(process.cwd(), p) || p;
 if (!quiet) {

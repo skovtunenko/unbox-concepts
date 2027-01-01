@@ -31,8 +31,9 @@ ${drawing('Two hosts', ' id="two-hosts"')}
 `, { course: false });
 const INSERTED = '<p>A new paragraph of the agent.</p>';
 const withNewFirst = (html) => html.replace('<p id="intro">', `${INSERTED}<p id="intro">`);
+const withTop = (html) => html.replace('<main>', `<main>${INSERTED}`);
 const CORRECTED = withNewFirst(PAGE);
-const KEY_CODES = { Enter: 13, Escape: 27, Meta: 91 };
+const KEY_CODES = { Tab: 9, Enter: 13, Escape: 27, Meta: 91 };
 const CMD = 4;
 const withoutItsEnd = (text) => text.replace('_End of the response._', '');
 const WORDS_AT_A_MARK = `var wordsAt = ({ _piece, _t }) => (_t.matches('.nw-group') ? _piece?.[0] ?? [...document.querySelectorAll('[data-nw-t]')].find((one) => one.dataset.nwT === JSON.parse(_t.dataset.nwT.slice(3))[0]) : _t).textContent`;
@@ -72,6 +73,7 @@ describe('the remarks of a reader after the agent got them', { skip }, () => {
   const comment = async (words, text) => { await openOn(words); await type(text); await press('Enter'); };
   const commentAt = async (selector, text) => {
     await run(`document.querySelector(${js(selector)}).focus(); true`);
+    await press('Tab');
     await press('Enter');
     assert.ok(await until("!!document.querySelector('.nw-pop textarea')"), `no window at ${selector}`);
     await type(text);
@@ -469,13 +471,71 @@ describe('the remarks of a reader after the agent got them', { skip }, () => {
       assert.deepEqual([await marked(), await counter(), (await found('mine')).changed], [[], '1', true]);
     });
 
-    test('does not take a copy of its words after the first place is gone', async () => {
+    test('stays in its section when a copy of its words comes in another one, and does not take the copy after the first place is gone', async () => {
       const words = '<p>A container is a process.</p>', copied = PAGE.replace('<p id="end">', `${words}<p id="end">`);
       await comment('A container is', 'mine');
       await reload(copied);
-      assert.deepEqual(await marked(), []);
+      assert.deepEqual([await marked(), await run("[...document.querySelectorAll('main p')].filter((p) => p.textContent === 'A container is a process.').map((p) => [...document.querySelectorAll('.nw-tag.on')].some((b) => b._t === p))")], [['A container is a process.'], [true, false]]);
       await reload(copied.replace(words, '<p>Gone.</p>'));
       assert.deepEqual([await marked(), await counter(), (await found('mine')).changed], [[], '1', true]);
+    });
+
+    describe('on one of several equal links', () => {
+      const row = (id, rest) => `<tr id="${id}"><td>${id}</td><td>${rest}</td></tr>`;
+      const link = (to, words = 'on the map') => `<a href="#${to}">${words}</a>`;
+      const glossary = (...rows) => pageOf('Words', `<table id="terms"><tr><th>Name</th><th>What</th></tr>${rows.join('')}</table><table id="more"><tr><th>Name</th><th>What</th></tr><tr><td>A</td><td>B</td></tr></table>`, { course: false });
+      const POD = row('pod', `${link('intro')} or ${link('node', 'a node')}`), NODE = row('node', `${link('end')} or ${link('node', 'a node')}`);
+      const place = () => run("[...document.querySelectorAll('.nw-tag.on')].map((b) => [b._t.closest('[id]').id, b._t.getAttribute('href')].join(' '))");
+
+      test('stays there when a paragraph comes before it, also when the address is equal too', async () => {
+        await start(glossary(POD, NODE));
+        await commentAt('#node a[href="#end"]', 'by address');
+        await commentAt('#node a[href="#node"]', 'by block');
+        await commentAt('#more tr', 'header');
+        await reload(withTop(glossary(POD, NODE)));
+        assert.deepEqual([(await place()).sort(), (await found('by block')).source], [['more ', 'node #end', 'node #node'], 'Source: `<a href="#node">a node</a>`, number 2 of 2, in `id="node"`']);
+      });
+
+      test('follows its address into another block', async () => {
+        await start(glossary(POD, NODE));
+        await commentAt('#node a[href="#end"]', 'mine');
+        await reload(glossary(row('pod', `${link('intro')} and ${link('end')}`), row('node', 'A machine.')));
+        assert.deepEqual(await place(), ['pod #end']);
+      });
+
+      test('has no mark when the link is gone, and none of the others gets it', async () => {
+        await start(glossary(POD, NODE));
+        await commentAt('#node a[href="#node"]', 'mine');
+        await reload(glossary(POD, row('node', link('end'))));
+        assert.deepEqual([await place(), await counter(), (await found('mine')).changed], [[], '1', true]);
+        await reload(glossary(POD, row('node', `${link('end')}.`)));
+        assert.deepEqual([await place(), await counter()], [[], '1']);
+      });
+
+      test('has no mark when a second one comes into its block', async () => {
+        await start(glossary(POD, NODE));
+        await commentAt('#node a[href="#node"]', 'mine');
+        await reload(glossary(POD, row('node', `${link('node', 'a node')}, ${link('end')} or ${link('node', 'a node')}`)));
+        assert.deepEqual([await place(), (await found('mine')).source], [[], 'Source: `<a href="#node">a node</a>`, number 2 of 2, in `id="node"`']);
+      });
+
+      test('a link with its own words stays when only its address changes', async () => {
+        await start(glossary(POD, row('node', link('end', 'the end'))));
+        await commentAt('#node a', 'mine');
+        await reload(glossary(POD, row('node', link('intro', 'the end'))));
+        assert.deepEqual(await place(), ['node #intro']);
+      });
+    });
+
+    test('a phrase that was one of two equal ones in a block with an id does not go to the other one', async () => {
+      const two = PAGE.replace('An image keeps files, and a layer keeps files too.', 'An image keeps files. Here layers keep files');
+      await start(two);
+      await takePhrase('files', 'es. Here');
+      await type('first');
+      await press('Enter');
+      assert.match((await remarkWith('first')).lines[0], /phrase “files”, 1 of 2 there$/);
+      await reload(two.replace('An image keeps files.', 'An image keeps data.'));
+      assert.deepEqual([await marked(), await counter(), (await found('first')).changed], [[], '1', true]);
     });
 
     test('does not take the twin of a place that is gone', async () => {

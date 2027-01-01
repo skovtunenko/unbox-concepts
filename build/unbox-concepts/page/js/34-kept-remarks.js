@@ -1,19 +1,25 @@
-/* The remarks of the reader when the page opens again. The page saves its own signature, the time of the last copy, and a signature of the words of each place whose key is only a number. When the page changed, a remark that was copied and not touched after it is put away, and each other remark goes to the one place that has its words. When no place has them, or several have them, the remark gets a key that no element has: it stays in the response and has no mark on the page. The same happens when the words were there several times before the change. */
+/* The remarks of the reader when the page opens again. The page saves its own signature, the time of the last copy, and three signatures of each place whose key is only a number: its words; its words with its address and its data-comment; and all that with the block with an id around it, or its section. When the page changed, a remark that was copied and not touched after it is put away, and each other remark goes to the place that is the only one with a signature, in this order. A signature that several places had before the change, or have after it, finds nothing. When none finds a place, the remark gets a key that no element has: it stays in the response and has no mark on the page. */
 const KEY_IS_A_NUMBER = /^(at|seq|code):|^(flow|tree|mock):\d+(:|$)|^calls:calls\d|^el:s\d+(-\d+)?$|^claim:claim\d*-|^ask:ask-n?\d/;
 const LOST = 'lost:';
 const BLOCKS_WITH_A_TITLE = 'figure, doc-flow, doc-seq, doc-code, doc-schema, doc-tree, doc-calls, doc-mock';
 let placesByWords;
-const placesWith = (sign) => (placesByWords ??= Map.groupBy(onePlaces(), signOfWords)).get(sign) || [];
-const signIfOnlyOne = (sign) => (placesWith(sign).length > 1 ? `repeated:${sign}` : sign);
+const placesWith = (sign) => ((placesByWords ??= Map.groupBy(onePlaces().flatMap((t) => signsOfPlace(t).map((one) => ({ one, t }))), ({ one }) => one)).get(sign) || []).map(({ t }) => t);
+const onlyPlaceWith = (signs) => [...signs].map(placesWith).find((places) => places.length === 1)?.[0];
+const signsOfOnlyOne = (signs) => [...signs].map((sign) => (placesWith(sign).length > 1 ? `repeated:${sign}` : sign));
 const onePlaces = () => all().filter((t) => t !== root && !isGroup(t) && !t.matches('.nw-phrase'));
 function titleAround(t) {
   const block = t.parentElement?.closest(BLOCKS_WITH_A_TITLE);
   if (!block) return '';
   return ['label', 'title', 'file'].map((name) => attributeAsWritten(block, name)).find(Boolean) || $(':scope > .mk-label', written.copyOf.get(block) || block)?.textContent || '';
 }
-function signOfWords(t) {
+function blockAround(t) {
+  const section = sectionOf(t);
+  return idAround(t) || (section ? attributeAsWritten(section, 'id') || section.dataset.title : '');
+}
+function signsOfPlace(t) {
   const words = textAsWritten($(':scope > .src', t) || t).replace(/\s/g, '') || attributeAsWritten(t, 'data-comment') || codeOf(written.copyOf.get(t) || t).replace(/ id="[^"]*"/, '');
-  return sigOf(JSON.stringify([t.tagName, titleAround(t), words]));
+  const said = [t.tagName, titleAround(t), words], exact = [...said, attributeAsWritten(t, 'href'), attributeAsWritten(t, 'data-comment')];
+  return [said, exact, [...exact, blockAround(t)]].map((parts) => sigOf(JSON.stringify(parts)));
 }
 function rekeyed(key, newKey) {
   const kind = key.slice(0, 3);
@@ -33,7 +39,7 @@ function wordsOfRemarks() {
     const [t, ...twins] = now.get(one) || [];
     if (!t) Object.assign(signs, signsIn(S.words, one, phrase));
     else if (!twins.length && KEY_IS_A_NUMBER.test(one) && !attributeAsWritten(t, 'id')) {
-      signs[one] = signIfOnlyOne(signOfWords(t));
+      signs[one] = signsOfOnlyOne(signsOfPlace(t));
       if (phrase) signs[onlyPlaceOf(phrase, one)] = hostOfPhrase(phrase) === one;
     }
     return one;
@@ -71,14 +77,15 @@ function setDown(remarks) {
   const keys = remarks.map((remark) => {
     let byWords = false, inOtherWords = false;
     const key = putOn(rekeyed(remark.key, (one, phrase) => {
-      const sign = remark.words[one];
-      if (!sign) return one;
+      const signs = remark.words[one];
+      if (!signs) return one;
       byWords = true;
-      if (placesWith(sign).length === 1) return keyOf(placesWith(sign)[0]);
+      const place = onlyPlaceWith(signs);
+      if (place) return keyOf(place);
       const host = remark.words[onlyPlaceOf(phrase, one)] && hostOfPhrase(phrase);
       if (host) { inOtherWords = true; return host; }
-      const lost = one.startsWith(LOST) ? one : `${LOST}${one}:${sign}`;
-      S.words[lost] = signIfOnlyOne(sign);
+      const lost = one.startsWith(LOST) ? one : `${LOST}${one}:${signs}`;
+      S.words[lost] = signsOfOnlyOne(signs);
       if (phrase) S.words[onlyPlaceOf(phrase, lost)] = remark.words[onlyPlaceOf(phrase, one)];
       return lost;
     }), remark);
